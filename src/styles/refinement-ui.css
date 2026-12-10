@@ -44,3 +44,10 @@
   .camp-forge-stage[data-forge-outcome="broken"] .camp-forge-item{opacity:0}
   .camp-forge-stage[data-forge-outcome="success"] .camp-forge-ring{opacity:.4}
 }
+
+.ore-exchange-recipe {display:grid;gap:.45rem;padding:.75rem 0;border-bottom:1px solid var(--line);}
+.ore-exchange-heading {display:flex;gap:.65rem;align-items:center;}
+.ore-exchange-heading small,.ore-exchange-quote,.ore-exchange-max {display:block;font-size:.75rem;color:var(--muted);}
+.ore-exchange-controls {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;}
+.ore-exchange-controls label {display:flex;gap:.35rem;align-items:center;font-size:.75rem;}
+.ore-exchange-controls input {width:4.5rem;min-width:0;}

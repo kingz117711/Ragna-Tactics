@@ -152,6 +152,7 @@
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
+        <section id="active-buff-hud" class="active-buff-hud" aria-label="Active field buffs" hidden></section>
         <div id="tavern-map" class="private-tavern" hidden></div>
         <div id="map-transition" class="map-transition" hidden>
           <div class="map-transition-card">
@@ -234,8 +235,6 @@
         </div>
       </div>
     </aside>
-
-    <section id="active-buff-hud" class="active-buff-hud" aria-label="Active field buffs" hidden></section>
 
     <!-- Right Symmetrical Rail Bottom (256px): Adventurer Roster + Compact Active Objective -->
     <aside class="roster-panel" aria-label="Adventurer roster">

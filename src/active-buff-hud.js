@@ -53,7 +53,7 @@ export function mountActiveBuffHud(root, icons) {
   panel.hidden=true;
   panel.setAttribute('role','tooltip');
   const list=document.createElement('div');
-  list.className='active-buff-rows';
+  list.className='active-buff-icons';
   root.append(list,panel);
   function refreshTip() {
     const key=pinned??hovered??focused;
@@ -65,7 +65,7 @@ export function mountActiveBuffHud(root, icons) {
     }
     panel.hidden=!row;
     if(!row)return;
-    const details=`<strong>${esc(row.name)}</strong><span>${esc(row.owner)} · ${esc(row.time)}</span><p>${esc(row.description)}</p>`;
+    const details=`<strong>${esc(row.name)}</strong><span>${esc(row.time)}</span><p>${esc(row.description)}</p>`;
     if(panel._details!==details){panel.innerHTML=details;panel._details=details;}
   }
   root.addEventListener('pointerover',event=>{if(event.pointerType!=='touch'){hovered=keyOf(event.target);refreshTip();}});
@@ -85,55 +85,41 @@ export function mountActiveBuffHud(root, icons) {
     refreshTip();
     event.preventDefault();event.stopPropagation();
   });
-  return {render(characters, now){
-    const groups=characters.map(c=>({id:c.id,name:c.name,buffs:activeFieldBuffs(c,now).map(buff=>fieldBuffReadout(buff,icons))})).filter(c=>c.buffs.length);
-    rows=new Map(groups.flatMap(c=>c.buffs.map(buff=>[`${c.id}:${buff.id}`,{...buff,owner:c.name}])));
-    const next=JSON.stringify(groups.map(c=>[c.id,c.name,c.buffs.map(buff=>[buff.id,buff.icon])]));
+  return {render(actor, now){
+    const owner=actor?.id;
+    const buffs=actor?activeFieldBuffs(actor,now).map(buff=>fieldBuffReadout(buff,icons)):[];
+    rows=new Map(buffs.map(buff=>[owner+':'+buff.id,buff]));
+    const next=JSON.stringify([owner,buffs.map(buff=>[buff.id,buff.icon])]);
     if(next!==signature){
       signature=next;
-      const focusedKey=keyOf(document.activeElement), oldGroups=new Map([...list.children].map(row=>[row.dataset.buffOwner,row]));
-      // Keep buttons stable even when another effect expires or a row changes.
-      for(const c of groups){
-        let row=oldGroups.get(c.id);
-        if(!row){
-          row=document.createElement('div');row.dataset.buffOwner=c.id;row.className='active-buff-row';
-          row.append(document.createElement('strong'),document.createElement('div'));
-          row.lastElementChild.className='active-buff-icons';row.lastElementChild.tabIndex=0;
-          row.lastElementChild.setAttribute('aria-label','Buff icons');
-          list.append(row);
+      const focusedKey=keyOf(document.activeElement);
+      const buttons=new Map([...list.children].map(button=>[button.dataset.activeBuff,button]));
+      for(const buff of buffs){
+        const key=owner+':'+buff.id;
+        let button=buttons.get(key);
+        if(!button){
+          button=document.createElement('button');button.type='button';button.dataset.activeBuff=key;
+          list.append(button);
         }
-        oldGroups.delete(c.id);
-        row.firstElementChild.textContent=c.name;
-        const strip=row.lastElementChild;
-        const buttons=new Map([...strip.children].map(button=>[button.dataset.activeBuff,button]));
-        for(const buff of c.buffs){
-          const key=c.id+':'+buff.id;
-          let button=buttons.get(key);
-          if(!button){
-            button=document.createElement('button');button.type='button';button.dataset.activeBuff=key;
-            strip.append(button);
-          }
-          buttons.delete(key);
-          button.setAttribute('aria-label',buff.name+' on '+c.name);
-          if(button._icon!==buff.icon){
-            button.innerHTML=buff.icon;
-            button._icon=buff.icon;
-            const art=button.querySelector('img');
-            const fallback=()=>{button.textContent=buff.name.split(' ').map(word=>word[0]).join('').slice(0,3);};
-            if(art){
-              art.addEventListener('error',fallback,{once:true});
-              if(art.complete&&!art.naturalWidth)fallback();
-            }
+        buttons.delete(key);
+        button.setAttribute('aria-label',buff.name);
+        if(button._icon!==buff.icon){
+          button.innerHTML=buff.icon;
+          button._icon=buff.icon;
+          const art=button.querySelector('img');
+          const fallback=()=>{button.textContent=buff.name.split(' ').map(word=>word[0]).join('').slice(0,3);};
+          if(art){
+            art.addEventListener('error',fallback,{once:true});
+            if(art.complete&&!art.naturalWidth)fallback();
           }
         }
-        for(const button of buttons.values())button.remove();
       }
-      for(const row of oldGroups.values())row.remove();
+      for(const button of buttons.values())button.remove();
       if(!rows.has(pinned))pinned=null;
       if(!rows.has(hovered))hovered=null;
       if(!rows.has(focusedKey))focused=null;
     }
-    root.hidden=!groups.length;
+    root.hidden=!buffs.length;
     refreshTip();
   }};
 }

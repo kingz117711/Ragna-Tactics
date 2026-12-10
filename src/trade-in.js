@@ -1,5 +1,5 @@
 // Merchant safety rules shared by the gear desk and the simulation command.
-import { ALL_GEAR_SETS, RECOGNIZED_GEAR_SETS, GEAR_ITEMS, gearSetPieceId } from './data.js';
+import { ALL_GEAR_SETS, RECOGNIZED_GEAR_SETS, GEAR_ITEMS, gearSetPieceId, gearSetsFor } from './data.js';
 
 export const MAX_BULK_GEAR = 10_000;
 export const MAX_TRADE_BALANCE = 1_000_000_000_000;
@@ -8,6 +8,13 @@ export const equippedGearIds = state => new Set((state.characters || []).flatMap
 export const gearSaleLocked = item => item?.saleLocked === true;
 const protectedBossPieces=new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));
 export const isBossSetGear=item=>Boolean(item&&protectedBossPieces.has(String(gearSetPieceId(item))));
+export function bossSetProtectionNote(item){
+  if(!isBossSetGear(item))return '';
+  const sets=gearSetsFor(gearSetPieceId(item)).filter(set=>set.boss);
+  if(!sets.length)return '';
+  return `Part of ${sets.map(set=>set.name).join(' / ')}. Every copy is protected because it is a boss set piece, regardless of where it was found or bought.`;
+}
+
 export const hasInactiveGearRoll=item=>Boolean(item?.affixes?.length);
 export const saleHistoryMatches=(item,filter)=>filter==='rolled'?hasInactiveGearRoll(item):filter==='plain'?Array.isArray(item?.affixes)&&!hasInactiveGearRoll(item)&&!item.enchant:true;
 

@@ -1,3 +1,4 @@
+import {gearJobRestriction} from './data.js';
 import { CARDS, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
@@ -62,6 +63,8 @@ function resolveSlot(c,item,slot) {
 }
 function blockedReason(c,instance,item,target) {
   if (!Object.hasOwn(characterGearSlots(c.job),target) || !gearFitsSlot(item,target)) return 'No slot for this item.';
+  const restriction=gearJobRestriction(c.job,item);
+  if (restriction) return restriction;
   if (c.level < (item.equipLevel || 0)) return 'Requires Base Lv. '+item.equipLevel+'.';
   if (!canEquipGear(c.job,instance.itemId,c.level)) return 'Not wearable by this job.';
   if(target===OFFHAND_DAGGER_SLOT&&(c.gear?.shield||!isDaggerGear(GEAR_ITEMS[c.gear?.weapon?.itemId]))) return 'Equip a main-hand dagger without a shield.';
@@ -117,7 +120,7 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
    const target=resolveSlot(character,item,slot), reason=blockedReason(character,instance,item,target);
    // Only use weapon family preference when comparing weapons. Armor and accessories
    // are ordered by their actual build-weighted stats and refinement.
-   const fit=item.slot==='weapon'&&kinds.size>0&&kinds.has(item.kind);
+   const fit=!reason&&item.slot==='weapon'&&kinds.size>0&&kinds.has(item.kind);
    const enchant=gearWorkbenchEnchant(item,instance);
    const row={instance,item,target,reason,fit,kind:kindOf(item),enchant};
    row.score=rankItem(row,weights);

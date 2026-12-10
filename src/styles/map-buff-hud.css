@@ -1,78 +1,171 @@
-/* Over the top-right field, beside (not on top of) the minimap controls. */
+/* The tray lives inside the field viewport, below its navigation and
+   outside the minimap. It never participates in character-sheet layout. */
 .active-buff-hud {
-  position: fixed;
-  pointer-events: auto;
-  z-index: 20;
-  inset: calc(var(--top-bar-h) + 8px) calc(var(--rail-w) + 8px) auto auto;
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  inset: 8px 8px auto auto;
   width: max-content;
-  max-width: min(242px, 28vw);
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--surface-elevated, #22272b) var(--surface-header-tint, none);
+  max-width: min(230px, calc(100% - 16px));
   color: var(--text, #f1f1ef);
-  box-shadow: var(--shadow-pod);
 }
-.tavern-map-open .active-buff-hud { display: none; }
-.active-buff-rows {
+.tavern-map-open .active-buff-hud, .map-switching .active-buff-hud,
+body:has(#adventurer-panel:not([hidden])) .active-buff-hud,
+body:has(#modal[open]) .active-buff-hud,
+body:has(#auto-popover:not([hidden])) .active-buff-hud { display: none; }
+.active-buff-icons {
   display: flex;
-  flex-direction: column;
-  max-block-size: min(190px, 36vh);
-  overflow: auto;
-  padding: 4px 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.active-buff-row {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 54px) minmax(0, 1fr);
-  align-items: center;
-  gap: 5px;
-}
-.active-buff-row > strong { font-size: 11px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.active-buff-icons { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 3px; scrollbar-width: thin; }
 .active-buff-icons button {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
+  pointer-events: auto;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  background: var(--surface-raised, #1e2227);
+  border-radius: 6px;
+  background: var(--surface-elevated, #22272b) var(--surface-header-tint, none);
+  box-shadow: var(--shadow-pod);
   color: inherit;
   font-size: 9px;
   font-weight: 800;
 }
 .active-buff-icons button:hover, .active-buff-icons button:focus-visible { border-color: #a6d2cf; outline: 1px solid #a6d2cf; }
-.active-buff-icons img { width: 23px; height: 23px; object-fit: contain; image-rendering: pixelated; }
+.active-buff-icons img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
 .active-buff-tip {
   position: absolute;
   inset: calc(100% + 5px) 0 auto auto;
-  width: min(263px, 58vw);
+  width: min(256px, 58vw);
   padding: 9px 12px;
   background: var(--surface-elevated, #22272b) var(--surface-header-tint, none);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   box-shadow: var(--shadow-pod);
-  pointer-events: none;
 }
 .active-buff-tip strong,.active-buff-tip span { display: block; }
 .active-buff-tip strong { font-size: 13px; }
 .active-buff-tip span,.active-buff-tip p { font-size: 11px; line-height: 1.4; }
 .active-buff-tip span { color: var(--muted); }
 .active-buff-tip p { margin: 4px 0 0; }
-.map-intel { display: grid; gap: 18px; }
-.map-intel h3 { margin: 0 0 8px; }
+
+#modal[data-page="map-intel"] { width: min(930px, calc(100vw - 24px)); }
+.map-intel {
+  display: grid;
+  grid-template-columns: minmax(180px, 236px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.map-intel-directory, .map-intel-selection {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-elevated, #22272b);
+}
+.map-intel-directory { padding: 11px; }
+.map-intel-directory-header { display: flex; gap: 6px; align-items: baseline; justify-content: space-between; }
+.map-intel-directory-header h3 { margin: 0; font-size: 16px; }
+.map-intel-directory-header span, .map-intel-directory > p { color: var(--muted); font-size: 11px; }
+.map-intel-directory > p { margin: 4px 0 10px; }
 .map-intel ul { list-style: none; margin: 0; padding: 0; }
-.map-intel-mobs,.map-intel-items { display: grid; gap: 5px; grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)); }
-.map-intel li,.map-intel details { border: 1px solid var(--border-subtle); border-radius: 7px; padding: 7px 9px; }
-.map-intel li small,.map-intel summary small { color: var(--muted); }
-.map-intel li small { display: block; margin-top: 2px; }
-.map-intel details + details { margin-top: 5px; }
+.map-intel-mobs { display: grid; gap: 5px; }
+.map-intel-mobs button {
+  display: flex;
+  width: 100%;
+  gap: 9px;
+  align-items: center;
+  padding: 4px 8px;
+  min-height: 54px;
+  text-align: left;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--surface, #1e2528);
+}
+.map-intel-mobs button[aria-pressed="true"] {
+  border-color: #9baea5;
+  background: var(--surface-header-tint, none), var(--surface-raised, #292f32);
+}
+.map-intel-mobs button span { display: grid; gap: 2px; min-width: 0; }
+.map-intel-mobs button strong { font-size: 12px; line-height: 1.25; }
+.map-intel-mobs button small { color: var(--muted); font-size: 10px; line-height: 1.25; }
+.map-intel-card-sprite { width: 42px; height: 42px; flex: 0 0 42px; object-fit: contain; image-rendering: pixelated; }
+.map-intel-monster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 87px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-header-tint, none);
+  border-radius: 10px 10px 0 0;
+}
+.map-intel-detail-sprite { width: 68px; height: 68px; object-fit: contain; image-rendering: pixelated; }
+.map-intel-monster p,.map-intel-monster h3 { margin: 0; }
+.map-intel-monster h3 { font-size: clamp(18px,3vw,25px); }
+.map-intel-drops { padding: 10px 12px 12px; }
+.map-intel-drops h4 { margin: 0 0 8px; font-size: 14px; }
+.map-intel-items { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(min(144px,100%), 1fr)); }
+.map-intel-items li,.map-intel details { border: 1px solid var(--border-subtle); border-radius: 7px; padding: 6px 8px; }
+.map-intel details + details { margin-top: 6px; }
 .map-intel summary { cursor: pointer; font-weight: 700; }
-.map-intel summary small { margin-inline-start: 5px; font-weight: 400; }
-.map-intel details p { margin: 6px 0 8px; }
+.map-intel summary small { margin-inline-start: 5px; font-weight: 400; color: var(--muted); }
+.map-intel details p { margin: 6px 0 8px; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .map-intel-items li { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.map-intel-empty { margin: 12px; }
 @media (max-width: 680px) {
-  .active-buff-hud { right: 134px; top: max(124px, calc(var(--top-bar-h) + 46px)); max-width: min(176px, calc(100vw - 141px)); }
+  /* Leave the entire floating minimap and its camera controls unobstructed. */
+  .active-buff-hud { right: 134px; max-width: min(176px, calc(100vw - 144px)); }
+  .active-buff-tip { width: min(216px, calc(100vw - 146px)); }
+  .active-buff-icons button { width: 36px; height: 36px; }
+  .map-intel { grid-template-columns: minmax(0,1fr); gap: 9px; }
+  .map-intel-directory { padding: 8px; }
+  .map-intel ul.map-intel-mobs {
+    display: flex;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding: 2px 2px 5px;
+  }
+  .map-intel-mobs > li { flex: 0 0 120px; }
+  .map-intel-mobs button { height: 82px; flex-direction: column; gap: 2px; text-align: center; padding: 4px; }
+  .map-intel-card-sprite { width: 31px; height: 31px; flex-basis: 31px; }
+  .map-intel-detail-sprite { width: 51px; height: 51px; }
+  .map-intel-monster { min-height: 65px; }
+}
+.map-intel ul.map-intel-species-rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(146px,100%),1fr));
+  gap: 5px;
+  margin: 0 0 11px;
+}
+.map-intel-species-rewards li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.map-intel-species-rewards li span { display: grid; gap: 2px; }
+.map-intel-species-rewards small { color: var(--muted); font-size: 10px; }
+#modal[data-page="map-intel"][open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#modal[data-page="map-intel"] > :not(#modal-body) { flex: none; }
+#modal[data-page="map-intel"] #modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-inline-end: 3px;
+}
+@media (max-width: 680px) {
+  #modal[data-page="map-intel"][open] { width: 100%; }
+  #modal[data-page="map-intel"] #modal-body { scrollbar-gutter: auto; padding-inline-end: 0; }
 }

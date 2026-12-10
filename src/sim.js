@@ -94,7 +94,7 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERG
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
   armoryLootItem, armorySetStatus } from './armory.js';
-import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
+import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,assassinBowBlocked,gearJobRestriction} from './data.js';
 import { legacyFieldArmamentAvailable, regionalGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
@@ -257,7 +257,7 @@ export function refineBonuses(instance, { offhand = false } = {}) {
 function itemOfInstance(instance) { return GEAR_ITEMS[typeof instance === 'string' ? instance : instance?.itemId]; }
 export function canEquipGear(jobId, itemId, baseLevel = MAX_BASE_LEVEL) {
   const item = GEAR_ITEMS[itemId];
-  if (!item || baseLevel < (item.equipLevel || 0) || item.excluded?.includes(jobId)) return false;
+  if (!item || baseLevel < (item.equipLevel || 0) || item.excluded?.includes(jobId) || assassinBowBlocked(jobId,item)) return false;
   if (!item.classes) return true;
   for (let current = jobId; current; current = JOBS[current]?.parent) {
     if (current === 'novice' && jobId !== 'novice') break;
@@ -1535,6 +1535,15 @@ function applyCommand(s, cmd) {
     delete c.skillResetJob;
     delete c.skillRefundJob;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
+    if(assassinBowBlocked(c.job,itemOfInstance(c.gear?.weapon))){
+      const bow=c.gear.weapon;
+      delete c.gear.weapon;
+      s.inventory.gearItems ||= [];
+      s.inventory.gearItems.push(typeof bow==='string'?makeGearInstance(s,bow):bow);
+      refreshGearCounts(s);
+      log(s,`${c.name} returned the bow to the Personal Bag. Assassins cannot equip bows.`);
+    }
+
     // Skills keep their ranks across a promotion as long as the job line still
     // teaches them (Swordsman → Knight keeps Bash), exactly like RO. Ranks the new
     // line cannot teach are dropped, and the new job's signature skill is added.
@@ -1677,7 +1686,7 @@ function applyCommand(s, cmd) {
     const bagIndex=wanted?(cmd.uid?s.inventory.gearItems.findIndex(v=>v.uid===cmd.uid):s.inventory.gearItems.findIndex(v=>v.itemId===wanted)):-1;
     const chosen=bagIndex>=0?s.inventory.gearItems[bagIndex]:null, itemId=chosen?.itemId || wanted, item=itemId?GEAR_ITEMS[itemId]:null;
     if(itemId&&(!item||!gearFitsSlot(item,slot))) return 'That item does not fit this equipment slot.';
-    if(item&&!canEquipGear(c.job,itemId,c.level)) return c.level<(item.equipLevel||0)?`This item requires Base Lv. ${item.equipLevel}.`:'This job cannot equip that item.';
+    if(item&&!canEquipGear(c.job,itemId,c.level)) return gearJobRestriction(c.job,item)||(c.level<(item.equipLevel||0)?`This item requires Base Lv. ${item.equipLevel}.`:'This job cannot equip that item.');
     if(wanted&&!chosen) return 'That item instance is not in your bag.';
     if(chosen&&slot===OFFHAND_DAGGER_SLOT&&(c.gear.shield||!isDaggerGear(itemOfInstance(c.gear.weapon))))
       return 'Equip a main-hand dagger and remove your shield first.';
@@ -1734,10 +1743,12 @@ function applyCommand(s, cmd) {
     c.hp=Math.min(c.hp,stats(c).hp);c.sp=Math.min(c.sp,stats(c).sp);return null;
   }
   if (cmd.type === 'refine-convert') {
-    const {from,to}=cmd,items=s.inventory.items||{};
-    const blocked=oreExchangeBlock(s.inventory,selected.length===1?selected[0]:null,from,to);
+    const {from,to,quantity=1}=cmd,items=s.inventory.items||{};
+    const blocked=oreExchangeBlock(s.inventory,selected.length===1?selected[0]:null,from,to,quantity);
     if(blocked)return blocked;
-    items[from]-=ORE_EXCHANGE_COST.items;items[to]=(items[to]||0)+1;s.inventory.zeny-=ORE_EXCHANGE_COST.zeny;log(s,`Exchanged three ${ITEMS[from].name} for ${ITEMS[to].name}.`);return null;
+    const used=ORE_EXCHANGE_COST.items*quantity;
+    items[from]-=used;items[to]=(items[to]||0)+quantity;s.inventory.zeny-=ORE_EXCHANGE_COST.zeny*quantity;
+    log(s,`Exchanged ${used} ${ITEMS[from].name} for ${quantity} ${ITEMS[to].name}.`);return null;
   }
   if (cmd.type === 'build') {
     const c = selected[0];

@@ -15,6 +15,10 @@ test('map intel includes only resident species and respects field/expedition sep
     const species=new Set(field.monsters.map(m=>m.kind));
     assert.deepEqual(new Set(intel.mobs.map(m=>m.id)),species,id);
     assert.ok(intel.loot.every(group=>group.items.length),id);
+    for(const row of intel.mobs){
+      assert.ok(row.loot.every(group=>group.keys.includes(row.key)));
+      if(row.kind==='fieldMvp')assert.ok(!row.loot.some(group=>group.title==='Shared field drops'));
+    }
     assert.ok(!currentMapIntel(id,field).loot.some(group=>group.title.includes('armory')),id);
     if(map.boss){
       const tier=intel.loot.find(group=>group.title.includes('armory'));

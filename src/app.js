@@ -1,5 +1,5 @@
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
-import {currentMapIntelMarkup} from './current-map-intel.js';
+import {bindCurrentMapIntel,currentMapIntelMarkup} from './current-map-intel.js';
 import {mountActiveBuffHud} from './active-buff-hud.js';
 import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
@@ -40,13 +40,13 @@ import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './
 import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSaveWithOverflow,cardSyncMessage,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
 import {AUTO_MATERIAL_IDS,AUTO_MATERIAL_DEFAULT_KEEP,AUTO_MATERIAL_MAX_KEEP,autoMaterialUnitPrice} from './material-auto-sell.js';
-import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
-import {ORE_EXCHANGE_PAIRS, ORE_EXCHANGE_COST, findOreExchanger, oreExchangeBlock} from './ore-exchange.js';
+import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale, bossSetProtectionNote} from './trade-in.js';
+import {ORE_EXCHANGE_PAIRS, ORE_EXCHANGE_COST, findOreExchanger, oreExchangeBlock, oreExchangeMax} from './ore-exchange.js';
 import {cardForMonster,fieldCardDropOdds} from './field-card-expansion.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {learnedBuildPreset} from './build-guides.js';
-import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
+import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor,gearJobRestriction} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
 import {mountMapMusic} from './map-music-panel.js';
 import {TITLE_MUSIC_SCENE} from './map-music.js';
@@ -1551,7 +1551,7 @@ function renderUI() {
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
   $('map-name').textContent = map.name; $('map-subtitle').textContent = map.subtitle; $('map-tier').textContent = map.tier;
-  activeBuffHud.render(state.characters.filter(c=>c.mapId===mapId), state.time);
+  activeBuffHud.render(!workspaceOpen&&!modal.open&&!tavern?.open&&$('auto-popover').hidden ? manualActor() : null, state.time);
   renderMapNavigation(mapId);
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
@@ -2330,7 +2330,8 @@ function tradeInPreview(instance) {
   const locked = gearSaleLocked(instance);
   const protection = bulkGearProtection(instance,equippedGearIds(state));
   const lockControl = `<button type="button" data-trade-lock="${uid}" title="Prevent merchant sales without affecting equipping or refining" aria-pressed="${locked}">${locked?'Unlock equipment':'Lock equipment'}</button>`;
-  const notes = equipmentPreviewNotes(instance, `Seller receives ${number(price)} Zeny.`);
+  const setNote=bossSetProtectionNote(item);
+  const notes=equipmentPreviewNotes(instance,setNote||`Seller receives ${number(price)} Zeny.`);
   if(instance.enchant)return stationPreview(gearInstanceTitle(instance),gearIconPath(item),notes,'<p class="tiny muted">Items with Forge enchant history cannot be sold yet.</p>');
   if (tradeBulk || locked || protection === 'Equipped' || protection === 'Boss set') return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
     `<p class="tiny muted">${protection?'Protected: '+esc(protection):'Eligible for bulk sale.'}</p><div class="detail-actions">${lockControl}</div>`);
@@ -2424,17 +2425,18 @@ function travelSupplies(c) {
     const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
     const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:potionCarryRoom(c,id,expandedCarry());
     const buff=recovery?null:supplyBuff(c,product.effect);
-    const canRestock=!recovery&&hudPreview&&expandedTravelPacks;
+    const canRestock=recovery||hudPreview&&expandedTravelPacks;
+    const restockReason=restockBlockReason(c);
     return `<article class="provision-row" data-provision-row="${id}" tabindex="-1">${provisionIcon(product)}
       <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
-      <div class="provision-actions">${canPack&&(!hudPreview||ready)?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
+      <div class="provision-actions">${canPack?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
       <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
-      ${canRestock||recovery?(held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':canRestock?(restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):''):''}${!recovery?`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`:''}</div></article>`;
+      ${canRestock?(recovery?`<button type="button" data-open-restock="${id}" aria-label="Open HP and SP restock with ${esc(product.name)} selected" ${restockReason?'disabled':''}>Restock…</button>`:held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockReason?`<small>${esc(restockReason)}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):''}${!recovery?`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`:''}</div></article>`;
   };
   const entries=Object.entries(SUPPLY_CATALOG);
   return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
-    <p class="tiny muted">Pack HP and SP potions at camp. Auto-use draws from this adventurer’s carried supplies, not shared stock.</p>
+    <p class="tiny muted">Restock HP and SP together. Pack and Return move potions between shared stock and this adventurer at camp. Auto-use draws from carried supplies.</p>
     <div class="detail-actions"><button type="button" class="primary" data-open-restock="potions" ${restockBlockReason(c)?'disabled':''}>Restock potions</button>${restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:''}</div>
     <div class="provision-travel-grid">${entries.filter(([id])=>POTION_IDS.includes(id)).map(row).join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
     <p class="tiny muted">${expandedTravelPacks?'Pack movement, attack speed and element supplies at camp and use them in the field.':'Use from shared stock for an active adventurer.'} Boosts of the same type don’t stack.</p>
@@ -2727,7 +2729,7 @@ function gearWorkbenchMarkup(c,before,view) {
     <small class="gear-workbench-muted" role="status">${view.count} matching · ${view.blockedCount} not wearable</small>
     ${gearWorkbenchComparison(c,before,selection)}
     </div>
-    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Select an item to compare its variants. Identical copies share one tile.</small>
+    <small class="gear-workbench-muted">Wearable gear, ordered by fit for ${esc(role)}. Select an item to compare its variants. Identical copies share one tile.</small>
     <div class="equipment-tile-grid">${rendered||'<p class="gear-empty-bag">No wearable matches for these filters.</p>'}</div>
     ${gearWorkbenchPager('groupPage','Item groups',view.groupPage,view.groupCount,GEAR_GROUPS_PER_PAGE)}
     ${open?`<section class="equipment-variants" aria-label="${esc(open.item.name)} variants"><h4>${esc(open.item.name)} variants</h4>
@@ -4212,6 +4214,8 @@ function bagEquipEligibility(c, instance) {
   if (c.status==='down') return 'Needs to recover.';
   const item=GEAR_ITEMS[instance.itemId];
   if (!item) return 'This item cannot be equipped.';
+  const restriction=gearJobRestriction(c.job,item);
+  if (restriction) return restriction;
   if (c.level < (item.equipLevel||0)) return `Requires Base Lv. ${item.equipLevel}.`;
   if (!canEquipGear(c.job,instance.itemId,c.level)) return 'Job cannot equip this item.';
   return '';
@@ -4225,10 +4229,11 @@ function bagItemPreview(c, uid) {
   const details=stationPreview(gearInstanceTitle(instance),gearIconPath(item),equipmentPreviewNotes(instance,owner ? `Equipped by ${owner.name}.` : 'In the Personal Bag.'),gearSetLines(item));
   if(owner||!item||bagStation!=='equipment')return details;
   const recipient=state.characters.find(unit=>unit.id===bagRecipientId);
-  const blocked=bagEquipEligibility(recipient,instance);
+  const noBowRecipient=item.kind==='Bow'&&!state.characters.some(unit=>!bagEquipEligibility(unit,instance));
+  const blocked=noBowRecipient?'No eligible adventurer can equip this bow.':bagEquipEligibility(recipient,instance);
   const choices=state.characters.map(unit=>{
     const reason=bagEquipEligibility(unit,instance);
-    return `<option value="${esc(unit.id)}" ${recipient===unit?'selected':''}>${esc(unit.name)} · ${esc(JOBS[unit.job].name)} Lv.${unit.level}${reason?` · ${esc(reason)}`:''}</option>`;
+    return `<option value="${esc(unit.id)}" ${recipient===unit?'selected':''} ${gearJobRestriction(unit.job,item)?'disabled':''}>${esc(unit.name)} · ${esc(JOBS[unit.job].name)} Lv.${unit.level}${reason?` · ${esc(reason)}`:''}</option>`;
   }).join('');
   const slot=recipient ? preferredSlotForCharacter(recipient,item) : '';
   const dual=!blocked&&canPairDagger(recipient,item);
@@ -4419,8 +4424,18 @@ function bag() {
   const exchanger=findOreExchanger(state.characters,activeChar);
   const refineExchanges = Object.entries(ORE_EXCHANGE_PAIRS).map(([from, to]) => {
     const icon = supplyIconPath(ITEMS[to].roId);
-    const blocked=oreExchangeBlock(state.inventory,exchanger,from,to);
-    return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${ITEMS[to].name}</strong><p>${ORE_EXCHANGE_COST.items} ${ITEMS[from].name} + ${number(ORE_EXCHANGE_COST.zeny)} Zeny</p><small>${esc(blocked||(exchanger!==activeChar?`${exchanger.name} can exchange at camp.`:''))}</small></div><button data-refine-convert="${from}" data-refine-to="${to}" aria-label="Exchange for ${ITEMS[to].name}" ${blocked?'disabled':''}>Exchange</button></div>`;
+    const blocked=oreExchangeBlock(state.inventory,exchanger,from,to),max=oreExchangeMax(state.inventory,exchanger,from,to);
+    const batchCost=n=>`${number(ORE_EXCHANGE_COST.items*n)} ${ITEMS[from].name} + ${number(ORE_EXCHANGE_COST.zeny*n)} Zeny`;
+    return `<article class="ore-exchange-recipe" data-ore-recipe="${from}" data-ore-to="${to}">
+      <div class="ore-exchange-heading">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${ITEMS[to].name}</strong><small>${batchCost(1)} each</small></div></div>
+      <div class="ore-exchange-controls">
+        <label>Quantity <input aria-label="${ITEMS[to].name} quantity" data-ore-quantity type="number" inputmode="numeric" min="1" max="${Math.max(1,max)}" step="1" value="1" ${blocked?'disabled':''}></label>
+        <button type="button" class="primary" data-refine-convert="${from}" aria-label="Exchange for ${ITEMS[to].name}" ${blocked?'disabled':''}>Exchange</button>
+        <button type="button" data-refine-convert="${from}" data-ore-all data-ore-all-quote="${max}" aria-label="Exchange all for ${ITEMS[to].name}" ${max?'':'disabled'}>Exchange all${max?` (${number(max)})`:''}</button>
+      </div>
+      <small class="ore-exchange-quote" data-ore-quote role="status">${esc(blocked||'Total: '+batchCost(1))}</small>
+      ${max?`<small class="ore-exchange-max">All: ${batchCost(max)}${exchanger!==activeChar?` · ${esc(exchanger.name)} can exchange at camp.`:''}</small>`:''}
+    </article>`;
   }).join('');
   const materialNames = new Set([...Object.keys(state.inventory.materials), ...Object.keys(ORE_INFO)]);
   const materials = [...materialNames].sort((a, b) => a.localeCompare(b)).map(name => {
@@ -5503,12 +5518,17 @@ document.addEventListener('click', event => {
     const type=restock.dataset.openRestock;
     const inOrders=modal.dataset.page==='orders-supplies';
     const c=inOrders?state.characters.find(unit=>unit.id===modal.querySelector('[data-orders-utility]')?.dataset.owner):bagActiveCharacter();
-    const unified=type==='potions';
-    if(!unified&&!Object.hasOwn(SUPPLY_CATALOG,type))return;
+    const unified=type==='potions'||POTION_IDS.includes(type);
+    if(!c||!unified&&!Object.hasOwn(SUPPLY_CATALOG,type))return;
     if(modal.open&&!restockBlockReason(c))
       restockReturn={item:type,button:restock,updated:false,orders:inOrders,owner:c.id};
-    if(unified)showRestockBasket(c);
-    else showPotionRestock(c,type);
+    if(unified){
+      const rows=type==='potions'?null:['hp','sp'].map(effect=>{
+        const item=SUPPLY_CATALOG[type].effect===effect?type:preferredRestockPotion(c,effect);
+        return {item,target:expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT};
+      });
+      showRestockBasket(c,rows);
+    }else showPotionRestock(c,type);
     return;
   }
   if(event.target.closest('[data-provision-merchant]')) { merchantMode='buy'; merchantCounter='supplies'; shop(); return; }
@@ -5939,13 +5959,26 @@ document.addEventListener('click', event => {
   }
   const refineConvert = event.target.closest('[data-refine-convert]');
   if (refineConvert) {
+    const recipe=refineConvert.closest('[data-ore-recipe]');
+    if(!recipe||refineConvert.disabled)return;
     const trader=findOreExchanger(state.characters,bagActiveCharacter());
-    const {refineConvert:from,refineTo:to}=refineConvert.dataset;
-    const blocked=oreExchangeBlock(state.inventory,trader,from,to);
-    if(blocked){toast(blocked);bag();return;}
-    if(issue({type:'refine-convert',ids:[trader.id],from,to},{quiet:true})){
+    const {oreRecipe:from,oreTo:to}=recipe.dataset;
+    const all=refineConvert.hasAttribute('data-ore-all');
+    const quantity=all?oreExchangeMax(state.inventory,trader,from,to):Number(recipe.querySelector('[data-ore-quantity]').value);
+    if(all&&quantity!==Number(refineConvert.dataset.oreAllQuote)){
       bag();
-      toast(`Exchanged for 1 ${ITEMS[to].name}.`);
+      modal.querySelector(`[data-ore-recipe="${from}"] [data-ore-all]:not(:disabled)`)?.focus({preventScroll:true});
+      toast('Stock changed. Review the updated exchange total.');return;
+    }
+    const blocked=oreExchangeBlock(state.inventory,trader,from,to,quantity);
+    if(blocked){toast(blocked);return;}
+    if(issue({type:'refine-convert',ids:[trader.id],from,to,quantity},{quiet:true})){
+      const scroll=$('modal-body').scrollTop;
+      bag();
+      $('modal-body').scrollTop=scroll;
+      const next=modal.querySelector(`[data-ore-recipe="${from}"] [data-ore-quantity]:not(:disabled)`);
+      (next||$('modal-close'))?.focus({preventScroll:true});
+      toast(`Exchanged for ${number(quantity)} ${ITEMS[to].name}.`);
     }
     return;
   }
@@ -6148,6 +6181,14 @@ document.addEventListener('focusout', event => {
   if ($('inspector').contains(event.target) && !$('inspector').contains(event.relatedTarget)) queueMicrotask(renderUI);
 });
 document.addEventListener('input', event => {
+  if(event.target.matches('[data-ore-quantity]')){
+    const row=event.target.closest('[data-ore-recipe]'),{oreRecipe:from,oreTo:to}=row.dataset;
+    const trader=findOreExchanger(state.characters,bagActiveCharacter()),quantity=Number(event.target.value);
+    const blocked=oreExchangeBlock(state.inventory,trader,from,to,quantity);
+    row.querySelector('[data-refine-convert]:not([data-ore-all])').disabled=Boolean(blocked);
+    row.querySelector('[data-ore-quote]').textContent=blocked||`Total: ${number(quantity*ORE_EXCHANGE_COST.items)} ${ITEMS[from].name} + ${number(quantity*ORE_EXCHANGE_COST.zeny)} Zeny`;
+    return;
+  }
   if(event.target.id==='socket-card-search'){
     const {value,selectionStart,selectionEnd}=event.target;
     Object.assign(socketPicker,{query:value,page:0,selected:''});renderWorkspace();
@@ -6206,9 +6247,11 @@ $('current-map-intel').onclick = () => {
   const mapId = renderer?.mapId;
   if (!ready || !MAPS[mapId]) return;
   closeMapRegion();
-  showModal(MAPS[mapId].name, currentMapIntelMarkup(mapId, state.maps[mapId], {
-    armory: armoryAdmitted(), forgeGear: unlocksForgeGear(),
-  }), 'MAP DATA');
+  const field=state.maps[mapId];
+  const options={armory:armoryAdmitted(),forgeGear:unlocksForgeGear(),fieldCards:tracksStagedFieldCards(),monsterPortrait:id=>sprites.mapIntelPortrait(id)};
+  showModal(MAPS[mapId].name,currentMapIntelMarkup(mapId,field,options),'MAP DATA');
+  modal.dataset.page='map-intel';
+  bindCurrentMapIntel($('modal-body'),mapId,field,options);
 };
 $('modal-close').onclick = closeModal;
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };

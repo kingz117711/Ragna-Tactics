@@ -100,7 +100,7 @@ test('the preview demo starts in a separate local save with active effects and s
   const accountCalls=[];
   await page.route('**/api/**',r=>{accountCalls.push(r.request().url());return r.abort();});
   await load(page,1440,null,'/?hud-preview=1&hud-demo=1&hud-sample=polish');
-  await expect(page.getByRole('button',{name:'Movement Speed Potion on Aren'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Movement Speed Potion'})).toBeVisible();
   await page.getByRole('button',{name:'Map Data',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Equipment drops'})).toBeVisible();
   const demoSave=await page.evaluate(()=>Object.keys(localStorage).find(k=>k.includes('dec10-ui-polish-demo')&&k.includes('save')));

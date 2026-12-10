@@ -709,6 +709,10 @@ export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
 export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
   ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
 export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
+// This Thief weapon license follows the Rogue branch, not the Assassin branch.
+export const assassinBowBlocked=(job,item)=>combatJob(job)==='assassin'&&item?.slot==='weapon'&&item.kind==='Bow';
+export const gearJobRestriction=(job,item)=>assassinBowBlocked(job,item)?'Assassins cannot equip bows.':'';
+
 export const isDaggerGear=item=>item?.slot==='weapon'&&item.kind==='Dagger';
 export function dualDaggersEquipped(c) {
   return hasDaggerOffhandSlot(c?.job)&&!c.gear?.shield&&isDaggerGear(gearItemFor(c.gear?.weapon))&&isDaggerGear(gearItemFor(c.gear?.offhand));
