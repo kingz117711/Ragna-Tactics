@@ -100,16 +100,20 @@ const fixtures=(seed,tag,level,quality,mapId,party,{balanced=false}={})=>{
  return {s,crew};
 };
 
-export function soloTestPartySave(kind,seed=41) {
+export function soloTestPartySave(kind,seed=41,opts={}) {
  const {mapId,field}=soloSources[kind];
- const balanced=['eremesMvp','thanatos'].includes(kind);
- const {s,crew}=fixtures(seed,balanced?'gxDaggers':'gxKatar',150,'max',mapId,true,{balanced});
+ const balanced=opts.balanced??['eremesMvp','thanatos'].includes(kind);
+ const {s,crew}=fixtures(seed,opts.tag??(balanced?'gxDaggers':'gxKatar'),opts.level??150,opts.quality??'max',mapId,true,{balanced});
  const map=MAPS[mapId], pos=field?(map.zones||[]).at(-1):map.bossSpawn||map.importedBossSeat;
  if(pos)for(const c of crew)Object.assign(c,{x:pos.x,y:pos.y,home:{x:pos.x,y:pos.y}});
  // Fit legal carry stock for the strict solo admission path.
  for(const c of crew){
   c.potions=30;
-  for(const item of Object.values(c.gear))if(!GEAR_ITEMS[item.itemId].refineable)item.refine=0;
+  for(const item of Object.values(c.gear)){
+   const def=GEAR_ITEMS[item.itemId];
+   if(!def.refineable)item.refine=0;
+   if(!Number.isFinite(def.slots))delete item.cards;
+  }
   c.hp=stats(c).hp;c.sp=stats(c).sp;
  }
  return s;
