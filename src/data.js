@@ -709,6 +709,13 @@ export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
 export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
   ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
 export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
+export const gearUsesBothHands=item=>item?.slot==='weapon'&&['Bow','Katar'].includes(item.kind);
+export const shieldEquipBlock=c=>gearUsesBothHands(gearItemFor(c?.gear?.weapon))
+  ? 'Shield unavailable: the equipped weapon uses both hands.' : '';
+// This Thief weapon license follows the Rogue branch, not the Assassin branch.
+export const assassinBowBlocked=(job,item)=>combatJob(job)==='assassin'&&item?.slot==='weapon'&&item.kind==='Bow';
+export const gearJobRestriction=(job,item)=>assassinBowBlocked(job,item)?'Assassins cannot equip bows.':'';
+
 export const isDaggerGear=item=>item?.slot==='weapon'&&item.kind==='Dagger';
 export function dualDaggersEquipped(c) {
   return hasDaggerOffhandSlot(c?.job)&&!c.gear?.shield&&isDaggerGear(gearItemFor(c.gear?.weapon))&&isDaggerGear(gearItemFor(c.gear?.offhand));
@@ -807,7 +814,10 @@ export const GEAR_AFFIXES = {
 export const REFINE_SAFE_LIMIT = {1:7,2:6,3:5,4:4,armor:4};
 export function refineSafeLimit(item){return item?.slot==='weapon'?REFINE_SAFE_LIMIT[item.weaponLevel]??4:REFINE_SAFE_LIMIT.armor;}
 export function refineSuccessPercent(item,currentRefine){return proposedRefineChance(item,currentRefine);}
-export function refineCost(item,currentRefine){return proposedRefineCost(item,currentRefine,refineSafeLimit(item));}
+export function refineCost(item,currentRefine){
+  if(!item?.refineable||!Number.isInteger(currentRefine)||currentRefine<0||currentRefine>=20)return null;
+  return proposedRefineCost(item,currentRefine,refineSafeLimit(item));
+}
 export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',description:'Recover HP when used.',effect:'hp',amount:65,roId:501},blue_potion:{name:'Blue Potion',type:'consumable',description:'Recover SP when used.',effect:'sp',amount:45,roId:505},phracon:{name:'Phracon',type:'refining ore',roId:1010},emveretarcon:{name:'Emveretarcon',type:'refining ore',roId:1011},oridecon:{name:'Oridecon',type:'refining ore',roId:984},elunium:{name:'Elunium',type:'refining ore',roId:985},bradium:{name:'Bradium',type:'refining ore',roId:6224},carnium:{name:'Carnium',type:'refining ore',roId:6223}};
 // Field techniques are additional active skills. The existing class build
 // supplies slot one. Each eligible class keeps its techniques after promotion.

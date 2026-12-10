@@ -60,7 +60,7 @@ export function reviewSkill(id,definition=SKILLS[id]) {
   const native=nativeSkill(id), custom=customSkillFx(id), passive=definition?.shape==='passive';
   const visual=id==='edp'?'state':companionVisuals.has(id)?'companion':id==='cross_ripper_slasher'?'reuse':['swing_dance','tk_counter'].includes(id)?'adapted':native?'native':custom?'custom':passive?'intrinsic':fallbackVisuals.has(definition?.fx)?'fallback':'missing';
   const reuse=audioRoutes.classLineCombatAudioRoute?.(id);
-  const audio=audioRoutes.hasBorrowedCombatAudio?.(id)?'borrowed':audioRoutes.hasOriginalCombatAudio(id)?'native':Object.hasOwn(customCombatAudioCatalog,id)?'custom':audioRoutes.hasSynthesizedCombatAudio(id)?'synthesized':id==='sand_attack'?'contextual':passive?'intrinsic':'missing';
+  const audio=audioRoutes.hasBorrowedCombatAudio?.(id)?'borrowed':audioRoutes.hasCapturedCombatAudio(id)?'captured':audioRoutes.hasOriginalCombatAudio(id)?'native':Object.hasOwn(customCombatAudioCatalog,id)?'custom':audioRoutes.hasSynthesizedCombatAudio(id)?'synthesized':id==='sand_attack'?'contextual':passive?'intrinsic':'missing';
   return {id,name:definition?.name||native?.label||soundRoutes[id]?.name||(id==='normal-attack'?'Normal attack':id.replaceAll('_',' ')),
     owner:definition?[definition.job,...(definition.sharedJobs??[])].map(job=>JOBS[job]?.name||job).join(' / '):null,definition,native,custom,visual,audio,reusedClassSound:reuse ? {name:SKILLS[reuse.donor]?.name||reuse.donor,job:JOBS[reuse.donorJob]?.name||reuse.donorJob,source:reuse.source}:null,note:sourceNotes[id]??null,
     gap:visual==='fallback'||visual==='missing'||audio==='missing'};
@@ -73,5 +73,5 @@ export function reviewSkillsForJob(job,inherited=false) {
 }
 export const coverageLabels={
   visual:{state:'Actor state · soft pulse adaptation',companion:'Companion actor · combat replay',reuse:'Reused source art · not the dedicated animation',adapted:'Custom actor and effect adaptation',native:'Original art · routed',custom:'Custom art · routed',fallback:'Game fallback · no dedicated art',intrinsic:'Passive · no standalone visual',missing:'Missing · no routed visual'},
-  audio:{native:'Original sound · routed',borrowed:'Borrowed original-client sound · not this skill’s own',custom:'Custom sound · routed',synthesized:'Synthesized for Ragna Tactics · not original RO audio',contextual:'Original Blind sound · only on fresh Blind',intrinsic:'Passive · no standalone sound',missing:'Missing · no routed sound'},
+  audio:{native:'Original sound · routed',captured:'Recorded client effect · not a source WAV',borrowed:'Borrowed original-client sound · not this skill’s own',custom:'Custom sound · routed',synthesized:'Synthesized for Ragna Tactics · not original RO audio',contextual:'Original Blind sound · only on fresh Blind',intrinsic:'Passive · no standalone sound',missing:'Missing · no routed sound'},
 };

@@ -76,6 +76,20 @@ test('refine ore exchange is atomic and unsafe failures lose one rank but preser
   assert.equal(knife.refine,6);assert.equal(s.inventory.gear.knife,1);
 });
 
+test('ore exchange stays at camp and gives exact shortfall without debiting blocked trades', () => {
+  const s=createGame(),[field,camp]=s.characters;
+  s.inventory.items.oridecon=2;s.inventory.items.elunium=622;s.inventory.zeny=49000;
+  command(s,{type:'deploy',ids:[field.id],mapId:'meadow'});
+  const exchange=(c,from,to)=>command(s,{type:'refine-convert',ids:[c.id],from,to});
+  assert.match(exchange(field,'elunium','carnium'),/living adventurer to camp/);
+  assert.match(exchange(camp,'oridecon','bradium'),/1 more Oridecon and 1,000 more Zeny/);
+  assert.match(exchange(camp,'elunium','bradium'),/valid ore exchange/);
+  assert.deepEqual([s.inventory.items.oridecon,s.inventory.items.elunium,s.inventory.zeny],[2,622,49000]);
+  s.inventory.zeny=50000;
+  assert.equal(exchange(camp,'elunium','carnium'),null);
+  assert.deepEqual([s.inventory.items.elunium,s.inventory.items.carnium,s.inventory.zeny],[619,1,0]);
+});
+
 test('save validation migrates legacy gear strings and rejects malformed affixes or refine levels', () => {
   const envelope=JSON.parse(encodeSave(createGame()));
   envelope.state.characters[0].gear={weapon:'knife'};

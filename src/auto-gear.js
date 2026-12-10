@@ -1,11 +1,12 @@
 import {fieldLoadoutError} from './field-loadout.js';
 import {CARDS, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
-  characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild} from './data.js';
+  characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild, gearUsesBothHands} from './data.js';
 import {ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference} from './armory.js';
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
 
 const SLOT_ORDER=['weapon',OFFHAND_DAGGER_SLOT,'shield','armor','head','garment','footwear','accessory1','accessory2'];
-const BOTH_HANDS=/^(Two-Handed |Bow$|Katar$|Rifle$|Shotgun$|Gatling Gun$|Grenade Launcher$|Huuma Shuriken$)/i;
+const OTHER_BUILD_TWO_HANDS=/^(Two-Handed |Rifle$|Shotgun$|Gatling Gun$|Grenade Launcher$|Huuma Shuriken$)/i;
+const useBothHands=item=>gearUsesBothHands(item)||OTHER_BUILD_TWO_HANDS.test(item?.kind||'');
 const FEEDS_OFFHAND = new Set(['gc-wound','gc-sustain']);
 const SHORTLIST = 12;
 const EPSILON=.01;
@@ -50,9 +51,9 @@ function rawRank(i,item,role,refineBonuses,slot) {
     +(item.walkSpeedPct||0)*.65+(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
 }
 function eligibleSlot(slot,item,gear,dual,unarmed) {
-  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!BOTH_HANDS.test(item.kind||''));
+  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!useBothHands(item));
   if(slot===OFFHAND_DAGGER_SLOT)return !unarmed&&dual&&!gear.shield&&isDaggerGear(gearItemFor(gear.weapon));
-  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!BOTH_HANDS.test(gearItemFor(gear.weapon)?.kind||'')
+  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!useBothHands(gearItemFor(gear.weapon))
     &&!(dual&&isDaggerGear(gearItemFor(gear.weapon)));
   return true;
 }

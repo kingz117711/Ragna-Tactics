@@ -6,13 +6,16 @@ import { clearFloorLine, snapToFloor } from './dungeon-navigation.js';
 const SCENARIOS = Object.freeze({
   farm: Object.freeze({ mapId:'orc-village', level:61, seed:41 }),
   boss: Object.freeze({ mapId:'prontera-culvert-4f', level:40, seed:11 }),
+  'cue-review': Object.freeze({ mapId:'meadow', level:70, seed:1 }),
+  'double-strafe-review': Object.freeze({ mapId:'orc-village', level:70, seed:0 }),
 });
 export function combatPlaytestSpec(id) {
   return Object.hasOwn(SCENARIOS,id) ? SCENARIOS[id] : null;
 }
 export function buildCombatPlaytest(id) {
   const spec = combatPlaytestSpec(id);
-  if (!spec) throw new Error('Choose one of the two combat playtests.');
+  if (!spec) throw new Error('Choose a combat playtest.');
+  if (id==='cue-review'||id==='double-strafe-review') return buildCueReview(spec,id==='double-strafe-review');
   const s=createGame(spec.seed), ids=s.characters.map(c=>c.id);
   for (const [i,c] of s.characters.entries()) {
     const job=i ? 'priest' : 'knight';
@@ -39,5 +42,41 @@ export function buildCombatPlaytest(id) {
       .find(pt=>Math.hypot(pt.x-base.x,pt.y-base.y)>=3 && clearFloorLine(spec.mapId,base,pt));
     createFieldMvpFixture(s,'goldenThiefBug',{at:position||base});
   }
+  return s;
+}
+
+// Selected only by the existing preview/localhost gate in app.js. This save
+// has its own test profile; never initialize it on a production account.
+function buildCueReview({mapId,level,seed},doubleStrafe=false){
+  const s=createGame(seed),[assassin,hunter]=s.characters;
+  const item=(uid,itemId)=>({uid,itemId,refine:0,affixes:[],cards:[]});
+  const skills={sonic_blow:10};
+  Object.assign(assassin,defaultSkills('assassin'),{name:'Aren',job:'assassin',level,jobLevel:45,skills,
+    activeSkills:['sonic_blow'],activeSkill:'sonic_blow',manualHotbar:['sonic_blow',...Array(7).fill(null)],autoBuffEnabled:false});
+  Object.assign(hunter,defaultSkills('hunter'),{name:'Lyra',job:'hunter',level,jobLevel:45,skills:{double_strafe:10},
+    activeSkills:['double_strafe'],activeSkill:'double_strafe',manualHotbar:['double_strafe',...Array(7).fill(null)],autoBuffEnabled:false});
+  assassin.gear.weapon=item('cue-review-katar','armory_weapon_katar_50');
+  hunter.gear.weapon=item('cue-review-bow','bow');
+  s.inventory.gearItems.push(item('cue-review-shield','guard'));
+  s.inventory.gear.guard=(s.inventory.gear.guard||0)+1;
+  for(const c of [assassin,hunter]){
+    c.attributes=autoAllocationPlan(c);
+    c.hp=stats(c).hp;c.sp=stats(c).sp;
+  }
+  const field=doubleStrafe?hunter:assassin;
+  const error=command(s,{type:'deploy',ids:[field.id],mapId});
+  if(error)throw new Error(error);
+  const position=doubleStrafe?{x:field.x,y:field.y}:{x:-81,y:-36};
+  Object.assign(field,position,{home:position,order:'hold',attackTimer:60,
+    autoBattle:{...field.autoBattle,enabled:false},
+    tactics:{...field.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0}});
+  const target=s.maps[mapId].monsters.find(v=>(doubleStrafe||v.kind==='poring')&&!v.isElite&&!v.isMiniBoss&&!v.isFieldMvp&&!v.areaMob);
+  const contact=doubleStrafe
+    ?[[2.4,0],[-2.4,0],[0,2.4],[0,-2.4]].map(([x,y])=>({x:position.x+x,y:position.y+y}))
+      .find(point=>clearFloorLine(mapId,position,point))??position
+    :{x:-80,y:-36};
+  Object.assign(target,contact,{home:contact,...doubleStrafe?{}:{hp:10000},timer:90,stopped:90});
+  s.maps[mapId].monsters=[target];
+  if(doubleStrafe){s.characters=[hunter,assassin];s.seed=seed;}
   return s;
 }

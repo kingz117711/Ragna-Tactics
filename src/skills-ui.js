@@ -209,7 +209,7 @@ export function skillRow(c, id) {
 
 // The skill tree, grouped by job tier. Every node lists its prerequisites so a
 // player can read the dependency chain the way the in-game RO tree shows it.
-export function skillTree(c) {
+export function skillTree(c, {train=false}={}) {
   const catalog = skillCatalog(c.job);
   if (!catalog.length) return '<p>No skills are available on this line yet.</p>';
   const groups = new Map();
@@ -227,6 +227,14 @@ export function skillTree(c) {
       <header><h3>${esc(group.job)}</h3><span class="tiny muted">${group.lines.reduce((n, [, d]) => n + d.maxRank, 0)} ranks</span></header>
       <div class="skill-nodes">${group.lines.map(([id, def]) => {
         const rank = learnedRank(c, id);
+        const trainingProblem=train?trainingError(c,id):null;
+        const trainControl=train?`<div class="sheet-skill-train">
+          <span class="tiny muted">Lv. ${rank}/${def.maxRank}</span>
+          <button type="button" data-workspace-learn="${esc(id)}"
+            aria-label="${esc(rank>=def.maxRank?`${def.name} is maxed`:`Raise ${def.name} to level ${rank+1}`)}"
+            title="${esc(trainingProblem||'Spend one skill point')}" ${trainingProblem?'disabled':''}>${rank>=def.maxRank?'Maxed':'+'}</button>
+          ${trainingProblem&&rank<def.maxRank?`<small class="skill-reason">${esc(trainingProblem)}</small>`:''}
+        </div>`:'';
         const foundation=firstJobTrainingGate(c,id);
         const terms=def.prereq.map(([pid,pr])=>`<span class="${(c.skills?.[pid]||0)>=pr?'met':'unmet'}">${esc(SKILLS[pid]?.name||pid)} ${pr}</span>`);
         if(foundation)terms.unshift(`<span class="unmet">${esc(foundation.label)} training ${foundation.learned}/${foundation.need}</span>`);
@@ -242,6 +250,7 @@ export function skillTree(c) {
             <small>${esc(skillKindLabel(def))}${def.element ? ' · ' + esc(ELEMENTS[def.element]?.name || def.element) : ''} · Job Lv. ${skillUnlockLevel(id, 1)}</small>
             ${prereq}
             ${pips(rank, def.maxRank)}
+            ${trainControl}
           </div>
         </article>`;
       }).join('')}</div>

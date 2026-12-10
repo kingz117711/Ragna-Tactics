@@ -5026,6 +5026,11 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 }
 .character-dialog .sheet-skill-section > h3 { margin: 0 0 8px; }
 .character-dialog .skill-nodes { grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); }
+.character-dialog .sheet-skill-training { display: grid; gap: 8px; margin-bottom: 12px; }
+.character-dialog .sheet-skill-training p { margin: 0; }
+.character-dialog .sheet-skill-train { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; margin-top: 7px; }
+.character-dialog .sheet-skill-train button { min-width: 34px; min-height: 32px; padding: 3px 7px; }
+.character-dialog .sheet-skill-train .skill-reason { flex-basis: 100%; }
 .character-dialog .detail-actions:empty { display: none; }
 .character-dialog .attribute-rows { display: grid; gap: 6px; margin-block: 10px; }
 .character-dialog .ro-stat-row {

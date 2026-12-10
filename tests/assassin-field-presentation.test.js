@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Renderer} from '../src/renderer.js';
 import {damageFloatPose} from '../src/damage-floats.js';
-import {sonicBlowFieldPose,SONIC_BEATS} from '../src/sonic-blow-presentation.js';
+import {sonicBlowFieldPose,sonicBlowDamageFloats,SONIC_BEATS} from '../src/sonic-blow-presentation.js';
 import {createCombatReplay} from '../src/skill-review-combat.js';
+import {command,createGame,random,stats} from '../src/sim.js';
 
 const cue=createCombatReplay('sonic_blow').events.find(e=>e.pronteraFxId==='sonic_blow');
 assert.ok(cue);
@@ -33,7 +34,7 @@ function painter(combatText='all',donorReady=false){
     {get(t,k){return k in t?t[k]:()=>{};}});
   const renderer={ctx,mapId:'meadow',width:640,height:480,camera:{zoom:.64},reducedMotion:{matches:false},combatText,
     screen:()=>point,pronteraField:{beginFrame(){},draw:()=>donorReady},drawSkillFx(){}};
-  return {renderer,fills,strokes,labels,draw(es){Renderer.prototype.drawCombatFeedback.call(renderer,es,0);}};
+  return {renderer,fills,strokes,labels,draw(es,remainder=0){Renderer.prototype.drawCombatFeedback.call(renderer,es,remainder);}};
 }
 
 test('field critical hits use the gold/red explode frame and skill crits use a cyan explode frame',()=>{
@@ -55,4 +56,53 @@ test('cold-load Sonic Blow flashes at the target even when damage text is hidden
   const warm=painter('hidden',true);
   warm.draw([at(.21)]);
   assert.ok(!warm.strokes.includes('#fff1c4'));
+});
+
+test('both actual hits are preserved; eight staggered numbers add up to one exact final number',()=>{
+  const replay=createCombatReplay('sonic_blow');
+  const hits=replay.events.filter(e=>e.kind==='skill-hit');
+  assert.equal(hits.length,2);assert.ok(hits.every(e=>e.suppressText));
+  const parts=replay.events.filter(e=>e.kind==='skill-slice'), totals=replay.events.filter(e=>e.kind==='skill-total');
+  assert.equal(parts.length,8);
+  assert.deepEqual(parts.map(e=>e.at),SONIC_BEATS);
+  assert.equal(totals.length,1);
+  assert.ok(totals[0].at>parts.at(-1).at);
+  assert.equal(parts.reduce((n,e)=>n+Number(e.text),0),replay.damage);
+  assert.equal(Number(totals[0].text),replay.damage);
+  assert.ok(parts.every(e=>e.x===cue.pronteraTarget.x&&e.y===cue.pronteraTarget.y));
+  assert.equal(replay.events.filter(e=>e.sound==='sonic_blow').length,1);
+});
+
+test('real field canvas delays the numbers, respects Highlights and Hidden, and never shows the original pair',()=>{
+  const render=mode=>painter(mode,true);
+  const first=sonicBlowDamageFloats(cue)[0],total=String(cue.sonicDamage.total);
+  const early=render('all');early.draw([at(.05),damage('skill-hit',{suppressText:true})]);assert.deepEqual(early.labels,['Sonic Blow']);
+  const start=render('highlights');start.draw([at(.08)],.025);assert.ok(start.labels.includes(first.text));assert.ok(!start.labels.includes(total));
+  const before=render('all');before.draw([at(.795)]);assert.ok(!before.labels.includes(total));
+  const final=render('all');final.draw([at(1.2)]);assert.deepEqual(final.labels,[total,total]);
+  const hidden=render('hidden');hidden.draw([at(1.2)]);assert.deepEqual(hidden.labels,[]);
+  assert.deepEqual(sonicBlowDamageFloats({...cue,sonicDamage:null}),[]);
+  assert.deepEqual(sonicBlowDamageFloats(at(2.1)),[]);
+});
+
+function manualSonic(hp,seed){
+ const s=createGame(1),[c]=s.characters,ids=[c.id],mapId='meadow';
+ Object.assign(c,{job:'assassin',level:70,jobLevel:45,skills:{sonic_blow:10},activeSkills:['sonic_blow'],activeSkill:'sonic_blow'});
+ assert.equal(command(s,{type:'deploy',ids,mapId}),null);
+ const m=s.maps.meadow.monsters.find(v=>v.kind==='poring'&&!v.isElite&&!v.isMiniBoss&&!v.areaMob);
+ Object.assign(m,{hp,x:c.x+1,y:c.y});c.sp=stats(c).sp;s.seed=seed;
+ assert.equal(command(s,{type:'manual-hotbar-slot',ids,slot:0,skillId:'sonic_blow'}),null);
+ assert.equal(command(s,{type:'manual-skill',ids,mapId,skillId:'sonic_blow',targetId:m.id}),null);
+ return {s,m};
+}
+test('lethal Sonic Blow reports HP actually removed and does not grant extra kills; a miss creates no damage floats',()=>{
+ const lethal=manualSonic(17,0), killCue=lethal.s.effects.find(e=>e.sound==='sonic_blow');
+ assert.equal(lethal.m.hp,0);assert.equal(lethal.s.milestones.enemiesDefeated,1);
+ const floats=sonicBlowDamageFloats(killCue);
+ assert.equal(floats.length,9);assert.equal(floats.at(-1).text,'17');
+ assert.equal(floats.slice(0,-1).reduce((n,e)=>n+Number(e.text),0),17);
+ let seed=0;while(random({seed})<.99)seed++;
+ const miss=manualSonic(10000,seed);
+ assert.equal(miss.m.hp,10000);assert.ok(miss.s.effects.some(e=>e.kind==='miss'));
+ assert.ok(!miss.s.effects.some(e=>e.sonicDamage));
 });

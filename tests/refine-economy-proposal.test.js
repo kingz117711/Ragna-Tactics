@@ -28,3 +28,11 @@ test('protected endgame milestones retain the modeled fifteen-day spend',()=>{
  }
  assert.ok(total>585_000_000&&total<587_000_000,total);
 });
+
+test('maximum gear ranks have no quote while +19 still quotes a legal attempt',()=>{
+ const weapon={slot:'weapon',weaponLevel:4,refineable:true};
+ assert.equal(refineCost(weapon,20),null);
+ assert.equal(refineCost(weapon,21),null);
+ assert.equal(refineCost(weapon,19).material,'bradium');
+ assert.equal(refineCost({...weapon,refineable:false},0),null);
+});

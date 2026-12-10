@@ -12,7 +12,7 @@ export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false,rest
       <span>${label}<output for="orders-${key}-threshold">${value}%</output></span>
       <input type="range" id="orders-${key}-threshold" name="${key}" min="0" max="95" step="5" value="${value}">
       <small>${esc(data.note)} · ${Number(data.count)||0} carried</small></label>
-    ${restock && itemName ? `<div class="orders-restock-shortcut"><small>${esc(itemName)} · ${Number(data.restockHeld)||0} carried</small>${restockReason?`<small>${esc(restockReason)}</small>`:data.restockRoom<=0?(data.restockHeld>=data.restockLimit?`<small>Full · ${data.restockHeld}/${data.restockLimit}</small>`:'<small>Travel pack is full</small>'):`<button type="button" data-open-restock="${key}">Restock ${key.toUpperCase()}</button>`}</div>` : ''}
+    ${restock && itemName ? `<div class="orders-restock-shortcut"><small>${esc(itemName)} · ${Number(data.restockHeld)||0} carried</small></div>` : ''}
     <label class="orders-potion-priority" for="orders-${key}-priority">${key.toUpperCase()} potion priority
       <select name="${key}Priority" id="orders-${key}-priority"><option value="">Smart choice</option>
         ${POTION_IDS.filter(id=>SUPPLY_CATALOG[id].effect===key).map(id=>`<option value="${id}" ${id===data.priority?'selected':''}>${esc(SUPPLY_CATALOG[id].name)} first</option>`).join('')}
@@ -22,7 +22,7 @@ export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false,rest
     <form id="orders-supply-form">
       <p class="tiny muted">Use a potion below the chosen threshold. Set either to 0% to turn it off. These settings apply only to the selected adventurer.</p>
       <div class="orders-supply-thresholds"><div>${control('hp','HP potion below',hp)}</div><div>${control('sp','SP potion below',sp)}</div></div>
-      <div class="orders-supply-actions"><button type="button" data-modal-action="orders-supply-close">Close</button><button type="submit" class="primary">Save Auto Potions</button></div>
+      <div class="orders-supply-actions"><button type="button" data-modal-action="orders-supply-close">Close</button>${restock?(restockReason?`<small>${esc(restockReason)}</small>`:'<button type="button" data-open-restock="potions">Restock potions</button>'):''}<button type="submit" class="primary">Save Auto Potions</button></div>
     </form>${tools}${saved ? `<p role="status" class="tiny">${esc(saved)}</p>` : ''}</div>`;
 }
 

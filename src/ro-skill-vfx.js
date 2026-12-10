@@ -116,7 +116,7 @@ export class RoSkillVfx {
       const soul=route.mode==='soul-strike', start=from&&Math.hypot(from.x-x,from.y-y)>9
         ? from : {x:x-74*camera,y:y-16*camera};
       const double=route===NATIVE_SKILLS.double_strafe;
-      const count=reduced?1:(double?Math.min(route.count,hits||route.count):(route.count??clamp(hits||1,1,8)));
+      const count=reduced?1:(double?Math.max(1,Math.min(route.count,hits)):(route.count??clamp(hits||1,1,8)));
       const flight=double?DOUBLE_STRAFE_TRAVEL:focused?FOCUSED_ARROW_TRAVEL:soul?.29:.19;
       const gap=double?DOUBLE_STRAFE_HIT_GAP:route.spread?.018:soul?.055:.047;
       for(let i=0;i<count;i++){
@@ -133,7 +133,7 @@ export class RoSkillVfx {
           }
         }
         const impact=age-(reduced&&!focused?0:flight);
-        if(impact>=0 && impact<.19){
+        if((!double||i<hits)&&impact>=0 && impact<.19){
           const alpha=(1-impact/.19)*(reduced?.7:.85);
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
         }

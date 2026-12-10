@@ -15,7 +15,7 @@ import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
-import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
+import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT,shieldEquipBlock,gearItemFor,assassinBowBlocked} from './data.js';
 import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, usesFieldCombatWireHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
@@ -146,6 +146,19 @@ export function validateState(s, migration = null) {
         valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
         valid(Number.isInteger(affix.value)&&finite(affix.value,GEAR_AFFIXES[affix.id].min,GEAR_AFFIXES[affix.id].max));
       }
+    }
+    // Return the validated original copy from the old inherited bow policy.
+    if(assassinBowBlocked(c.job,gearItemFor(c.gear.weapon))){
+      returnedGear.push(c.gear.weapon);
+      gearInstanceIds.delete(c.gear.weapon.uid);
+      delete c.gear.weapon;
+    }
+    if(c.gear.shield&&shieldEquipBlock(c)){
+      // These combinations were previously legal. Move the validated exact
+      // instance instead of dropping, selling or fabricating replacement gear.
+      returnedGear.push(c.gear.shield);
+      gearInstanceIds.delete(c.gear.shield.uid);
+      delete c.gear.shield;
     }
     if(c.gear.offhand){
       valid(dualDaggersEquipped(c));
@@ -538,7 +551,15 @@ export function validateState(s, migration = null) {
   }
   if(s.inventory.gear===undefined)s.inventory.gear={};
   valid(s.inventory.gear&&typeof s.inventory.gear==='object'&&!Array.isArray(s.inventory.gear));
-  for(const [id,count] of Object.entries(s.inventory.gear))valid(own(GEAR_ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
+  // Old checkpoints could have 10,000 loose copies plus one equipped
+  // bow per adventurer. Returning them must not invalidate the next save.
+  // This is only reader headroom; acquisition keeps the normal bag budget.
+  // Each of up to five older loadouts can return one disallowed bow or
+  // shield. Preserve that same bounded allowance on subsequent reloads.
+  const maxLegacyBag=10_000, maxReturnedHandGear=5;
+  const isReturnedHandGear=id=>GEAR_ITEMS[id]?.kind==='Bow'||GEAR_ITEMS[id]?.slot==='shield';
+  for(const [id,count] of Object.entries(s.inventory.gear))
+    valid(own(GEAR_ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,maxLegacyBag+(isReturnedHandGear(id)?maxReturnedHandGear:0)));
   if (s.inventory.autoSale!==undefined) {
     const rule=sanitizedAutoSale(s.inventory.autoSale);
     // An invalid optional rule disables automation rather than invalidating a save.
@@ -554,7 +575,13 @@ export function validateState(s, migration = null) {
     s.inventory.gearItems=[];let legacyIndex=0;
     for(const [itemId,count] of Object.entries(s.inventory.gear))for(let n=0;n<count;n++)s.inventory.gearItems.push({uid:`legacy_bag_${++legacyIndex}`,itemId,refine:0,affixes:[]});
   }
-  valid(s.inventory.gearItems.length+returnedGear.length<=10000);
+  const totalAfterReturn=s.inventory.gearItems.length+returnedGear.length;
+  valid(totalAfterReturn<=maxLegacyBag+maxReturnedHandGear);
+  if(totalAfterReturn>maxLegacyBag){
+    const returnedKindCopies=s.inventory.gearItems.filter(item=>isReturnedHandGear(item?.itemId)).length+
+      returnedGear.filter(item=>isReturnedHandGear(item?.itemId)).length;
+    valid(totalAfterReturn-returnedKindCopies<=maxLegacyBag);
+  }
   for(const gear of returnedGear){
     s.inventory.gearItems.push(gear);
     s.inventory.gear[gear.itemId]=(s.inventory.gear[gear.itemId]||0)+1;

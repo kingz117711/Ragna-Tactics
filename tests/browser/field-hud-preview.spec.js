@@ -60,6 +60,10 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await badge.click();
  const quote=page.locator('#potion-restock-form');
  await expect(page.locator('#modal-eyebrow')).toContainText(c.name);
+ // The low-SP shortcut opens the combined basket. Keep HP unchanged in this
+ // SP-only test; the combined HP+SP purchase has a separate field journey.
+ await quote.getByRole('group',{name:'HP potion'}).getByRole('combobox').selectOption('');
+ await quote.getByRole('group',{name:'SP potion'}).getByRole('spinbutton').fill('20');
  await expect(quote).toContainText('Pack 12 from shared stock · Buy 8 for 800 Zeny');
  await expect(quote.getByRole('button',{name:'Return & restock'})).toBeEnabled();
  if(process.env.RT_HUD_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.RT_HUD_SHOTS}/quote-${width}.png`});
@@ -189,11 +193,10 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await page.goto('/?skip-login=1&hud-preview=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.getByRole('button',{name:/Low SP on/}).click();
- await page.getByRole('button',{name:'Restock HP & SP together'}).click();
  await page.locator('[name=target0]').fill('20');
  await page.locator('[name=target1]').fill('20');
  await expect(page.locator('[data-restock-summary]')).toContainText('Total: 900 Zeny');
- await page.getByRole('button',{name:'Return & restock both'}).click();
+ await page.getByRole('button',{name:'Return & restock',exact:true}).click();
  await expect(page.getByText('Restocked.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Resume this hunt'}).click();
  await expect.poll(async()=>{
@@ -288,14 +291,16 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.locator(`[data-open-sheet="${c.id}"]`).click();
  await page.getByRole('button',{name:'Skills',exact:true}).click();
- await page.getByRole('button',{name:'Reset current-job skills'}).click();
- await expect(page.getByRole('region',{name:'Skill reset preview'})).toContainText('4 skill points back');
+ await page.getByRole('button',{name:'Reset skills',exact:true}).click();
+ const reset=page.getByRole('region',{name:'Confirm full skill reset'});
+ await expect(reset).toContainText('50 skill points');
+ await expect(reset).toContainText('Basic Novice training stays');
  const stored=()=>page.evaluate(()=>{
    const c=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0];
    return {skills:c.skills,carry:c.skillPointCarry,buffs:c.autoBuffs};
  });
  expect(await stored()).toEqual({skills:{basic_skill:4,improve_concentration:4},carry:4,buffs:['improve_concentration']});
- await page.getByRole('button',{name:'Confirm skill reset'}).click();
+ await reset.getByRole('button',{name:'Reset skills',exact:true}).click();
  await expect.poll(stored).toEqual({skills:{basic_skill:4},carry:4,buffs:[]});
 });
 
@@ -361,12 +366,10 @@ function tick(s,...args){
   await page.goto('/?skip-login=1&hud-preview=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
   await page.getByRole('button',{name:/Low SP on/}).click();
-  if(both){
-    await page.getByRole('button',{name:'Restock HP & SP together'}).click();
-    await page.locator('[name=target0]').fill('20');
-    await page.locator('[name=target1]').fill('20');
-  }else await page.locator('[name=target]').fill('20');
-  await page.getByRole('button',{name:both?'Return & restock both':'Return & restock',exact:true}).click();
+  if(both)await page.locator('[name=target0]').fill('20');
+  else await page.locator('[name=potion0]').selectOption('');
+  await page.locator('[name=target1]').fill('20');
+  await page.getByRole('button',{name:'Return & restock',exact:true}).click();
   const dialog=page.getByRole('dialog').filter({hasText:'Restock cancelled. No Zeny spent.'});
   await expect(dialog.getByRole('alert')).toHaveText('Restock cancelled. No Zeny spent.');
   await expect(dialog.getByRole('button',{name:'Returning to camp…'})).toHaveCount(0);

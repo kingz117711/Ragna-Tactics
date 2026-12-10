@@ -14,7 +14,9 @@ for(const width of [1440,390])test(`Restock from Field Supplies at ${width}px`,a
  const fixture=encodeSave(s,Date.now());
  await page.addInitScript(raw=>{
    if(!localStorage.getItem('ragna-tactics:save:v1')||sessionStorage.getItem('restock-test-reset')){
-     localStorage.setItem('ragna-tactics:save:v1',raw);
+     const fixture=JSON.parse(raw);
+     fixture.savedAt=Date.now();
+     localStorage.setItem('ragna-tactics:save:v1',JSON.stringify(fixture));
      sessionStorage.removeItem('restock-test-reset');
    }
  },fixture);
@@ -37,17 +39,23 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  if(await locate.isVisible())await locate.click();
  const open=async()=>{
    await page.locator('#orders-supplies').click();
-   await page.getByRole('button',{name:'Restock SP',exact:true}).click();
+   await page.getByRole('button',{name:'Restock potions',exact:true}).click();
+   await page.locator('[name=potion0]').selectOption('');
+   await page.locator('[name=target1]').fill('24');
  };
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
  await open();
- await page.getByRole('spinbutton',{name:'Carry target'}).fill('24');
+ const overlay=page.locator('#item-restock-dialog');
+ const bounds=await overlay.boundingBox();
+ expect(bounds.x).toBeGreaterThanOrEqual(0);
+ expect(bounds.x+bounds.width).toBeLessThanOrEqual(width);
  await expect(page.getByText(/Pack 12 from shared stock · Buy 12 for 1,200 Zeny/)).toBeVisible();
+ if(process.env.RT_CAMP_SHOTS)await overlay.screenshot({path:`${process.env.RT_CAMP_SHOTS}/restock-${width}.png`});
  await page.getByRole('button',{name:'Close',exact:true}).last().click();
- await expect(page.locator('#modal')).not.toBeVisible();
+ await expect(page.locator('#item-restock-dialog')).not.toBeVisible();
  expect((await saved()).inventory.zeny).toBe(4000);
+ await page.locator('#orders-supply-form').getByRole('button',{name:'Close',exact:true}).click();
  await open();
- await page.getByRole('spinbutton',{name:'Carry target'}).fill('24');
  await page.getByRole('button',{name:'Return & restock',exact:true}).click();
  await expect(page.getByRole('button',{name:'Returning to camp…'})).toBeDisabled();
  await expect.poll(async()=>{
