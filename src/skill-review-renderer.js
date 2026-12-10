@@ -1,3 +1,4 @@
+import {expandSonicBlowDamage} from './sonic-blow-presentation.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {drawSwingDance} from './performer-fx.js';
@@ -845,9 +846,10 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&!suppressCombatFeedbackText(e)&&e.mapId===this.mapId&&
+    const visibleEffects=expandSonicBlowDamage(effects);
+    const textBudget = new Set(visibleEffects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&!suppressCombatFeedbackText(e)&&e.mapId===this.mapId&&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
-    for (const e of effects) {
+    for (const e of visibleEffects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
       // to play a flourish, so they must not respect the combat-text filter.

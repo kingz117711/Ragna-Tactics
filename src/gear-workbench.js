@@ -1,4 +1,4 @@
-import { CARDS, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
+import { CARDS, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild, shieldEquipBlock } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
 import { ENCHANT_STATS, specialEnchantLabel } from './gear-enchant-rules.js';
@@ -63,6 +63,7 @@ function blockedReason(c,instance,item,target) {
   if (!Object.hasOwn(characterGearSlots(c.job),target) || !gearFitsSlot(item,target)) return 'No slot for this item.';
   if (c.level < (item.equipLevel || 0)) return 'Requires Base Lv. '+item.equipLevel+'.';
   if (!canEquipGear(c.job,instance.itemId,c.level)) return 'Not wearable by this job.';
+  if(target==='shield'&&shieldEquipBlock(c))return shieldEquipBlock(c);
   if(target===OFFHAND_DAGGER_SLOT&&(c.gear?.shield||!isDaggerGear(GEAR_ITEMS[c.gear?.weapon?.itemId]))) return 'Equip a main-hand dagger without a shield.';
   return '';
 }

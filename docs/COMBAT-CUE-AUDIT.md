@@ -1,0 +1,13 @@
+# Combat cue and two-handed gear review
+
+The previous field path did not pass the identity of a resolved catalog skill to the audio observer unless an effect adapter explicitly supplied it. The gallery could play an original recording that never reached the game. A separate gap kept the selected Tactics atlas/custom art in the gallery, but not on the battlefield.
+
+- Sonic Blow still makes the same combat hit rolls, applies the same damage and pays the same SP. The renderer now uses its eight approved strike beats and one final number for actual HP removed. A miss adds no number and a lethal strike cannot count overkill. The selected Grind effect and the existing original two-part cue are unchanged.
+- After commit, casts can use their own already configured sound route (while explicit/special playback keeps priority). Four renamed job versions share the verified same native skill sound. No generic audio was substituted for an unavailable original. Twenty-four of the approved Keep Tactics atlas or custom visuals that were only in the gallery now draw on the field; other choices, including the selected 83 Grind effects, are retained.
+- A bow or katar fills both hands. Swapping to one returns the same worn shield to the bag, preserving upgrades, sockets, locks, and quantity. Older incompatible saves load with the shield safely moved; no server migration. Auto Gear honors its existing locked/kept-item rules, and valid GX dual daggers are unchanged.
+
+## How to reproduce the audit
+
+Run `node scripts/audit-combat-cues.mjs --full` for the per-skill matrix. It inventories 346 active skills and completes 314 with either targeted setup replays or an ordinary field command fixture. All 314 produced visual events. Before the fix, 173 completed casts with a known route never emitted a sound. Afterwards all 250 completed casts **with configured routes** emit sound; a contextual status cue can also be audible without a dedicated cast route. The remaining 32 did not commit in the fixture and are not marked tested, and a configured route may be an explicitly identified original, borrowed, or synthesized sound. This does not certify original recordings for every skill.
+
+Browser tests check rendered source pixels for the 83 Grind choices and 24 restored Tactics effects, real Web Audio playback, actual Sonic Blow damage glyphs and final total, and real Bag/Gear/reload behavior for a katar or bow (including upgraded shield identity). The Pages preview only, `?combat-sample=cue-review`, opens a disposable local roster with Aren’s Sonic Blow in Quick Skills, Lyra’s bow, and a spare shield in Bag. It does not sign in or use account data.

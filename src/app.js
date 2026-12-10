@@ -43,7 +43,7 @@ import {cardForMonster,fieldCardDropOdds} from './field-card-expansion.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {learnedBuildPreset} from './build-guides.js';
-import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
+import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor,gearUsesBothHands,shieldEquipBlock} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
 import {mountMapMusic} from './map-music-panel.js';
 import {TITLE_MUSIC_SCENE} from './map-music.js';
@@ -1863,7 +1863,7 @@ function shopBand(item) { return SHOP_BANDS.findIndex(([low, high]) => (item.equ
 function shopStock() {
   const eligible = shopFitOnly ? state.characters.filter(c => !c.mapId) : null;
   const stock = GEAR_SHOP.filter(key => (!isArmoryId(key)||armoryAdmitted())&&gearFitsSlot(GEAR_ITEMS[key], shopSlot)
-    && (!eligible || eligible.some(c => canEquipGear(c.job, key, c.level))))
+    && (!eligible || eligible.some(c => canEquipGear(c.job, key, c.level) && (shopSlot!=='shield'||!shieldEquipBlock(c)))))
     .map(key => GEAR_ITEMS[key]);
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
     .filter(group => group.items.length);
@@ -2685,6 +2685,7 @@ function gearWorkbenchComparison(c, before, selected) {
     <div class="gear-compare-head"><span class="eyebrow">Compare · ${esc(gearSlotLabel(target))}</span>
     <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${!canEditFieldLoadout(c)?'disabled':''}>${!canEditFieldLoadout(c)?'Revive to equip':'Equip selected'}</button></div>
     <div class="gear-compare-pair"><div><small>Equipped</small><strong>${esc(cleanGearName(oldItem,currently))}</strong></div><div><small>Selected</small><strong>${esc(cleanGearName(item,instance))}</strong></div></div>
+    ${target==='weapon'&&c.gear?.shield&&!preview.gear.shield?'<p class="gear-workbench-muted">This two-handed weapon will return the equipped shield to the Personal Bag.</p>':''}
     <div class="gear-delta">${gearStatDeltaMarkup(before,after)}</div>
     ${setChange?`<p class="gear-workbench-muted">Set bonuses · ${esc(setChange)}</p>`:''}
     <details class="gear-compare-sets"><summary>Compare item details</summary><div class="gear-compare-pair gear-compare-breakdown">${detail('Equipped',oldItem,currently)}${detail('Selected',item,instance)}</div></details>
@@ -2759,10 +2760,11 @@ function workspaceGear(c) {
     const instance = c.gear?.[id];
     const item = instance ? GEAR_ITEMS[instance.itemId] : null;
     const icon = item ? gearIconPath(item) : null;
-    const eligibleCount = (state.inventory.gearItems || []).filter(entry => entry.uid !== instance?.uid && gearFitsSlot(GEAR_ITEMS[entry.itemId], id) && canEquipGear(c.job, entry.itemId, c.level)).length;
-    return `<button class="paperdoll-slot ${instance ? 'is-equipped' : 'is-empty'}" data-workspace-slot="${id}" aria-pressed="${workspaceSlot === id}">
+    const locked=id==='shield'&&shieldEquipBlock(c);
+    const eligibleCount = locked?0:(state.inventory.gearItems || []).filter(entry => entry.uid !== instance?.uid && gearFitsSlot(GEAR_ITEMS[entry.itemId], id) && canEquipGear(c.job, entry.itemId, c.level)).length;
+    return `<button class="paperdoll-slot ${instance ? 'is-equipped' : 'is-empty'}" data-workspace-slot="${id}" aria-pressed="${workspaceSlot === id}" ${locked?`title="${esc(locked)}"`:''}>
       <span class="paperdoll-slot-icon">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : '<span class="paperdoll-empty-dot" aria-hidden="true"></span>'}</span>
-      <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>+${eligibleCount}</em>` : ''}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
+      <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>+${eligibleCount}</em>` : ''}</small><strong>${locked?'Two-handed weapon':instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
     </button>`;
   };
   const slots = Object.entries(characterGearSlots(c.job));
@@ -2800,7 +2802,7 @@ function workspaceGear(c) {
       </div>
     </div>
     <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${!canEditFieldLoadout(c) ? 'disabled' : ''}>Unequip</button></div>
-  </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(characterGearSlots(c.job)[workspaceSlot])}</strong> · Empty slot</span>${workspaceSlot===OFFHAND_DAGGER_SLOT?'<small>Requires two daggers and no shield. The off-hand contributes half its weapon ATK.</small>':'<button type="button" data-workspace-shop>Buy at Merchant ↗</button>'}</div>`;
+  </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(characterGearSlots(c.job)[workspaceSlot])}</strong> · ${workspaceSlot==='shield'&&shieldEquipBlock(c)?'Locked by equipped weapon':'Empty slot'}</span>${workspaceSlot==='shield'&&shieldEquipBlock(c)?`<small>${esc(shieldEquipBlock(c))}</small>`:workspaceSlot===OFFHAND_DAGGER_SLOT?'<small>Requires two daggers and no shield. The off-hand contributes half its weapon ATK.</small>':'<button type="button" data-workspace-shop>Buy at Merchant ↗</button>'}</div>`;
 
   const activeSets = activeGearSets(c);
   const setBlock = gearSetSummary(c);
@@ -3559,14 +3561,15 @@ function gearLoadout(c) {
   const before = stats(c);
   return `<div class="gear-sheet">${Object.entries(characterGearSlots(c.job)).map(([slot,label])=>{
     const equipped=c.gear[slot],item=equipped?GEAR_ITEMS[equipped.itemId]:null;
-    const bag=(state.inventory.gearItems||[]).filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],slot)&&canEquipGear(c.job,instance.itemId,c.level));
+    const blocked=slot==='shield'&&shieldEquipBlock(c);
+    const bag=blocked?[]:(state.inventory.gearItems||[]).filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],slot)&&canEquipGear(c.job,instance.itemId,c.level));
     const rows=bag.map(instance=>{
       const base=GEAR_ITEMS[instance.itemId],worn=equipped?.uid===instance.uid;
-      const deltaMarkup = worn ? '' : `<div class="gear-delta">${gearStatDeltaMarkup(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
+      const deltaMarkup = worn ? '' : `<div class="gear-delta">${gearStatDeltaMarkup(before, stats(gearPreviewForSlot(c,instance,slot)))}</div>`;
       return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${!canEditFieldLoadout(c)||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
     }).join('');
     const cardTags = (equipped?.cards || []).map((cid,index) => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(cardSocketLabel(cid,equipped.cardStars?.[index] || 0))}</span>`).join(' ');
-    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${!canEditFieldLoadout(c)?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
+    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${!canEditFieldLoadout(c)?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${blocked?`<p class="muted">${esc(blocked)}</p>`:rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
   }).join('')}${gearSetSummary(c)}</div>`;
 }
 // The sets a character is wearing right now, and what each still needs. Sets are the only
@@ -4161,6 +4164,7 @@ const canPairDagger = (c,item) => hasDaggerOffhandSlot(c?.job)&&isDaggerGear(ite
 function gearPreviewForSlot(c,instance,slot) {
   const gear={...c.gear,[slot]:instance};
   if(slot==='shield'||(slot==='weapon'&&!isDaggerGear(gearItemFor(instance))))delete gear[OFFHAND_DAGGER_SLOT];
+  if(slot==='weapon'&&gearUsesBothHands(gearItemFor(instance)))delete gear.shield;
   return {...c,gear};
 }
 function bagEquipEligibility(c, instance) {
@@ -4170,7 +4174,7 @@ function bagEquipEligibility(c, instance) {
   if (!item) return 'This item cannot be equipped.';
   if (c.level < (item.equipLevel||0)) return `Requires Base Lv. ${item.equipLevel}.`;
   if (!canEquipGear(c.job,instance.itemId,c.level)) return 'Job cannot equip this item.';
-  return '';
+  return item.slot==='shield'?shieldEquipBlock(c):'';
 }
 function bagItemPreview(c, uid) {
   const instance=bagInspectedItem(c,uid);
@@ -4193,7 +4197,7 @@ function bagItemPreview(c, uid) {
     const projected=gearPreviewForSlot(recipient,instance,target);
     const replaced=recipient.gear?.[target];
     const returned=recipient.gear?.[OFFHAND_DAGGER_SLOT]&&!projected.gear[OFFHAND_DAGGER_SLOT];
-    const status=`${dual&&target==='weapon'?'Main hand':gearSlotLabel(target)} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}${returned?' The off-hand dagger also returns to the bag.':''}`;
+    const status=`${dual&&target==='weapon'?'Main hand':gearSlotLabel(target)} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}${returned?' The off-hand dagger also returns to the bag.':''}${target==='weapon'&&recipient.gear?.shield&&!projected.gear.shield?' The shield returns to the Personal Bag.':''}`;
     const id=target===slot?' id="bag-equip-status"':'';
     return `<div class="bag-gear-preview" data-bag-gear-preview="${esc(target)}"><p${id} class="tiny muted" role="status">${esc(status)}</p><div class="gear-delta">${gearStatDeltaMarkup(before,stats(projected))}</div></div>`;
   };

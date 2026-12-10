@@ -1,3 +1,4 @@
+import {approvedFieldNativeCue} from './approved-field-native-fx.js';
 import {skillRefundProgress,skillRefundQuote} from './skill-refund.js';
 import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
 import {trackStagedFieldKill} from './field-card-earnings.js';
@@ -93,7 +94,7 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERG
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
   armoryLootItem, armorySetStatus } from './armory.js';
-import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
+import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,gearUsesBothHands,shieldEquipBlock} from './data.js';
 import { legacyFieldArmamentAvailable, regionalGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
@@ -1678,12 +1679,19 @@ function applyCommand(s, cmd) {
     if(itemId&&(!item||!gearFitsSlot(item,slot))) return 'That item does not fit this equipment slot.';
     if(item&&!canEquipGear(c.job,itemId,c.level)) return c.level<(item.equipLevel||0)?`This item requires Base Lv. ${item.equipLevel}.`:'This job cannot equip that item.';
     if(wanted&&!chosen) return 'That item instance is not in your bag.';
+    if(chosen&&slot==='shield'&&shieldEquipBlock(c))return shieldEquipBlock(c);
     if(chosen&&slot===OFFHAND_DAGGER_SLOT&&(c.gear.shield||!isDaggerGear(itemOfInstance(c.gear.weapon))))
       return 'Equip a main-hand dagger and remove your shield first.';
     if(chosen&&old?.uid===chosen.uid) return null;
     if(cmd.type==='gear-unequip'&&!old) return null;
     if(old) s.inventory.gearItems.push(typeof old==='string'?makeGearInstance(s,old):old);
     if(chosen){s.inventory.gearItems.splice(bagIndex,1);c.gear[slot]=chosen;} else delete c.gear[slot];
+    if(slot==='weapon'&&gearUsesBothHands(item)&&c.gear.shield){
+      const shield=c.gear.shield;
+      delete c.gear.shield;
+      s.inventory.gearItems.push(typeof shield==='string'?makeGearInstance(s,shield):shield);
+      log(s,`${c.name} returned the shield to the bag.`);
+    }
     returnInvalidOffhand(s,c);
     refreshGearCounts(s); c.hp=Math.min(c.hp,stats(c).hp); c.sp=Math.min(c.sp,stats(c).sp);
     log(s,itemId?`${c.name} equipped ${item.name}${chosen?.refine?` +${chosen.refine}`:''}.`:`${c.name} removed ${wornSlots[slot]}.`); return null;
@@ -2420,20 +2428,26 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   'frost_nova','meteor_storm','diamond_dust','warg_strike',
   'enchant_poison','edp','severe_rainstorm',
   'rl_crimson_marker','rl_dragon_tail',
+  // These field casts already have approved catalog routes (original or
+  // existing fallback), but their visual adapters never carry that audio ID.
+  'charge_arrow','arrow_repel','hiding','th_throw_stone','cross_ripper_slasher',
+  'dark_illusion','comet','aimed_bolt','cross_impact','rolling_cutter','swing_dance','tk_counter',
+  'gypsy_arrow_vulcan','sn_cold_bolt','sn_bash','sn_blessing',
   'ninja_kunai','ko_kunai_explosion','ko_kunai_splash','ko_swirling_petal','ninja_sixteenth_night','ab_renovatio',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
-function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
+function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDamage=0){
   if (c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
   for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
   const title=Object.hasOwn(SKILLS,label)?SKILLS[label].name:label;
   const cue=skillId&&Object.hasOwn(renewalFieldFx,skillId)?renewalFieldFx[skillId]:null;
   const life=cue?Math.max(1.1,cue.seconds+.25):1.1;
-  const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
+  const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title},...(skillId?{catalogSound:skillId}:{})};
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
   if(skillId!=='epiclesis'&&['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
   if(INDEPENDENT_CAST_SOUNDS.has(skillId))presentation.sound=skillId;
+  if(skillId==='sonic_blow'&&sonicDamage>0)presentation.sonicDamage={x:visualAt.x,y:visualAt.y,total:Math.max(1,Math.round(sonicDamage))};
   const falcon=falconCastCue(skillId,c,visualAt);
   if(falcon)Object.assign(presentation,{customFx:falcon,sound:skillId,life:Math.max(1.1,falcon.duration),life0:Math.max(1.1,falcon.duration)});
   if(skillId==='first_aid')presentation.firstAidFx=true;
@@ -2446,6 +2460,13 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
     pronteraFxId:skillId,pronteraTarget:{x:visualAt.x,y:visualAt.y},life:PRONTERA_FX_WINDOW,life0:PRONTERA_FX_WINDOW
   });
+  if(!presentation.pronteraFxId&&!cue&&!presentation.archbishopArt&&!falcon){
+    const original=approvedFieldNativeCue(skillId,c,visualAt,SKILLS[skillId]?.hits);
+    if(original){
+      const duration=Math.max(life,original.duration+.05);
+      Object.assign(presentation,{fieldNativeFx:original,life:duration,life0:duration});
+    }
+  }
   effect(s,c.mapId,at.x,at.y,label,'skill',fx,presentation);
 }
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
@@ -3008,7 +3029,10 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if(!applied)return false;
   recordContribution(m, c);
   sleepingEnemies.delete(m);
-  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
+  // Sonic's eight visual strikes must not add hit rolls, ticks, awards or IDs.
+  const volley=options?.sonicDamage;
+  if(volley)volley.total+=Math.min(m.hp,applied);
+  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{}),...(volley?{suppressText:true}:{})});
   if (m.hp <= 0) {
     const eligible=!(m.isFieldMvp||MAPS[m.mapId]?.boss);
     kill(s, m, c);
@@ -3432,7 +3456,7 @@ function castResurrection(s, c, def, preferredAlly=null) {
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
   for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
-  committedCast(s,c,def.name,def.fx);
+  committedCast(s,c,def.name,def.fx,c,def.id);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }
@@ -4169,6 +4193,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const markedShot=sniperMark?.until>s.time&&sniperMark.target===target&&renewalWeapon(c)==='bow';
   const drainable=def.id==='gen_blood_sucker'&&ordinaryCombatTarget(target),beforeDrain=drainable?target.hp:0;
   let landed = 0;
+  const sonicDamage=def.id==='sonic_blow'?{total:0}:null;
   if(rule?.consumeOrbs)renewalState(c).orbs={};
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
   if(rule?.spendCutter)renewalState(c).cutter=null;
@@ -4244,7 +4269,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
       const reach=burst?(def.radius||2.6)+.4:rule||def.reach!=null||def.id==='metallic_sound'?skillReach(st,def,c):st.range+(def.radius||0)+(def.weapons?.length?def.range||0:0);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
-      if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
+      if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,sonicDamage,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
         if(rule?.hitElements||def.id==='metallic_sound')continue;
         break;
       }
@@ -4303,10 +4328,10 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
   const quickAsura=suraAsuraPreset(c,st) && def.id==='asura_strike' && landed>0 &&
     (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,sonicDamage:sonicDamage?.total});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,sonicDamage=0}={}) {
   c.sp -= cost;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
@@ -4319,7 +4344,7 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;
-  committedCast(s,c,def.name,fxOverride,at,def.id,impact||presentationTarget||at);
+  committedCast(s,c,def.name,fxOverride,at,def.id,impact||presentationTarget||at,sonicDamage);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.

@@ -15,7 +15,7 @@ import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
-import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
+import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT,shieldEquipBlock} from './data.js';
 import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, usesFieldCombatWireHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
@@ -146,6 +146,13 @@ export function validateState(s, migration = null) {
         valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
         valid(Number.isInteger(affix.value)&&finite(affix.value,GEAR_AFFIXES[affix.id].min,GEAR_AFFIXES[affix.id].max));
       }
+    }
+    if(c.gear.shield&&shieldEquipBlock(c)){
+      // These combinations were previously legal. Move the validated exact
+      // instance instead of dropping, selling or fabricating replacement gear.
+      returnedGear.push(c.gear.shield);
+      gearInstanceIds.delete(c.gear.shield.uid);
+      delete c.gear.shield;
     }
     if(c.gear.offhand){
       valid(dualDaggersEquipped(c));

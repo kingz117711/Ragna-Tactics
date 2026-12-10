@@ -16,6 +16,14 @@ for(const width of [1440,390])test('Sonic Blow plays the original two-part audio
   await page.addInitScript(raw=>{
     localStorage.setItem('ragna-tactics:save:v1',raw);
     window.nativeStarts=[];
+    window.sonicPaint=[];
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      // Inspect only the real RO digit atlas on the live battlefield.
+      if(image.src?.endsWith('/ro-digits-v1.png')&&args.length===8&&[22,44].includes(args[1]))
+        window.sonicPaint.push({row:args[1],time:performance.now(),lane:this.getTransform().e});
+      return draw.call(this,image,...args);
+    };
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
       window.nativeStarts.push({duration:this.buffer?.duration});
@@ -44,4 +52,12 @@ for(const width of [1440,390])test('Sonic Blow plays the original two-part audio
   await Promise.all(skills);
   await expect.poll(()=>page.evaluate(()=>window.fieldNativeCues)).toEqual([['sonic_blow',true,'c1']]);
   await expect.poll(()=>page.evaluate(()=>window.nativeStarts.filter(a=>a.duration>0).length)).toBe(2);
+  await expect.poll(()=>page.evaluate(()=>window.sonicPaint.some(e=>e.row===44))).toBe(true);
+  const paint=await page.evaluate(()=>window.sonicPaint);
+  const first=paint.find(e=>e.row===22);
+  const total=paint.find(e=>e.row===44);
+  expect(first).toBeDefined();
+  expect(total.time-first.time).toBeGreaterThan(300);
+  const lanes=paint.filter(e=>e.row===22&&e.time<total.time).map(e=>e.lane);
+  expect(Math.max(...lanes)-Math.min(...lanes)).toBeGreaterThan(35);
 });

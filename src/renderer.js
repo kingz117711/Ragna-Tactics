@@ -1,9 +1,11 @@
+import {drawApprovedFieldNativeFx} from './approved-field-native-fx.js';
+import {RoSkillVfx} from './ro-skill-vfx.js';
 import {ArchbishopOriginalFx,archbishopStatusFrame} from './archbishop-original-fx.js';
 import {supportTimed} from './support-ro-skills.js';
 import {falconMastered,HunterCompanions} from './hunter-companion.js';
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
 import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
-import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
+import {sonicBlowFieldPose,drawSonicBlowFallback,expandSonicBlowDamage} from './sonic-blow-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
@@ -50,7 +52,7 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
-const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'boss-hit']);
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-slice', 'skill-total', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
   hit: [17, '#ffffff'], critical: [30, '#ffd24a'], 'skill-critical': [30, '#75efff'], 'skill-hit': [22, '#7fd4ff'],
@@ -967,13 +969,17 @@ export class Renderer {
     // effects (flourishes always play) so per-frame text cost stays bounded.
     if(effects.some(e=>e.pronteraFxId&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
-    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId).slice(-24));
-    for (const e of effects) {
+    const visibleEffects=expandSonicBlowDamage(effects);
+    const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
+      (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder+1e-7>=(e.delay??0)).slice(-24));
+    for (const e of visibleEffects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
       // to play a flourish, so they must not respect the combat-text filter.
-      const lifetime = e.life0 || EFFECT_LIFETIME;
-      const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
+      const wholeLife=e.life0||EFFECT_LIFETIME,delay=e.delay??0;
+      const lifetime=wholeLife-delay,elapsed=wholeLife-e.life+frameRemainder-delay;
+      if(delay&&elapsed < -1e-7)continue;
+      const age=clamp(elapsed,0,lifetime);
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
       const frame=e.renewalFxId?fieldRenewalFrame(e,at=>this.screen(at),z,age,reduced):null;
       const margin=300;
@@ -984,8 +990,12 @@ export class Renderer {
       const firstAidPoint=e.firstAidFx?this.screen(characters.find(c=>c.id===e.castName?.casterId&&c.mapId===e.mapId)||e):null;
       const aidVisible=firstAidPoint&&firstAidPoint.x>=-margin&&firstAidPoint.x<=this.width+margin&&firstAidPoint.y>=-margin&&firstAidPoint.y<=this.height+margin;
       if(aidVisible&&!this.firstAidVfx)this.firstAidVfx=new FieldFirstAidVfx();
+      const nativePoint=e.fieldNativeFx&&this.screen(e.fieldNativeFx);
+      const nativeVisible=nativePoint&&nativePoint.x>=-margin&&nativePoint.x<=this.width+margin&&nativePoint.y>=-margin&&nativePoint.y<=this.height+margin;
+      if(nativeVisible&&!this.approvedNativeFx)this.approvedNativeFx=new RoSkillVfx();
       const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
-        ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced));
+        ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced))
+        ||(nativeVisible&&drawApprovedFieldNativeFx(ctx,this.approvedNativeFx,e.fieldNativeFx,p=>this.screen(p),age,z,reduced,e.id));
       // Art is independent of damage-text budget/filter, including the cold
       // donor load. Sonic Blow's fallback follows the target, not the caster.
       if (onScreen && !fieldArt && e.pronteraFxId==='sonic_blow')

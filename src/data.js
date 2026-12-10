@@ -709,6 +709,9 @@ export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
 export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
   ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
 export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
+export const gearUsesBothHands=item=>item?.slot==='weapon'&&['Bow','Katar'].includes(item.kind);
+export const shieldEquipBlock=c=>gearUsesBothHands(gearItemFor(c?.gear?.weapon))
+  ? 'Shield unavailable: the equipped weapon uses both hands.' : '';
 export const isDaggerGear=item=>item?.slot==='weapon'&&item.kind==='Dagger';
 export function dualDaggersEquipped(c) {
   return hasDaggerOffhandSlot(c?.job)&&!c.gear?.shield&&isDaggerGear(gearItemFor(c.gear?.weapon))&&isDaggerGear(gearItemFor(c.gear?.offhand));

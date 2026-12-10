@@ -9,7 +9,10 @@ import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
 const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
-const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing', sn_magnum:'magnum_break' };
+// Separate job-tree entries for the same native skill use its native recording.
+const ALIASES = { heal_crusader:'heal', blessing_priest:'blessing', sn_magnum:'magnum_break',
+  gypsy_arrow_vulcan:'arrow_vulcan', sn_cold_bolt:'cold_bolt', sn_bash:'bash', sn_blessing:'blessing',
+};
 // Borrowings reuse original recordings but aren't native cues for these destination skills.
 // The two self-mapped entries keep their archived catalog route while marking source identity.
 const BORROWED = Object.freeze({ sm_bash_guard:'endure', napalm_beat:'lightning_bolt', pushcart:'cart_revolution',
@@ -66,12 +69,17 @@ export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id
 
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;
-  const cue = audioId(effect.sound ?? effect.nativeFx?.id);
+  // The engine names a catalog skill only when its cast commits. Art routes
+  // are independent: a flourish without sound metadata must not silence a
+  // cast's loaded route or let the art trigger on every recipient/hit.
+  const explicit = effect.sound ?? (effect.kind==='skill' && effect.castName ? effect.catalogSound : undefined);
+  const key = hasCombatAudio(explicit) ? explicit : (effect.sound ?? effect.nativeFx?.id);
+  const cue = audioId(key);
   // Reused audio is a cast cue only. Recipient artwork, successive hits and
   // procs must not replay a donor just because they carry a matching effect ID.
-  if ((classLineCombatAudioRoute(cue) || CAST_ONLY_ORIGINAL.has(cue)) && (effect.kind !== 'skill' || effect.sound == null)) return null;
+  if ((classLineCombatAudioRoute(cue) || CAST_ONLY_ORIGINAL.has(cue)) && (effect.kind !== 'skill' || explicit == null)) return null;
   // Recipient effects show the art on each ally; only the explicit cast plays these buffs.
-  if (effect.sound == null && (cue === 'blessing' || cue === 'angelus')) return null;
+  if (explicit == null && (cue === 'blessing' || cue === 'angelus')) return null;
   if (cue && hasCombatAudio(cue)) return cue;
   return effect.kind === 'hit' || effect.kind === 'critical' ? NORMAL : null;
 }
