@@ -1,3 +1,4 @@
+import {combatFinisherImpulse} from './combat-finisher-feedback.js';
 import {drawApprovedFieldNativeFx} from './approved-field-native-fx.js';
 import {RoSkillVfx} from './ro-skill-vfx.js';
 import {ArchbishopOriginalFx,archbishopStatusFrame} from './archbishop-original-fx.js';
@@ -543,6 +544,13 @@ export class Renderer {
       const age = impact ? EFFECT_LIFETIME - impact.life + frameRemainder : 1;
       const strength = impact?.kind === 'boss-hit' ? 5 : 2.5;
       if (age < 0.18) this.shake = Math.sin(age * 88) * strength * (1 - age / 0.18);
+      if(!this.shake){
+        const finish=expandCombatDamageVolleys(s.effects.filter(e=>e.mapId===this.mapId&&(e.combatFinisher||e.damageVolley||e.sonicDamage))).findLast(e=>(e.combatFinisher||e.kind==='skill-total')&&e.life>0);
+        if(finish){
+          const visualAge=(finish.life0??EFFECT_LIFETIME)-finish.life-(finish.delay??0)+frameRemainder;
+          this.shake=combatFinisherImpulse(visualAge,finish.kind==='skill-total'?1.45:1.05);
+        }
+      }
     }
     if (this.followId) {
       const followed = entities.find(entry => entry.hero && entry.unit.id === this.followId);

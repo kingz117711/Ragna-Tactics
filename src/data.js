@@ -1,3 +1,5 @@
+import {combatMapLevel,combatNumberUnit,reviewBossRelativeHp} from './combat-tuning.js';
+import {COMBAT_TUNING_ROWS} from './combat-tuning-rows.js';
 import {equipmentWithBaseStats} from './equipment-passive-policy.js';
 import { fieldRouteBalance,fieldVariantFloor } from './field-route-balance.js';
 import {BOSS_GEAR_BALANCE,BOSS_GEAR_SETS} from './boss-gear-sets.js';
@@ -473,7 +475,7 @@ const ordinaryTargetDamageUnit=m=>WORLD_DAMAGE_GROWTH_ENABLED&&m&&Object.hasOwn(
 // level, composition, size or current attack.
 const mvpUnitConversion=(referenceLevel,previous)=>WORLD_DAMAGE_GROWTH_ENABLED?
   worldDamageUnitAtLevel(referenceLevel)/previous:1;
-export const usesFieldCombatWireHp=m=>fieldRouteBalance(m)!==null||(!MONSTERS[m?.kind]?.mvp&&fieldVariantFloor(m)!==null)||usesOrdinaryBattlePressure(m)||ordinaryTargetDamageUnit(m)!==1;
+export const usesFieldCombatWireHp=m=>encounterNumberUnit(m)!==1||campaignTuningRow(m)!==null||fieldRouteBalance(m)!==null||(!MONSTERS[m?.kind]?.mvp&&fieldVariantFloor(m)!==null)||usesOrdinaryBattlePressure(m)||ordinaryTargetDamageUnit(m)!==1;
 export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
@@ -487,7 +489,25 @@ export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
 export const isGloomMvp=m=>m?.mapId==='rachel-inner' && m.kind==='gloomUnderNight' && m.isFieldMvp===true;
+export function encounterCombatLevel(m){
+  return mvpTierProfile(m)?.vitalityLevel||combatMapLevel(MAPS[m?.mapId])||monsterLevel(m);
+}
+export const encounterNumberUnit=m=>combatNumberUnit(encounterCombatLevel(m));
+function campaignTuningRow(m){
+  if(!m||m.isElite||m.isMiniBoss||m.isFieldMvp||MONSTERS[m.kind]?.mvp)return null;
+  return COMBAT_TUNING_ROWS[m.mapId]?.[m.kind]??null;
+}
+export const isNativeEremesEncounter=m=>m?.mapId==='biolabs-3f'&&m.kind==='eremesMvp';
 export function monsterMaxHp(m) {
+  const unit=encounterNumberUnit(m);
+  const isBoss=Boolean(m?.isFieldMvp||MONSTERS[m?.kind]?.mvp);
+  // Thanatos keeps its proven relative HP. The shared display/damage unit
+  // is applied equally to the player output and the encounter HP.
+  const relative=isBoss&&!isThanatosPilot(m)&&!isNativeEremesEncounter(m)?reviewBossRelativeHp(encounterCombatLevel(m)):1;
+  const tuned=campaignTuningRow(m);
+  return Math.max(1,Math.round((tuned?.[0]??rawMonsterMaxHp(m))*unit*relative));
+}
+function rawMonsterMaxHp(m) {
   if(isThanatosPilot(m))return Math.round(THANATOS_PILOT_HP*mvpUnitConversion(150,THANATOS_OUTGOING_FACTOR));
   const fieldProfile=mvpTierProfile(m);
   if(fieldProfile)return Math.round(fieldProfile.hp*mvpUnitConversion(fieldProfile.vitalityLevel,fieldProfile.outgoingScale));
@@ -500,6 +520,8 @@ export function monsterMaxHp(m) {
 }
 
 export function baselineMonsterAtk(m) {
+  const tuned=campaignTuningRow(m);
+  if(tuned)return tuned[1];
   const route=fieldRouteBalance(m);
   if(route)return route[1];
   const base = MONSTERS[m?.kind]?.atk || 1;

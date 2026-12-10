@@ -1,3 +1,5 @@
+import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
+import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
 import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
 import {isDoubleStrafe,recordVolleyDamage,damageVolleyCue,damageVolleyDuration} from './multi-hit-presentation.js';
 import {approvedFieldNativeCue} from './approved-field-native-fx.js';
@@ -44,9 +46,9 @@ function endgameMvpPulse(s,boss,fighters,{power,defenseWeight,label}){
 
 const vitalityAmount=(c,n,round=Math.round)=>life(c,round(n/vitalityScale(c)));
 const renewalHpPayment=(c,maxHp,fraction)=>vitalityAmount(c,maxHp*fraction,Math.ceil);
-const outgoingFactor=(m,actor)=>WORLD_DAMAGE_GROWTH_ENABLED
+const outgoingFactor=(m,actor)=>encounterNumberUnit(m)*(WORLD_DAMAGE_GROWTH_ENABLED
   ? worldDamageUnitAtLevel(actor?.level??monsterLevel(m))
-  : isThanatosPilot(m)?THANATOS_OUTGOING_FACTOR:(mvpTierProfile(m)?.outgoingScale??1);
+  : isThanatosPilot(m)?THANATOS_OUTGOING_FACTOR:(mvpTierProfile(m)?.outgoingScale??1));
 import {SEAL_HOLD_SECONDS,SEAL_RADIUS,REQUIRED_SOUL_SEALS,soulSealDamage,countSoulSeals,placeSoulSeals} from './thanatos-soul-seals.js';
 import {warlockBuildFocus,warlockMvpFocus} from './mvp-build-focus.js';
 import {katarHandlingPercent} from './katar-handling.js';
@@ -3035,7 +3037,11 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const defense = mob.def*futureMvpPhysicalDefense(pen??{}, {magic:magicPower,critical:bypassDefense,armorPierce:options?.armorPierce||0});
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - defense));
   const regular = !WORLD_DAMAGE_GROWTH_ENABLED && options?.playerTempo !== false && ordinaryCombatTarget(m);
-  const dealt = Math.round((regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE * outgoingFactor(m,c));
+  const tuningSkill=attackSkill&&!options?.cardSecondary?SKILLS[options?.skillId]:null;
+  const weapon=c.gear?.weapon;
+  const skillLift=tuningSkill&&!isNativeEremesEncounter(m)?resolvedSkillOutputFactor(tuningSkill,learnedRank(c,tuningSkill.id)||1,c.level,c.job)*
+    (c.level>=30?weaponSkillGearFactor(itemOfInstance(weapon),weapon?.refine||0):1):1;
+  const dealt = Math.round(skillLift * (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE * outgoingFactor(m,c));
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
   if (guard?.mvpId === m.id && guard?.mvpGuarded && distance(c,m) < guard.radius) {
     if (!guard.mvpGuarded.includes(c.id)) {
@@ -3053,9 +3059,11 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   // Sonic's eight visual strikes must not add hit rolls, ticks, awards or IDs.
   const volley=options?.sonicDamage;
   const actual=Math.min(m.hp,applied),multi=options?.damageVolley;
+  const finisher=kind==='skill-hit'&&Boolean(options?.skillId)&&!volley&&!multi&&applied>=m.hp
+    ? {combatFinisher:true} : null;
   if(volley)volley.total+=actual;
   if(multi)recordVolleyDamage(multi,m,actual,skillCrit,options.packetIndex);
-  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{}),...(volley||multi?{suppressText:true}:{})});
+  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{}),...(volley||multi?{suppressText:true}:{}),...finisher});
   if (m.hp <= 0) {
     const eligible=!(m.isFieldMvp||MAPS[m.mapId]?.boss);
     kill(s, m, c);
@@ -3211,7 +3219,7 @@ const AREA_TARGETS = 3;
 const SUMMON_LIFETIME = 40;
 const skillCost = (def, rank) => Math.round(def.sp + (def.spPer || 0) * (Math.max(1, rank) - 1));
 const skillCooldownOf = (def, rank) => Math.round((def.cooldown + (def.cdPer || 0) * (Math.max(1, rank) - 1)) * 10) / 10;
-const skillValue = (def, rank) => def.power + (def.powerPer || 0) * (Math.max(1, rank) - 1);
+const skillValue = (def, rank) => sourceShapedSupport(def,rank,def.power + (def.powerPer || 0) * (Math.max(1, rank) - 1));
 const skillHits = (def, rank, maxRank) => {
   if (!def.hits || def.hits < 2) return 1;
   return Math.min(def.hits, 1 + Math.floor((rank - 1) * (def.hits - 1) / Math.max(1, maxRank - 1)));
@@ -3902,6 +3910,14 @@ function autoStanceReady(c,def){
 const needsSkillDash = (c, def, target) => !!(def?.renewal?.dash && target && distance(c,target)>2.1);
 const autoSkillWouldMove = (c, def, target, manual) =>
   !manual && c.autoBattle?.standing && c.order !== 'focus' && needsSkillDash(c,def,target);
+// Thanatos needs its established proactive party healing during patterns
+// and seals. Ordinary farming still obeys the player-set HP threshold.
+function catalogHealThreshold(c,st,id,manual){
+  const legacyPriority=['highness_heal','hp_benediction'].includes(id)||st.build?.id==='priest-mace-battle';
+  if(c.mapId===THANATOS_MAP_ID||c.mapId==='biolabs-3f')return !manual && legacyPriority ? .77 : 1;
+  return autoCatalogHealThreshold({manual,legacyPriority,configured:effectiveTactics(c).healAt});
+}
+
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if(autoSkillWouldMove(c,def,target,manual))return false;
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
@@ -4152,7 +4168,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (def.shape === 'heal') {
     const allies = direct?.ally?[direct.ally]:healCandidates(s,c,def,!!direct);
-    const threshold=!manual&&(['highness_heal','hp_benediction'].includes(def.id)||st.build?.id==='priest-mace-battle') ? .77 : 1;
+    const threshold=catalogHealThreshold(c,st,def.id,manual);
     const wounded = allies.filter(v => v.hp < stats(v).hp*threshold).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
     const tier = JOBS[c.job]?.tier || 'novice';
@@ -4563,7 +4579,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
-      const gate=!manual&&(['highness_heal','hp_benediction'].includes(id)||st.build?.id==='priest-mace-battle') ? .77 : 1;
+      const gate=catalogHealThreshold(c,st,id,manual);
       if (allies.some(v => v.hp < stats(v).hp*gate)) return { id, def, rank, cost };
       continue;
     }
