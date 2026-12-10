@@ -1,0 +1,2359 @@
+{
+ "source": {
+  "repo": "rathena/rathena",
+  "path": "db/re/skill_db.yml",
+  "commit": "6b917c1808cc93c65f27f47079b2c58a11df7c6c",
+  "sha256": "e7d6748fc042f2c569083865774f91934ce2fcf8ec3bf201ff18e942e5bc0fdb"
+ },
+ "units": {
+  "cell": 0.43,
+  "meleeEnvelope": 2.6,
+  "maxCells": 14,
+  "rule": "reach = meleeEnvelope + (|cells| - 1) * cell, and meleeEnvelope when cells == 0; a negative (weapon-plus-N) row spends one cell on the weapon itself. The runtime raises any skill to the caster's own basic attack + 0.5."
+ },
+ "skills": [
+  {
+   "id": "ab_oratio",
+   "ro": "AB_ORATIO",
+   "roId": 2046,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 4.4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ac_owl",
+   "ro": "SN_SHARPSHOOTING",
+   "roId": 382,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "ac_venom_edge",
+   "ro": "AS_VENOMDUST",
+   "roId": 140,
+   "target": "Ground",
+   "cells": 2,
+   "reach": 3.0
+  },
+  {
+   "id": "ac_venom_splasher",
+   "ro": "AS_SPLASHER",
+   "roId": 141,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "acid_terror",
+   "ro": "AM_ACIDTERROR",
+   "roId": 230,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "adoramus",
+   "ro": "AB_ADORAMUS",
+   "roId": 2040,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "aimed_bolt",
+   "ro": "RA_AIMEDBOLT",
+   "roId": 2236,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "ankle_snare",
+   "ro": "HT_ANKLESNARE",
+   "roId": 117,
+   "target": "Ground",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "arm_cannon",
+   "ro": "NC_ARMSCANNON",
+   "roId": 2261,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "arrow_repel",
+   "ro": "AC_CHARGEARROW",
+   "roId": 148,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "arrow_shower",
+   "ro": "AC_SHOWER",
+   "roId": 47,
+   "target": "Ground",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "arrow_storm",
+   "ro": "RA_ARROWSTORM",
+   "roId": 2233,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "arrow_vulcan",
+   "ro": "CG_ARROWVULCAN",
+   "roId": 394,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "asura_strike",
+   "ro": "MO_EXTREMITYFIST",
+   "roId": 271,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "axe_boomerang",
+   "ro": "NC_AXEBOOMERANG",
+   "roId": 2278,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "perLevel": {
+    "1": 4.3,
+    "2": 4.8,
+    "3": 5.2,
+    "4": 5.6,
+    "5": 6.0
+   }
+  },
+  {
+   "id": "axe_tornado",
+   "ro": "NC_AXETORNADO",
+   "roId": 2280,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "back_stab",
+   "ro": "RG_BACKSTAP",
+   "roId": 212,
+   "target": "Attack",
+   "cells": -1,
+   "reach": 2.2
+  },
+  {
+   "id": "bash",
+   "ro": "SM_BASH",
+   "roId": 5,
+   "target": "Attack",
+   "cells": -1,
+   "reach": 2.2
+  },
+  {
+   "id": "blitz_beat",
+   "ro": "HT_BLITZBEAT",
+   "roId": 129,
+   "target": "Attack",
+   "cells": 5,
+   "reach": 4.3
+  },
+  {
+   "id": "boost_knuckle",
+   "ro": "NC_BOOSTKNUCKLE",
+   "roId": 2256,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "bowling_bash",
+   "ro": "KN_BOWLINGBASH",
+   "roId": 62,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "brandish_spear",
+   "ro": "KN_BRANDISHSPEAR",
+   "roId": 57,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "cart_cannon",
+   "ro": "GN_CARTCANNON",
+   "roId": 2477,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.6,
+    "3": 6.0,
+    "4": 6.5,
+    "5": 6.9
+   }
+  },
+  {
+   "id": "cart_revolution",
+   "ro": "MC_CARTREVOLUTION",
+   "roId": 153,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "cart_termination",
+   "ro": "WS_CARTTERMINATION",
+   "roId": 485,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "cart_tornado",
+   "ro": "GN_CART_TORNADO",
+   "roId": 2476,
+   "target": "Self",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "chain_combo",
+   "ro": "MO_CHAINCOMBO",
+   "roId": 272,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "chain_crush_combo",
+   "ro": "CH_CHAINCRUSH",
+   "roId": 372,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6,
+   "review": {
+    "was": 2.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "chain_lightning",
+   "ro": "WL_CHAINLIGHTNING",
+   "roId": 2214,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "charge_arrow",
+   "ro": "AC_CHARGEARROW",
+   "roId": 148,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "claymore_trap",
+   "ro": "HT_CLAYMORETRAP",
+   "roId": 123,
+   "target": "Ground",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "clown_arrow",
+   "ro": "CG_ARROWVULCAN",
+   "roId": 394,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "cluster_bomb",
+   "ro": "RA_CLUSTERBOMB",
+   "roId": 2239,
+   "target": "Ground",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "cold_bolt",
+   "ro": "MG_COLDBOLT",
+   "roId": 14,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "cold_slower",
+   "ro": "NC_COLDSLOWER",
+   "roId": 2260,
+   "target": "Ground",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "comet",
+   "ro": "WL_COMET",
+   "roId": 2213,
+   "target": "Ground",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "corrosive_flask",
+   "ro": "GN_FIRE_EXPANSION_ACID",
+   "roId": 2489,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "note": "The corrosive flask is the acid branch of Fire Expansion in rAthena, and that row declares 11 cells."
+  },
+  {
+   "id": "creator_acid",
+   "ro": "CR_ACIDDEMONSTRATION",
+   "roId": 490,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "cross_impact",
+   "ro": "GC_CROSSIMPACT",
+   "roId": 2022,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "cross_ripper_slasher",
+   "ro": "GC_CROSSRIPPERSLASHER",
+   "roId": 2037,
+   "target": "Attack",
+   "cells": 13,
+   "reach": 7.8,
+   "perLevel": {
+    "1": 6.0,
+    "2": 6.5,
+    "3": 6.9,
+    "4": 7.3,
+    "5": 7.8
+   }
+  },
+  {
+   "id": "cultivate_plant",
+   "ro": "CR_CULTIVATION",
+   "roId": 491,
+   "target": "Ground",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "dagger_ambush",
+   "ro": "SC_FEINTBOMB",
+   "roId": 2304,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 5.2,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "dark_illusion",
+   "ro": "GC_DARKILLUSION",
+   "roId": 2023,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "perLevel": {
+    "1": 4.3,
+    "2": 4.8,
+    "3": 5.2,
+    "4": 5.6,
+    "5": 6.0
+   }
+  },
+  {
+   "id": "deep_sleep_lullaby",
+   "ro": "WM_LULLABY_DEEPSLEEP",
+   "roId": 2422,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "note": "rAthena gives Deep Sleep Lullaby no Range field; the client applies it out to song range, which Tactics plays at 9 cells.",
+   "review": {
+    "was": 6.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "demonstration",
+   "ro": "AM_DEMONSTRATION",
+   "roId": 229,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "diamond_dust",
+   "ro": "SO_DIAMONDDUST",
+   "roId": 2447,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "dispell",
+   "ro": "SA_DISPELL",
+   "roId": 289,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "dissonance",
+   "ro": "BA_DISSONANCE",
+   "roId": 317,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Bard songs are performed around the caster, not cast at a target, so RO leaves their Range empty; Tactics keeps the melee envelope."
+  },
+  {
+   "id": "double_strafe",
+   "ro": "AC_DOUBLE",
+   "roId": 46,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "dragon_breath",
+   "ro": "RK_DRAGONBREATH",
+   "roId": 2008,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "earth_drive",
+   "ro": "LG_EARTHDRIVE",
+   "roId": 2323,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "envenom",
+   "ro": "TF_POISON",
+   "roId": 52,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "epiclesis",
+   "ro": "AB_EPICLESIS",
+   "roId": 2044,
+   "target": "Ground",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "falcon_assault",
+   "ro": "SN_FALCONASSAULT",
+   "roId": 381,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "feint_bomb",
+   "ro": "SC_FEINTBOMB",
+   "roId": 2304,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "fire_ball",
+   "ro": "MG_FIREBALL",
+   "roId": 17,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "fire_bolt",
+   "ro": "MG_FIREBOLT",
+   "roId": 19,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "fire_wall",
+   "ro": "MG_FIREWALL",
+   "roId": 18,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "flame_launcher",
+   "ro": "NC_FLAMELAUNCHER",
+   "roId": 2259,
+   "target": "Attack",
+   "cells": 5,
+   "reach": 4.3
+  },
+  {
+   "id": "focused_arrow_strike",
+   "ro": "SN_SHARPSHOOTING",
+   "roId": 382,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "frost_diver",
+   "ro": "MG_FROSTDIVER",
+   "roId": 15,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "frost_nova",
+   "ro": "WZ_FROSTNOVA",
+   "roId": 88,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "full_strip",
+   "ro": "ST_FULLSTRIP",
+   "roId": 476,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "gate_of_hell",
+   "ro": "SR_GATEOFHELL",
+   "roId": 2343,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "gc_dark_claw",
+   "ro": "GC_DARKCROW",
+   "roId": 5001,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "gen_blood_sucker",
+   "ro": "GN_BLOOD_SUCKER",
+   "roId": 2480,
+   "target": "Support",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "gen_demonic_fire",
+   "ro": "GN_DEMONIC_FIRE",
+   "roId": 2485,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 6.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gen_illusion_doping",
+   "ro": "GN_ILLUSIONDOPING",
+   "roId": 5003,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "glacier_fist",
+   "ro": "CH_TIGERFIST",
+   "roId": 371,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6,
+   "review": {
+    "was": 2.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gloomy_day",
+   "ro": "WM_GLOOMYDAY",
+   "roId": 2425,
+   "target": "Support",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "gloria_domini",
+   "ro": "PA_GOSPEL",
+   "roId": 369,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Gloria Domini is the Paladin gospel burst; rAthena files Battle Chant without a cast range, and the client resolves the burst around the caster.",
+   "review": {
+    "was": 6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "grand_cross",
+   "ro": "CR_GRANDCROSS",
+   "roId": 254,
+   "target": "Self",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "great_echo",
+   "ro": "WM_GREAT_ECHO",
+   "roId": 2426,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "grimtooth",
+   "ro": "AS_GRIMTOOTH",
+   "roId": 137,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "perLevel": {
+    "1": 3.5,
+    "2": 3.9,
+    "3": 4.3,
+    "4": 4.8,
+    "5": 5.2
+   }
+  },
+  {
+   "id": "gun_dust",
+   "ro": "GS_DUST",
+   "roId": 518,
+   "target": "Attack",
+   "cells": 2,
+   "reach": 3.0,
+   "review": {
+    "was": 4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gun_fullbuster",
+   "ro": "GS_FULLBUSTER",
+   "roId": 519,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "gun_piercing_shot",
+   "ro": "GS_PIERCINGSHOT",
+   "roId": 514,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "gun_tracking",
+   "ro": "GS_TRACKING",
+   "roId": 512,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "gunslinger_desperado",
+   "ro": "GS_DESPERADO",
+   "roId": 516,
+   "target": "Self",
+   "cells": 5,
+   "reach": 4.3
+  },
+  {
+   "id": "gunslinger_pistol",
+   "ro": "GS_SINGLEACTION",
+   "roId": 509,
+   "target": "",
+   "cells": -9,
+   "reach": 5.6,
+   "note": "Single Action is a passive stance in rAthena, so it declares no cast range; Tactics resolves the shot from the equipped gun, which is the negative-cell convention."
+  },
+  {
+   "id": "gunslinger_rapid",
+   "ro": "GS_RAPIDSHOWER",
+   "roId": 515,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6
+  },
+  {
+   "id": "gx_counter_slash",
+   "ro": "GC_COUNTERSLASH",
+   "roId": 2029,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 3.2,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gx_poison_smoke",
+   "ro": "GC_POISONSMOKE",
+   "roId": 2032,
+   "target": "Ground",
+   "cells": 5,
+   "reach": 4.3,
+   "review": {
+    "was": 5.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gypsy_arrow_vulcan",
+   "ro": "CG_ARROWVULCAN",
+   "roId": 394,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 6.2,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "gypsy_card",
+   "ro": "DC_SERVICEFORYOU",
+   "roId": 330,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Gypsy's Kiss is a partner song performed in place; RO declares no cast range."
+  },
+  {
+   "id": "gypsy_tarot",
+   "ro": "CG_TAROTCARD",
+   "roId": 489,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "hammer_fall",
+   "ro": "BS_HAMMERFALL",
+   "roId": 110,
+   "target": "Ground",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "head_crush",
+   "ro": "LK_HEADCRUSH",
+   "roId": 398,
+   "target": "Attack",
+   "cells": 4,
+   "reach": 3.9
+  },
+  {
+   "id": "holy_light",
+   "ro": "AL_HOLYLIGHT",
+   "roId": 156,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "hp_holy_judgement",
+   "ro": "AB_JUDEX",
+   "roId": 2038,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "hundred_spear",
+   "ro": "RK_HUNDREDSPEAR",
+   "roId": 2004,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "hw_gravity_field",
+   "ro": "HW_GRAVITATION",
+   "roId": 484,
+   "target": "Ground",
+   "cells": 14,
+   "reach": 8.2,
+   "note": "RO files Gravitation Field at 18 cells; the client clamps server-side cast ranges to 14, so Tactics plays the clamped 14."
+  },
+  {
+   "id": "hw_stave_crasher",
+   "ro": "HW_MAGICCRASHER",
+   "roId": 365,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ignition_break",
+   "ro": "RK_IGNITIONBREAK",
+   "roId": 2006,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "investigate",
+   "ro": "MO_INVESTIGATE",
+   "roId": 266,
+   "target": "Attack",
+   "cells": 2,
+   "reach": 3.0
+  },
+  {
+   "id": "joint_beat",
+   "ro": "LK_JOINTBEAT",
+   "roId": 399,
+   "target": "Attack",
+   "cells": 4,
+   "reach": 3.9
+  },
+  {
+   "id": "judex",
+   "ro": "AB_JUDEX",
+   "roId": 2038,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "jupitel_thunder",
+   "ro": "WZ_JUPITEL",
+   "roId": 84,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "kagerou_shuriken",
+   "ro": "KO_HAPPOKUNAI",
+   "roId": 3007,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "ko_kunai_explosion",
+   "ro": "KO_BAKURETSU",
+   "roId": 3006,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.6,
+    "3": 6.0,
+    "4": 6.5,
+    "5": 6.9
+   },
+   "review": {
+    "was": 7.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ko_kunai_splash",
+   "ro": "KO_HAPPOKUNAI",
+   "roId": 3007,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "ko_shadow_snare",
+   "ro": "KO_IZAYOI",
+   "roId": 3022,
+   "target": "Self",
+   "cells": 7,
+   "reach": 5.2,
+   "note": "rAthena files 16th Night without a Range field; Tactics plays the snare at 7 cells so it can be placed ahead of a pulled pack.",
+   "review": {
+    "was": 6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ko_swirling_petal",
+   "ro": "KO_HUUMARANKA",
+   "roId": 3009,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "land_mine",
+   "ro": "HT_LANDMINE",
+   "roId": 116,
+   "target": "Ground",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "lex_divina",
+   "ro": "PR_LEXDIVINA",
+   "roId": 76,
+   "target": "Attack",
+   "cells": 5,
+   "reach": 4.3
+  },
+  {
+   "id": "lightning_bolt",
+   "ro": "MG_LIGHTNINGBOLT",
+   "roId": 20,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "lord_of_vermilion",
+   "ro": "WZ_VERMILION",
+   "roId": 85,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "mado_gear",
+   "ro": "NC_MADOLICENCE",
+   "roId": 2255,
+   "target": "",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "magnetic_earth",
+   "ro": "SA_GRAVITY",
+   "roId": 299,
+   "target": "Self",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "magnum_break",
+   "ro": "SM_MAGNUM",
+   "roId": 7,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "magnus_exorcismus",
+   "ro": "PR_MAGNUS",
+   "roId": 79,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "mammonite",
+   "ro": "MC_MAMMONITE",
+   "roId": 42,
+   "target": "Attack",
+   "cells": -1,
+   "reach": 2.2
+  },
+  {
+   "id": "manhole",
+   "ro": "SC_MANHOLE",
+   "roId": 2299,
+   "target": "Ground",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "martyrs_reckoning",
+   "ro": "PA_SACRIFICE",
+   "roId": 368,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 2.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "melt_down",
+   "ro": "WS_MELTDOWN",
+   "roId": 384,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Shattering Strike strikes the foe in front of the smith; RO leaves Range empty and the client resolves it at weapon range."
+  },
+  {
+   "id": "metallic_sound",
+   "ro": "WM_METALICSOUND",
+   "roId": 2413,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "meteor_assault",
+   "ro": "ASC_METEORASSAULT",
+   "roId": 406,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "meteor_assault_cross",
+   "ro": "ASC_METEORASSAULT",
+   "roId": 406,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "meteor_storm",
+   "ro": "WZ_METEOR",
+   "roId": 83,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "monk_finger_offensive",
+   "ro": "MO_FINGEROFFENSIVE",
+   "roId": 267,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "napalm_beat",
+   "ro": "MG_NAPALMBEAT",
+   "roId": 11,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "napalm_vulcan",
+   "ro": "HW_NAPALMVULCAN",
+   "roId": 400,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "ninja_fire",
+   "ro": "NJ_KOUENKA",
+   "roId": 534,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ninja_ice",
+   "ro": "NJ_HYOUSENSOU",
+   "roId": 537,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "ninja_kunai",
+   "ro": "NJ_KUNAI",
+   "roId": 524,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ninja_lightning",
+   "ro": "NJ_RAIGEKISAI",
+   "roId": 541,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "ninja_shuriken",
+   "ro": "NJ_SYURIKEN",
+   "roId": 523,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "nj_huuma",
+   "ro": "NJ_HUUMA",
+   "roId": 525,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "nj_ice_spear",
+   "ro": "NJ_HYOUSENSOU",
+   "roId": 537,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "nj_wind_blade",
+   "ro": "NJ_KAMAITACHI",
+   "roId": 542,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "perLevel": {
+    "1": 4.3,
+    "2": 4.8,
+    "3": 5.2,
+    "4": 5.6,
+    "5": 6.0
+   },
+   "note": "Kamaitachi is thrown, but rAthena leaves its Range empty; Tactics plays it at 9 cells with the rest of the ninja throw ladder.",
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "oboro_dance",
+   "ro": "OB_OBOROGENSOU",
+   "roId": 3027,
+   "target": "Support",
+   "cells": 7,
+   "reach": 5.2
+  },
+  {
+   "id": "pierce",
+   "ro": "KN_PIERCE",
+   "roId": 56,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "power_swing",
+   "ro": "NC_POWERSWING",
+   "roId": 2279,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "professor_spirit_transfer",
+   "ro": "HP_MANARECHARGE",
+   "roId": 481,
+   "target": "",
+   "cells": 9,
+   "reach": 6.0,
+   "note": "Mana Recharge carries no Range field; Spirit Transfer is a party support cast that RO resolves at ally range, so Tactics keeps 9 cells."
+  },
+  {
+   "id": "provoke",
+   "ro": "SM_PROVOKE",
+   "roId": 6,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "psychic_wave",
+   "ro": "SO_PSYCHIC_WAVE",
+   "roId": 2449,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "raging_palm_strike",
+   "ro": "CH_PALMSTRIKE",
+   "roId": 370,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6,
+   "review": {
+    "was": 3.1,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "raging_trifecta",
+   "ro": "MO_TRIPLEATTACK",
+   "roId": 263,
+   "target": "",
+   "cells": -1,
+   "reach": 2.2
+  },
+  {
+   "id": "raid",
+   "ro": "RG_RAID",
+   "roId": 214,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "ranger_detonator",
+   "ro": "RA_DETONATOR",
+   "roId": 2237,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "ranger_warg_dash",
+   "ro": "RA_WUGDASH",
+   "roId": 2242,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "rapid_smiting",
+   "ro": "PA_SHIELDCHAIN",
+   "roId": 480,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.2,
+    "3": 6.0,
+    "4": 6.0,
+    "5": 6.9
+   },
+   "note": "Shield Chain is a thrown shield in RO but rAthena leaves Range empty; Tactics plays it at the mid rank of the Shield Boomerang ladder (3-11 cells) it shares a family with."
+  },
+  {
+   "id": "reverberation",
+   "ro": "WM_REVERBERATION",
+   "roId": 2414,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "rg_banishing_point",
+   "ro": "LG_BANISHINGPOINT",
+   "roId": 2308,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rg_cannon_spear",
+   "ro": "LG_CANNONSPEAR",
+   "roId": 2307,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rg_overbrand",
+   "ro": "LG_OVERBRAND",
+   "roId": 2317,
+   "target": "Self",
+   "cells": 2,
+   "reach": 3.0,
+   "review": {
+    "was": 4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rg_pinpoint_attack",
+   "ro": "LG_PINPOINTATTACK",
+   "roId": 2312,
+   "target": "Attack",
+   "cells": 5,
+   "reach": 4.3,
+   "review": {
+    "was": 6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rg_shield_press",
+   "ro": "LG_SHIELDPRESS",
+   "roId": 2310,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "rk_sonic_wave",
+   "ro": "RK_SONICWAVE",
+   "roId": 2002,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.2,
+    "3": 5.6,
+    "4": 5.6,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.5,
+    "8": 6.5,
+    "9": 6.9,
+    "10": 6.9
+   },
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rk_wind_cutter",
+   "ro": "RK_WINDCUTTER",
+   "roId": 2005,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 3.6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rl_anti_material_blast",
+   "ro": "RL_AM_BLAST",
+   "roId": 2569,
+   "target": "Attack",
+   "cells": -14,
+   "reach": 7.8
+  },
+  {
+   "id": "rl_crimson_marker",
+   "ro": "RL_C_MARKER",
+   "roId": 2560,
+   "target": "Attack",
+   "cells": -11,
+   "reach": 6.5,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rl_dragon_tail",
+   "ro": "RL_D_TAIL",
+   "roId": 2566,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rl_fire_dance",
+   "ro": "RL_FIREDANCE",
+   "roId": 2561,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "rl_mass_spiral",
+   "ro": "RL_MASS_SPIRAL",
+   "roId": 2553,
+   "target": "Attack",
+   "cells": -14,
+   "reach": 7.8
+  },
+  {
+   "id": "rl_round_trip",
+   "ro": "RL_R_TRIP",
+   "roId": 2565,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 3.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rogue_double_strafe",
+   "ro": "AC_DOUBLE",
+   "roId": 46,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6,
+   "review": {
+    "was": 7.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "rolling_cutter",
+   "ro": "GC_ROLLINGCUTTER",
+   "roId": 2036,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "rune_mastery",
+   "ro": "RK_RUNEMASTERY",
+   "roId": 2010,
+   "target": "",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "sacrifice_paladin",
+   "ro": "PA_SACRIFICE",
+   "roId": 368,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "rAthena files Sacrifice without a Range field because it is a support redirection, not a throw. Tactics plays it as the melee-envelope support cast it is."
+  },
+  {
+   "id": "sand_attack",
+   "ro": "TF_SPRINKLESAND",
+   "roId": 149,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "sc_chaos_panic",
+   "ro": "SC_CHAOSPANIC",
+   "roId": 2301,
+   "target": "Ground",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sc_deadly_infection",
+   "ro": "SC_BLOODYLUST",
+   "roId": 2303,
+   "target": "Ground",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 6.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sc_dimensional_door",
+   "ro": "SC_DIMENSIONDOOR",
+   "roId": 2300,
+   "target": "Ground",
+   "cells": 7,
+   "reach": 5.2,
+   "note": "Dimension Door is a teleport: Tactics resolves it as a dash to a chosen tile rather than a cast range, and the runtime keeps its own dash reach."
+  },
+  {
+   "id": "sc_fatal_menace",
+   "ro": "SC_FATALMENACE",
+   "roId": 2284,
+   "target": "Attack",
+   "cells": 2,
+   "reach": 3.0,
+   "review": {
+    "was": 3.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "se_blaze_kick",
+   "ro": "SJ_PROMINENCEKICK",
+   "roId": 2593,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 2.9,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "se_flash_kick",
+   "ro": "SJ_FLASHKICK",
+   "roId": 2580,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 2.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "se_full_moon_kick",
+   "ro": "SJ_FULLMOONKICK",
+   "roId": 2576,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 3.6,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "se_new_moon_kick",
+   "ro": "SJ_NEWMOONKICK",
+   "roId": 2579,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "se_solar_explosion",
+   "ro": "SJ_SOLARBURST",
+   "roId": 2592,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "review": {
+    "was": 4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "se_union",
+   "ro": "SG_FUSION",
+   "roId": 444,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "severe_rainstorm",
+   "ro": "WM_SEVERE_RAINSTORM",
+   "roId": 2418,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "sg_nova",
+   "ro": "SJ_NOVAEXPLOSING",
+   "roId": 2582,
+   "target": "Attack",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "shield_charge",
+   "ro": "CR_SHIELDCHARGE",
+   "roId": 250,
+   "target": "Attack",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "shield_spell",
+   "ro": "LG_SHIELDSPELL",
+   "roId": 2315,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "skid_trap",
+   "ro": "HT_SKIDTRAP",
+   "roId": 115,
+   "target": "Ground",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "sl_eske",
+   "ro": "SL_SKE",
+   "roId": 471,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "sl_esma",
+   "ro": "SL_SMA",
+   "roId": 469,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sl_estun",
+   "ro": "SL_STUN",
+   "roId": 468,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "slinging_arrow",
+   "ro": "BA_MUSICALSTRIKE",
+   "roId": 316,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "smite",
+   "ro": "CR_SHIELDCHARGE",
+   "roId": 250,
+   "target": "Attack",
+   "cells": 3,
+   "reach": 3.5
+  },
+  {
+   "id": "smith_hammer",
+   "ro": "BS_HAMMERFALL",
+   "roId": 110,
+   "target": "Ground",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "sn_bash",
+   "ro": "SM_BASH",
+   "roId": 5,
+   "target": "Attack",
+   "cells": -1,
+   "reach": 2.2,
+   "review": {
+    "was": 2.25,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sn_bolt",
+   "ro": "MG_FIREBOLT",
+   "roId": 19,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sn_cold_bolt",
+   "ro": "MG_COLDBOLT",
+   "roId": 14,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sn_magnum",
+   "ro": "SM_MAGNUM",
+   "roId": 7,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "sniper_mark",
+   "ro": "SN_SHARPSHOOTING",
+   "roId": 382,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 7.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_cloud_kill",
+   "ro": "SO_CLOUD_KILL",
+   "roId": 2450,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_earth_grave",
+   "ro": "SO_EARTHGRAVE",
+   "roId": 2446,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_poison_buster",
+   "ro": "SO_POISON_BUSTER",
+   "roId": 2448,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_vacuum",
+   "ro": "SO_VACUUM_EXTREME",
+   "roId": 2453,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_varetyr_spear",
+   "ro": "SO_VARETYR_SPEAR",
+   "roId": 2454,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "so_warmer",
+   "ro": "SO_WARMER",
+   "roId": 2452,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "solar_wrath",
+   "ro": "SJ_SOLARBURST",
+   "roId": 2592,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "sonic_blow",
+   "ro": "AS_SONICBLOW",
+   "roId": 136,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "sorrow_dance",
+   "ro": "DC_UGLYDANCE",
+   "roId": 325,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Sorrow Dance is a dance performed in place; RO declares no cast range."
+  },
+  {
+   "id": "soul_change",
+   "ro": "PF_SOULCHANGE",
+   "roId": 374,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "soul_destroyer",
+   "ro": "ASC_BREAKER",
+   "roId": 379,
+   "target": "Attack",
+   "cells": 4,
+   "reach": 3.9,
+   "note": "Soul Destroyer is a ranged physical hit in every RO build. The 2022 kRO revamp trimmed its cast range from 10 cells to 4; Tactics keeps the current 4 rather than treating it as a melee skill."
+  },
+  {
+   "id": "soul_strike",
+   "ro": "MG_SOULSTRIKE",
+   "roId": 13,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "spear_stab",
+   "ro": "KN_SPEARSTAB",
+   "roId": 58,
+   "target": "Attack",
+   "cells": -4,
+   "reach": 3.5
+  },
+  {
+   "id": "spell_breaker",
+   "ro": "SA_SPELLBREAKER",
+   "roId": 277,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "spiral_pierce",
+   "ro": "LK_SPIRALPIERCE",
+   "roId": 397,
+   "target": "Attack",
+   "cells": 4,
+   "reach": 3.9
+  },
+  {
+   "id": "spore_explosion",
+   "ro": "GN_SPORE_EXPLOSION",
+   "roId": 2481,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "sr_dragon_combo",
+   "ro": "SR_DRAGONCOMBO",
+   "roId": 2326,
+   "target": "Attack",
+   "cells": 2,
+   "reach": 3.0
+  },
+  {
+   "id": "sr_earth_shaker",
+   "ro": "SR_EARTHSHAKER",
+   "roId": 2328,
+   "target": "Self",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 3.5,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sr_fallen_empire",
+   "ro": "SR_FALLENEMPIRE",
+   "roId": 2329,
+   "target": "Self",
+   "cells": 2,
+   "reach": 3.0
+  },
+  {
+   "id": "sr_knuckle_arrow",
+   "ro": "SR_KNUCKLEARROW",
+   "roId": 2336,
+   "target": "Attack",
+   "cells": -2,
+   "reach": 2.6,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.2,
+    "3": 5.6,
+    "4": 5.6,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.5,
+    "8": 6.5,
+    "9": 6.9,
+    "10": 6.9
+   },
+   "note": "Knuckle Arrow carries no Range field; RO fires it from the Sura's own weapon range, which is the negative-cell convention Tactics reads here.",
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sr_rampage_blaster",
+   "ro": "SR_RAMPAGEBLASTER",
+   "roId": 2332,
+   "target": "Self",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 4,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sr_soulcollect",
+   "ro": "SP_SOULCOLLECT",
+   "roId": 2609,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "sr_tiger_cannon",
+   "ro": "SR_TIGERCANNON",
+   "roId": 2330,
+   "target": "Self",
+   "cells": 1,
+   "reach": 2.6,
+   "review": {
+    "was": 3,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sre_curse_explosion",
+   "ro": "SP_CURSEEXPLOSION",
+   "roId": 2600,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sre_esha",
+   "ro": "SP_SHA",
+   "roId": 2603,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 6.8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sre_espa",
+   "ro": "SP_SPA",
+   "roId": 2602,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sre_eswhoo",
+   "ro": "SP_SWHOO",
+   "roId": 2604,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "sre_soul_curse",
+   "ro": "SP_SOULCURSE",
+   "roId": 2601,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "star_mark",
+   "ro": "SJ_STARSTANCE",
+   "roId": 2578,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6
+  },
+  {
+   "id": "steal_coin",
+   "ro": "RG_STEALCOIN",
+   "roId": 211,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "stone_spike",
+   "ro": "WZ_EARTHSPIKE",
+   "roId": 90,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "storm_gust",
+   "ro": "WZ_STORMGUST",
+   "roId": 89,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "strip_armor",
+   "ro": "RG_STRIPARMOR",
+   "roId": 217,
+   "target": "Attack",
+   "cells": 1,
+   "reach": 2.6
+  },
+  {
+   "id": "tarot_card",
+   "ro": "CG_TAROTCARD",
+   "roId": 489,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "th_throw_stone",
+   "ro": "TF_THROWSTONE",
+   "roId": 152,
+   "target": "Attack",
+   "cells": 7,
+   "reach": 5.2,
+   "review": {
+    "was": 7,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "thorn_trap",
+   "ro": "GN_THORNS_TRAP",
+   "roId": 2479,
+   "target": "Ground",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "tiger_knuckle",
+   "ro": "CH_TIGERFIST",
+   "roId": 371,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "tk_counter",
+   "ro": "TK_COUNTER",
+   "roId": 419,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "tk_flying",
+   "ro": "TK_JUMPKICK",
+   "roId": 421,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "tk_kick",
+   "ro": "TK_STORMKICK",
+   "roId": 413,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "tk_roundhouse",
+   "ro": "TK_TURNKICK",
+   "roId": 417,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "tk_tornado",
+   "ro": "TK_STORMKICK",
+   "roId": 413,
+   "target": "Self",
+   "cells": -2,
+   "reach": 2.6
+  },
+  {
+   "id": "triangle_shot",
+   "ro": "SC_TRIANGLESHOT",
+   "roId": 2288,
+   "target": "Attack",
+   "cells": -9,
+   "reach": 5.6,
+   "perLevel": {
+    "1": 5.2,
+    "2": 5.2,
+    "3": 5.2,
+    "4": 6.0,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.0,
+    "8": 6.9,
+    "9": 6.9,
+    "10": 6.9
+   },
+   "note": "rAthena leaves Triangle Shot blank; the Rogue fires it from bow range, so Tactics uses the same weapon-plus-nine rule as Double Strafe."
+  },
+  {
+   "id": "ugly_dance",
+   "ro": "DC_UGLYDANCE",
+   "roId": 325,
+   "target": "Self",
+   "cells": 0,
+   "reach": 2.6,
+   "note": "Hip Shaker is a dance performed in place; RO declares no cast range."
+  },
+  {
+   "id": "vulcan_arm",
+   "ro": "NC_VULCANARM",
+   "roId": 2258,
+   "target": "Attack",
+   "cells": 13,
+   "reach": 7.8
+  },
+  {
+   "id": "warg_bite",
+   "ro": "RA_WUGBITE",
+   "roId": 2244,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "warg_strike",
+   "ro": "RA_WUGSTRIKE",
+   "roId": 2243,
+   "target": "Attack",
+   "cells": 9,
+   "reach": 6.0
+  },
+  {
+   "id": "wl_crimson_rock",
+   "ro": "WL_CRIMSONROCK",
+   "roId": 2211,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "wl_earth_strain",
+   "ro": "WL_EARTHSTRAIN",
+   "roId": 2216,
+   "target": "Ground",
+   "cells": 6,
+   "reach": 4.8,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "wl_frost_misty",
+   "ro": "WL_FROSTMISTY",
+   "roId": 2203,
+   "target": "Ground",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "wl_hell_inferno",
+   "ro": "WL_HELLINFERNO",
+   "roId": 2212,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "wl_jack_frost",
+   "ro": "WL_JACKFROST",
+   "roId": 2204,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9
+  },
+  {
+   "id": "wl_soul_expansion",
+   "ro": "WL_SOULEXPANSION",
+   "roId": 2202,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  },
+  {
+   "id": "wl_tetra_vortex",
+   "ro": "WL_TETRAVORTEX",
+   "roId": 2217,
+   "target": "Attack",
+   "cells": 11,
+   "reach": 6.9,
+   "review": {
+    "was": 8,
+    "why": "compiled RO reach is shorter than the played reach"
+   }
+  }
+ ]
+}

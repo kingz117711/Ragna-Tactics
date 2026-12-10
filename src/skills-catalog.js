@@ -15,6 +15,7 @@ import { defineSkill } from './skillcore.js';
 import {RENEWAL_STAR_SOUL} from './renewal-star-soul.js';
 import {RENEWAL_ADVANCED_PHYSICAL} from './renewal-advanced-physical.js';
 import {RENEWAL_ADVANCED_MAGIC} from './renewal-advanced-magic.js';
+import SKILL_RANGES from './skill-ranges.json' with {type:'json'};
 
 const raw = {
   ...RENEWAL_ADVANCED_MAGIC,
@@ -325,7 +326,7 @@ const raw = {
 
   // Assassin
   katar_mastery: defineSkill('katar_mastery', { name: 'Katar Mastery', job: 'assassin', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { atk: 3, crit: 0.005 }, icon: 'katar', desc: 'Katar technique that finds every gap.' }),
-  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, spPer: 0.75, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Eight rapid slashes and a final damage total.' }),
+  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, spPer: 0.75, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Six strikes so fast the air cracks.' }),
   grimtooth: defineSkill('grimtooth', { name: 'Grimtooth', job: 'assassin', maxRank: 10, unlock: [5, 8, 11, 14, 17, 20, 23, 26, 29, 32], prereq: [['sonic_blow', 5]], sp: 16, cd: 7, power: 1.3, powerPer: 0.12, shape: 'area', radius: 3, status: 'poison', statusTime: 4, fx: 'grimtooth', icon: 'poison', desc: 'Drag a poisoned blade through everything nearby.' }),
   cloaking: defineSkill('cloaking', { name: 'Cloaking', job: 'assassin', maxRank: 10, unlock: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30], sp: 12, cd: 15, shape: 'buff', power: 0.04, powerPer: 0.006, radius: 2.5, fx: 'shadowCloak', icon: 'shadow', desc: 'Vanish from sight until you strike.' }),
   enchant_poison: defineSkill('enchant_poison', { name: 'Enchant Poison', job: 'assassin', maxRank: 10, unlock: [2, 5, 8, 11, 14, 17, 20, 23, 26, 29], sp: 12, cd: 12, shape: 'buff', power: 0.06, powerPer: 0.008, radius: 3, element: 'poison', fx: 'enchantPoison', icon: 'poison', desc: 'Coat every weapon with poison.' }),
@@ -898,4 +899,43 @@ export const SKILL_BUILDS = {
   ],
 };
 
+// Every attack skill's reach comes from the real Ragnarok Online number, not
+// from what the author happened to type. `scripts/build_skill_ranges.py`
+// compiles `src/skill-ranges.json` from the pinned rAthena skill database and
+// this pass layers it onto the authored rows. Without it a skill with no
+// `range`/`reach` inherits the character's basic-attack range, which is how Soul
+// Destroyer, Fire Bolt and roughly sixty other ranged skills used to resolve as
+// melee.
+//
+// The registry wins over an authored `reach` because most of those values were
+// written for the two-hand-sword pacing of the old catalog (Axe Boomerang and
+// Finger Offensive were both 5-6 cells short of their real numbers). The only
+// rows it will not overwrite are the handful of Renewal skills whose reach is a
+// dash or a landing rule rather than a cast range; those are listed in
+// DASH_REACH below and keep their tuned value.
+const DASH_REACH = new Set(['ranger_warg_dash','sc_dimensional_door','ranger_detonator']);
+const RANGE_BY_ID = new Map(SKILL_RANGES.skills.map(row => [row.id, row]));
+for (const [id, def] of Object.entries(raw)) {
+  const row = RANGE_BY_ID.get(id);
+  if (!row) continue;
+  // `cells` keeps the signed RO value (negative means "weapon range plus N");
+  // `reach` is already resolved to simulator units.
+  def.cells = row.cells;
+  def.roSkill = row.ro;
+  if (row.perLevel) def.rangeByRank = Object.freeze({...row.perLevel});
+  if (row.note) def.rangeNote = row.note;
+  // A self-centred sweep (cells === 0) keeps whatever reach the author gave it:
+  // its *radius* is the sweep, and the reach only decides how far the caster can
+  // be from the middle of the pack. Everything else takes the compiled number.
+  // The registry is applied as a floor, never as a downgrade: a skill tuned above
+  // its RO cell count (Arrow Vulcan 6.2, Storm Gust 8) keeps the longer reach, and
+  // `review.was` records that decision in the registry so it shows up in diff review.
+  if (DASH_REACH.has(id)) continue;
+  if (row.cells === 0 && def.range == null) continue;
+  const compiled = Math.max(row.reach, row.review?.was ?? 0);
+  def.range = Math.max(compiled, def.range || 0);
+  if (def.renewal?.reach != null) def.renewal = Object.freeze({...def.renewal, reach: Math.max(compiled, def.renewal.reach)});
+}
+
 export const SKILLS = raw;
+export {SKILL_RANGES};

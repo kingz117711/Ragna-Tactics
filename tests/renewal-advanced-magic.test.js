@@ -167,6 +167,9 @@ test('Rolling Cutter charges the same-ID Ripper only when wielding an actual kat
   assert.ok(weapon('katar'));
   c.gear.weapon=weapon('katar');
   assert.match(cast('cross_ripper_slasher',{targetId:mobs[0].id}),/Rolling Cutter/);
+  // Rolling Cutter is a self-centred sweep in RO (a 0-cell cast with a 3-cell
+  // radius): its aim is a victim inside the sweep, not a ranged target.
+  mobs[3].x=0;mobs[3].y=2;
   assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
   assert.equal(renewalState(c).cutter.count,1);
   assert.equal(cast('cross_ripper_slasher',{targetId:mobs[0].id}),null);land();
