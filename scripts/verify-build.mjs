@@ -3,7 +3,11 @@ import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
+const engine = process.env.PLAYWRIGHT_BUILD_BROWSER || 'chromium';
+if (engine !== 'chromium' && engine !== 'webkit') throw new Error('Invalid PLAYWRIGHT_BUILD_BROWSER');
+const executablePath = process.env.PLAYWRIGHT_BUILD_EXECUTABLE_PATH ||
+  (engine === 'chromium' ? process.env.PLAYWRIGHT_CHROMIUM_PATH : undefined);
 const root = resolve('dist');
 const files = await readdir(root);
 assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','map-music.json','release.json','release-refresh.json','src'].sort());
@@ -30,9 +34,9 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
-  browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {});
+  browser = await (engine === 'webkit' ? webkit : chromium).launch({executablePath});
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const failures = []; page.on('pageerror', e => failures.push(e.message)); page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
+  const failures = []; page.on('pageerror', e => failures.push(e.stack ?? e.message)); page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
   await page.goto(`http://127.0.0.1:${server.address().port}/?skip-login=1`);
   await page.waitForFunction(() => document.getElementById('loading').hidden);
   assert.equal(await page.locator('.character-card').count(), 2);

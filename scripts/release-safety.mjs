@@ -1,0 +1,29 @@
+// The smoke list is intentional. Missing named tests are an error, not an
+// empty grep pass. Use synthetic fixtures and the normal local app endpoints.
+import {accessSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
+
+const require = createRequire(import.meta.url);
+const target = process.argv[2];
+const nodeTests = [
+  'data', 'map-geometry', 'field-respawn', 'field-route-balance',
+  'manual-skill', 'ranged-area-spells', 'ordered-skill-rebuild',
+  'bag-capacity', 'two-handed-gear', 'trade-in', 'potion-restock',
+  'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
+  'cooperative-offline-replay', 'cloudflare-worker',
+  'wardrobe', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
+].map(name => `tests/${name}.test.js`);
+const browserTests = [
+  'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',
+].map(name => `tests/browser/${name}.spec.js`);
+const files = target === 'unit' ? nodeTests : target === 'browser' ? browserTests : null;
+if (!files) throw new Error('Usage: node scripts/release-safety.mjs [unit|browser]');
+for (const file of files) accessSync(file);
+
+const args = target === 'unit'
+  ? ['--test', ...files]
+  : [require.resolve('@playwright/test/cli'), 'test', '--workers=1', ...files, ...process.argv.slice(3)];
+const result = spawnSync(process.execPath, args, {stdio: 'inherit', env: process.env});
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
