@@ -2,7 +2,7 @@
 // the job cap. This is a diagnostic, not permission to rewrite player ranks.
 import {JOBS,classBuilds,promotionRequirement} from '../src/data.js';
 import {createGame,command} from '../src/sim.js';
-import {autoSkillPlan} from '../src/skill-training.js';
+import {autoSkillPlan,buildTrainingTargets} from '../src/skill-training.js';
 const root=createGame(18);
 function stage(job){
   const s={...root,characters:structuredClone(root.characters),maps:{},journal:[],inventory:structuredClone(root.inventory)};
@@ -28,7 +28,7 @@ function apply({s,c}){
     if(error)throw new Error(`${c.job}/${c.buildId}: ${error}`);
   }
 }
-const differences=[];
+const differences=[], goalShortfalls=[];
 let builds=0;
 for(const job of Object.keys(JOBS))for(const build of classBuilds(job)){
   builds++;
@@ -42,5 +42,9 @@ for(const job of Object.keys(JOBS))for(const build of classBuilds(job)){
   const changes=ids.filter(id=>(incremental.c.skills[id]||0)!==(bulk.c.skills[id]||0))
     .map(id=>({id,incremental:incremental.c.skills[id]||0,bulk:bulk.c.skills[id]||0}));
   if(changes.length)differences.push({job,build:build.id,changes});
+  const goals=buildTrainingTargets(incremental.c)?.goals??[];
+  const missing=goals.filter(g=>(incremental.c.skills[g.id]||0)<g.rank)
+    .map(g=>({id:g.id,target:g.rank,incremental:incremental.c.skills[g.id]||0,bulk:bulk.c.skills[g.id]||0}));
+  if(missing.length)goalShortfalls.push({job,build:build.id,missing});
 }
-console.log(JSON.stringify({jobs:Object.keys(JOBS).filter(job=>classBuilds(job).length).length,builds,differences},null,2));
+console.log(JSON.stringify({jobs:Object.keys(JOBS).filter(job=>classBuilds(job).length).length,builds,differences,goalShortfalls},null,2));
