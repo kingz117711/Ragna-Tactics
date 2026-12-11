@@ -370,7 +370,18 @@ const ART = {
   },
 };
 
-export const artFor = mapId => ART[mapId] || ART.meadow;
+// A map without its own authored recipe still needs landmark/grove density, so it
+// borrows the meadow's distribution - but never its water. The meadow river is a
+// specific painted feature for one field; inheriting it painted the Prontera
+// river straight across 75 dungeon and field maps (Clock Tower basement floors
+// read as flooded, and waterways cut through walls). Maps opt into water by
+// authoring their own recipe.
+const NO_WATER = Object.freeze({ water: [], pools: [] });
+export const artFor = mapId => {
+  const art = ART[mapId];
+  if (art) return art;
+  return { ...ART.meadow, ...NO_WATER };
+};
 // The painted extent is the playable bounds plus the apron.
 export const groundExtent = mapId => {
   const b = mapBounds(mapId);

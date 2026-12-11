@@ -41,7 +41,13 @@ export const DEFAULT_HUNT_RADIUS = 6;
 export const MAX_AUTO_BATTLE_RADIUS = 192;
 export const VERSION = 1;
 export const STEP = 0.1;
-export const OFFLINE_CAP = 4 * 60 * 60;
+// How much wall-clock time the field replay will pay out while the player is
+// away. Three hours is a full session's worth of farming and keeps the worst
+// case catch-up bounded; the cap is reported to the player, never silent.
+export const OFFLINE_CAP = 3 * 60 * 60;
+// Rendered in every "you were away" message instead of spelling the limit out,
+// so the copy can never drift from the constant above.
+export const OFFLINE_CAP_LABEL = `${OFFLINE_CAP / 3600}-hour`;
 // RO fields span broad, connected hunting grounds rather than small combat pads.
 // Coordinates are game-world units; source-map names in MAP-RESEARCH.md are visual references.
 export const MAPS = {
@@ -794,6 +800,14 @@ const LEGACY_ARMOR = Object.entries(LEGACY_PROGRESSION.armor)
 Object.assign(GEAR_ITEMS, Object.fromEntries(LEGACY_ARMOR), LEGACY_PROGRESSION.weapons, ARMORY);
 for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
 for(const [id,item] of Object.entries(GEAR_ITEMS))GEAR_ITEMS[id]=equipmentWithBaseStats(item);
+// Admin-only gear. These exist so a GM grant can hand them out; they must never
+// reach a player through a shop, a drop, a quest reward, or a "best available
+// weapon" query. Angra Manyu is a 5000 ATK / 5000 MATK joke weapon from the real
+// database with no equipLevel, which made it the unambiguous best weapon at
+// level 1 for every class that can hold a mace.
+export const GM_ONLY_GEAR = new Set(['angra_manyu_1599']);
+for (const id of GM_ONLY_GEAR) if (GEAR_ITEMS[id]) GEAR_ITEMS[id].gmOnly = true;
+export const isGmOnlyGear = id => GM_ONLY_GEAR.has(id);
 export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...ARMORY_SHOP])]
   .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
 export { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, MERCHANT_EQUIP_MAX };

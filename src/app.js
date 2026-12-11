@@ -29,7 +29,7 @@ import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
-import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,SUPPLY_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
 import {ordersSupplyMarkup,ordersUtilityToolsMarkup,restockMarkup,restockSummaryMarkup} from './orders-supply-ui.js';
 import {restockBatchQuote,restockQuote,restockNeedsCombinedReader} from './restock.js';
 let pendingRestock=null;
@@ -59,7 +59,7 @@ import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_
 import { equipmentPage, groupEquipmentCopies } from './equipment-display.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, OFFLINE_CAP_LABEL, baseNeed, jobNeed } from './data.js';
 import { activeFieldBuffs, statAllocationFocus, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
@@ -83,7 +83,7 @@ import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession,
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
-import { accountCacheRealm,isProductionPagesHost } from './account-config.js';
+import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange, prefersReducedMotion } from './ui-motion.js';
 
@@ -303,9 +303,18 @@ const manualHotbar=createManualHotbar({
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
 
-const hudPreference = new URLSearchParams(location.search).get('hud-preview');
-const hudPreview = hudPreference==='1'||(hudPreference!=='0'&&isProductionPagesHost(location.hostname));
-if(hudPreview)document.documentElement.dataset.hudPreview='true';
+// The redesigned interface is the interface. It used to be a preview that only
+// switched on for one exact hostname, which meant the same build rendered two
+// completely different hubs depending on the URL - a branch alias, an e2b tab or
+// anyone loading ?hud-preview=0 got the old layout. That is the confusion this
+// constant removes: every host now gets the same interface, and there is no query
+// parameter or host check that can bring the old one back.
+//
+// `hudPreview` is kept as a name because ~20 call sites still gate optional new
+// markup on it. It is now unconditionally true, so a new call site can never
+// accidentally opt into a second, unreachable layout.
+const hudPreview = true;
+document.documentElement.dataset.hudPreview='true';
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild'], ['account-friends', 'Friends']],
@@ -322,17 +331,7 @@ function showWardrobe({preferred,tavernLimit} = {}) {
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
     onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true}),tavernLimit});
 }
-function legacyHubMarkup(activeId) {
-  if (!activeId) return '';
-  const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
-  if (!group) return '';
-  const journal = group === HUB_GROUPS[1];
-  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑','account-friends':'♧'};
-  const entries = journal ? group.filter(([id]) => (id!=='account-guild'||accountChatOffered('guild')) && (id!=='account-friends'||accountChatOffered('friends'))) : group;
-  return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${entries.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
-}
 function hubMarkup(page) {
-  if(!hudPreview)return legacyHubMarkup(page);
   if (!page || page==='more') return '';
   const group=hudGroup(page);
   const entries=(group?.pages??[]).filter(([id])=>id!=='account-friends'||accountChatOffered('friends'));
@@ -3211,6 +3210,19 @@ function renderFieldConsole(c) {
 }
 // Orders and Party & Tactics write the same per-adventurer thresholds.
 const preferredRestockPotion=(c,type)=>c.potionPriority?.[type]??(type==='hp'?'red_potion':'blue_potion');
+// Restock covers every consumable supply, not just the two potions: a character
+// that always wants a Movement Speed Potion, an Attack Speed Potion or a Fire
+// Converter should be able to top those up in the same basket.
+const RESTOCK_BASKET_EFFECTS=['hp','sp','move','haste','weapon'];
+const RESTOCK_SLOT_LABELS={hp:'HP potion',sp:'SP potion',move:'Movement speed',haste:'Attack speed',weapon:'Converter'};
+// Honour a per-character preference, then any priority order, then the cheapest
+// supply of that effect so a fresh character does not silently carry nothing.
+const preferredRestockSupply=(c,effect)=>{
+  const wanted=c.supplyPriority?.[effect];
+  if(wanted&&SUPPLY_CATALOG[wanted]?.effect===effect)return wanted;
+  const options=SUPPLY_IDS.filter(id=>SUPPLY_CATALOG[id].effect===effect);
+  return options[0]||'';
+};
 function showOrdersSupplies(c) {
   if (!c || !c.mapId || c.mapId !== renderer.mapId || c.hp <= 0 || c.status === 'down') return;
   const t = effectiveTactics(c);
@@ -3358,17 +3370,65 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
     else $('modal-body').innerHTML=waiting+modalError;
   });
 }
-function showRestockBasket(c, prior=null, message='', waiting=false){
+// `focus` is the supply the player tapped in the Travel supplies list. The basket
+// is the single restock surface, so a per-supply shortcut opens it with that row
+// already chosen rather than dropping into a second, differently-shaped form.
+function showRestockBasket(c, prior=null, message='', waiting=false, focus=null){
   if(!waiting && restockBlockReason(c)){toast(restockBlockReason(c));return;}
   const limit=id=>expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
-  const defaults=['hp','sp'].map(type=>{
-    const item=preferredRestockPotion(c,type);
-    return {item,target:limit(item)};
+  // The basket used to be HP and SP only, so Movement Speed, Attack Speed and the
+  // four elemental Converters could never be carried at all - they had to be
+  // bought one at a time elsewhere. Every consumable supply gets a slot; the
+  // ones a character does not want stay on "Keep as is" and cost nothing.
+  const defaults=RESTOCK_BASKET_EFFECTS.map(type=>{
+    if(type==='hp'||type==='sp'){
+      const item=preferredRestockPotion(c,type);
+      return {item,target:limit(item)};
+    }
+    const item=preferredRestockSupply(c,type);
+    return {item:item||'',target:item?limit(item):1};
   });
   const rows=prior??defaults, title='Restock potions';
-  const markup=`<form id="potion-restock-form" class="${restockReturn?'restock-sheet':'orders-supply-panel'}"><p class="tiny muted">Choose how many HP and SP potions ${esc(c.name)} should carry after restocking. Shared stock is used first.</p>
-    <div class="orders-supply-thresholds">${rows.map(({item,target},i)=>`<fieldset${item?'':' data-restock-skipped'}><legend>${i?'SP':'HP'} potion</legend><label>Potion <select name="potion${i}" ${waiting?'disabled':''}><option value="" ${item?'':'selected'}>Keep as is</option>${POTION_IDS.filter(id=>SUPPLY_CATALOG[id].effect===(i?'sp':'hp')).map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}</select></label>
-      <label>Carry target <input name="target${i}" type="number" min="1" max="${limit(item)}" value="${target}" required ${waiting||!item?'disabled':''}></label></fieldset>`).join('')}</div>
+  // Anything the player tapped in the supply list is preselected and scrolled to,
+  // so "Restock…" on Red Potion lands on a form that already has Red Potion in it.
+  const focusedRow=focus?rows.findIndex((row,i)=>row.item===focus&&RESTOCK_BASKET_EFFECTS[i]):-1;
+  // Step pills instead of a bare number box. A carry target is a quantity the
+  // player is buying ("how many should they hold"), so it is offered as a row of
+  // common sizes with a fine control beside it, rather than asking them to type
+  // a number and then re-read a paragraph to find out what it costs.
+  const STEPS=[10,25,50];
+  const slot=({item,target},i)=>{
+    const effect=RESTOCK_BASKET_EFFECTS[i];
+    const max=limit(item);
+    const options=SUPPLY_IDS.filter(id=>SUPPLY_CATALOG[id].effect===effect);
+    const steps=STEPS.filter(n=>n<max).map(n=>
+      `<button type="button" class="restock-step" data-restock-set="${i}" data-value="${n}" aria-label="Carry ${n} ${esc(SUPPLY_CATALOG[item||options[0]].name)}">${n}</button>`).join('');
+    return `<fieldset class="restock-slot"${item?'':' data-restock-skipped'} data-restock-slot="${i}">
+      <legend>${RESTOCK_SLOT_LABELS[effect]}</legend>
+      <label class="restock-slot-supply"><span class="sr-only">Supply</span><select name="potion${i}" ${waiting?'disabled':''}>
+        <option value="" ${item?'':'selected'}>Keep as is</option>
+        ${options.map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}
+      </select></label>
+      <div class="restock-stepper">
+        <button type="button" class="restock-step" data-restock-nudge="${i}" data-value="-10" ${waiting||!item?'disabled':''} aria-label="Ten fewer">−10</button>
+        <label class="restock-target"><span class="sr-only">Carry target</span>
+          <input name="target${i}" type="number" inputmode="numeric" min="1" max="${max}" value="${target}" required ${waiting||!item?'disabled':''}>
+          <small>/ <span data-restock-max="${i}">${max}</span></small>
+        </label>
+        <button type="button" class="restock-step" data-restock-nudge="${i}" data-value="10" ${waiting||!item?'disabled':''} aria-label="Ten more">+10</button>
+      </div>
+      <div class="restock-fill" data-restock-fill="${i}" role="img" aria-label=""><span></span></div>
+      <div class="restock-quickset">${steps}
+        <button type="button" class="restock-step restock-step-full" data-restock-set="${i}" data-value="${max}" ${waiting||!item?'disabled':''}>Fill ${max}</button>
+      </div>
+      <p class="restock-slot-note" data-restock-note="${i}"></p>
+    </fieldset>`;
+  };
+  const markup=`<form id="potion-restock-form" class="${restockReturn?'restock-sheet':'orders-supply-panel'}">
+    <div class="restock-intro"><p>How many of each supply ${esc(c.name)} should <strong>carry after restocking</strong>. Shared stock is used before anything is bought.</p>
+      <button type="button" class="restock-fillall" data-restock-fillall ${waiting?'disabled':''}>Restock everything to the limit</button></div>
+    <div class="restock-slots">${rows.map((row,i)=>slot(row,i).replace('<fieldset class="restock-slot"',`<fieldset class="restock-slot${i===focusedRow?' restock-slot-focus':''}"`)).join('')}</div>
+    <div class="restock-total-bar" data-restock-total aria-live="polite"></div>
     <div class="potion-basket-summary" data-restock-summary aria-live="polite"></div>
     ${message?`<p role="status">${esc(message)}</p>`:''}<p data-restock-error role="alert"></p>
     <div class="${restockReturn?'restock-footer':'orders-supply-actions'}"><button type="button" data-modal-action="orders-supply-close">${waiting?'Cancel purchase':'Close'}</button>
@@ -3386,9 +3446,43 @@ function showRestockBasket(c, prior=null, message='', waiting=false){
     for(let i=0;i<lines.length;i++){
       form.elements['target'+i].disabled=waiting||!lines[i].item;
       form.elements['target'+i].max=limit(lines[i].item);
+      const maxSpan=form.querySelector(`[data-restock-max="${i}"]`);
+      if(maxSpan)maxSpan.textContent=number(limit(lines[i].item));
       form.elements['target'+i].closest('fieldset').toggleAttribute('data-restock-skipped',!lines[i].item);
+      for(const button of form.querySelectorAll(`[data-restock-set="${i}"],[data-restock-nudge="${i}"]`)){
+        button.disabled=waiting||!lines[i].item;
+      }
+      const fill=form.querySelector(`[data-restock-fill="${i}"]`);
+      if(fill){
+        const cap=limit(lines[i].item);
+        const held=carriedSupply(c,lines[i].item);
+        const after=quote?.lines.find(q=>q.item===lines[i].item)?.final??held;
+        const pct=cap>0?Math.min(100,Math.round(after/cap*100)):0;
+        fill.querySelector('span').style.inlineSize=pct+'%';
+        fill.dataset.full=after>=cap?'true':'false';
+        fill.setAttribute('aria-label',`${pct}% of the carry limit`);
+        fill.closest('fieldset')?.style.setProperty('--restock-held',String(held));
+      }
     }
     quote=compute(c,lines);
+    // At-a-glance totals: what is being added, what it costs, and whether the
+    // player can pay. This is the number they actually care about, so it is not
+    // buried under the per-line detail.
+    const total=form.querySelector('[data-restock-total]');
+    if(total){
+      if(!quote){total.innerHTML='<span class="restock-total-idle">Pick at least one supply to see the cost.</span>';}
+      else{
+        const added=quote.lines.reduce((sum,q)=>sum+(q.final-q.held),0);
+        const stock=quote.lines.reduce((sum,q)=>sum+q.fromStock,0);
+        const buy=quote.lines.reduce((sum,q)=>sum+q.buy,0);
+        total.innerHTML=`<div class="restock-total-figures">
+          <div><strong>+${number(added)}</strong><span>supplies</span></div>
+          <div><strong>${number(stock)}</strong><span>from stock</span></div>
+          <div><strong>${number(buy)}</strong><span>to buy</span></div>
+          <div class="restock-total-cost"><strong>${number(quote.cost)}</strong><span>Zeny</span></div></div>
+          ${quote.affordable?'':'<p class="restock-short">Short '+number(quote.cost-state.inventory.zeny)+' Zeny. Lower a target or buy the rest later.</p>'}`;
+      }
+    }
     form.querySelector('[data-restock-summary]').innerHTML=quote?
       quote.lines.map(q=>`<p><strong>${esc(SUPPLY_CATALOG[q.item].name)}</strong>: ${number(q.held)} carried → ${number(q.final)} / ${number(q.maxTarget)}. Pack ${number(q.fromStock)} from shared stock · Buy ${number(q.buy)} for ${number(q.cost)} Zeny${q.limited?' · Carry limit':''}</p>`).join('')+
       `<p><strong>Total: ${number(quote.cost)} Zeny</strong>${quote.affordable?'':` · Short ${number(quote.cost-state.inventory.zeny)} Zeny`}</p>`:'<p>Choose a potion and enter a valid carry target.</p>';
@@ -3397,6 +3491,41 @@ function showRestockBasket(c, prior=null, message='', waiting=false){
   };
   refresh();
   if(waiting)return;
+  if(focusedRow>=0){
+    const input=form.elements['target'+focusedRow];
+    input?.closest('fieldset')?.scrollIntoView?.({block:'nearest'});
+    form.querySelector(`[data-restock-set="${focusedRow}"]`)?.focus({preventScroll:true});
+  }
+  // Quick-set controls. `read()` stays the single source of truth, so these only
+  // write into the real inputs and then let refresh() recompute the quote.
+  const setTarget=(index,value)=>{
+    const input=form.elements['target'+index];
+    if(!input||input.disabled)return;
+    const item=form.elements['potion'+index].value;
+    if(!item)return;
+    const max=limit(item);
+    input.value=String(Math.max(1,Math.min(max,Math.round(value))));
+    refresh();
+  };
+  form.addEventListener('click',event=>{
+    const set=event.target.closest('[data-restock-set]');
+    if(set){setTarget(Number(set.dataset.restockSet),Number(set.dataset.value));return;}
+    const nudge=event.target.closest('[data-restock-nudge]');
+    if(nudge){
+      const index=Number(nudge.dataset.restockNudge);
+      setTarget(index,Number(form.elements['target'+index].value)+Number(nudge.dataset.value));
+      return;
+    }
+    if(event.target.closest('[data-restock-fillall]')){
+      // The common case: top every slot up to the carry limit in one action.
+      for(let i=0;i<rows.length;i++){
+        const item=form.elements['potion'+i].value;
+        if(!item)continue;
+        form.elements['target'+i].value=String(limit(item));
+      }
+      refresh();
+    }
+  });
   form.addEventListener('input',refresh);
   form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
     if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:!restockReturn})){
@@ -4959,14 +5088,18 @@ function settings() {
   $('combat-shake').onchange = saveDisplay;
 }
 function offlineReport(report) {
-  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.enchantKills&&fieldEnchantDust?`<p>${number(report.enchantKills)} defeats were added to your field Dust claim at the Forge.</p>`:''}${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
+  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ` The ${OFFLINE_CAP_LABEL} limit was applied.` : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.enchantKills&&fieldEnchantDust?`<p>${number(report.enchantKills)} defeats were added to your field Dust claim at the Forge.</p>`:''}${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
 // Only stop a silent worker. Reset the timer when replay progress advances so
 // slow offline farming can finish without discarding the last checkpoint.
 const ACTIVE_RETURN_STALL_MS = 120_000;
 const LOGIN_CATCHUP_STALL_MS = 180_000;
-const ACTIVE_RETURN_VEIL_DELAY_MS = 850;
+// How long a return must take before the cover veil appears. A quick alt-tab is
+// the common case and must not flash a loading screen; only a return that is
+// genuinely slow enough to notice earns the cover. The dormant-monster band
+// makes a one-minute replay cheap enough that it usually finishes first.
+const ACTIVE_RETURN_VEIL_DELAY_MS = 2500;
 const OFFLINE_WORKER_START_MS = 12_000;
 function runCatchupWorker(payload,onProgress){
   let worker,deadline;
@@ -5096,7 +5229,7 @@ async function resumeHiddenProgress() {
     while (!document.hidden && hiddenAt !== null) {
       const through = Math.max(hiddenAt, Date.now()), elapsed = (through-hiddenAt)/1000;
       if (elapsed < 2 || hiddenBudget < 2) {
-        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
         hiddenAt = null;
         persist(through);
         saved = true;
@@ -5119,7 +5252,7 @@ async function resumeHiddenProgress() {
       clearTimeout(veilTimer);
       resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
-      if (seconds < elapsed) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+      if (seconds < elapsed) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
       appliedThrough = through;
       hiddenAt = through;
       hiddenBudget = Math.max(0,hiddenBudget - result.seconds);
@@ -5537,13 +5670,14 @@ document.addEventListener('click', event => {
     if(!c||!unified&&!Object.hasOwn(SUPPLY_CATALOG,type))return;
     if(modal.open&&!restockBlockReason(c))
       restockReturn={item:type,button:restock,updated:false,orders:inOrders,owner:c.id};
-    if(unified){
-      const rows=type==='potions'?null:['hp','sp'].map(effect=>{
-        const item=SUPPLY_CATALOG[type].effect===effect?type:preferredRestockPotion(c,effect);
-        return {item,target:expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT};
-      });
-      showRestockBasket(c,rows);
-    }else showPotionRestock(c,type);
+    // Every restock entry point lands on the basket, which covers all five supply
+    // families. A per-supply shortcut used to open a separate single-item sheet;
+    // that surface is gone, so the basket opens with the tapped supply selected.
+    const rows=type==='potions'?null:['hp','sp'].map(effect=>{
+      const item=SUPPLY_CATALOG[type].effect===effect?type:preferredRestockPotion(c,effect);
+      return {item,target:expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT};
+    });
+    showRestockBasket(c,rows,'',false,type);
     return;
   }
   if(event.target.closest('[data-provision-merchant]')) { merchantMode='buy'; merchantCounter='supplies'; shop(); return; }

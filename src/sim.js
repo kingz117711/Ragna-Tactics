@@ -469,7 +469,11 @@ export function stats(c, {legacyVitals=false}={}) {
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
-  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
+  // The ceiling used to be 0.65 while the monster accuracy floor below capped
+  // practical dodge at 0.45, so the top third of the FLEE curve did nothing.
+  // The ceiling is now high enough that AGI from gear still buys dodge; the
+  // accuracy floor is what actually shape the curve (see hitChance in mobAi).
+  const flee = Math.max(0.02, Math.min(0.80, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
   const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + enchantBonus('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0) + (supportTimed(c,'focus_deadly')?.bonus||0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
@@ -477,7 +481,25 @@ export function stats(c, {legacyVitals=false}={}) {
   const baseAspd = 200 - job.interval * 50;
   const speedPct = passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
-  const aspdExact = Math.min(maxAspd, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
+  // Late-game attack speed used to be a class privilege, not a goal. Job interval
+  // sets a hard ceiling (200 - interval*50) and the only way past it was to be a
+  // bow or katar class: at max AGI+DEX an Assassin reached 192 while a Warlock
+  // stopped at 167 and a Lord Knight at 189, with nothing a player could do
+  // about it. The aim here is that 192 is reachable by investing in AGI, not
+  // handed out for picking the right job.
+  //
+  // The term converges each job toward the cap in proportion to how far behind it
+  // starts, so a Warlock gains more absolute points than an Assassin and the
+  // *relative* gap between classes is preserved - but only up to 90% of it, so a
+  // class still has to bring AGI and gear. It ramps from Lv. 99 (when the 192 cap
+  // unlocks) and is gated on AGI investment: a character holding no AGI gets
+  // nothing, which keeps the stat meaningful instead of making every character
+  // fast for free.
+  const ASPD_CONVERGENCE = 0.30;
+  const aspdRamp = Math.max(0, Math.min(1, (c.level - 99) / 51));
+  const agiShare = Math.min(1, totalAgi / 100);
+  const aspdConvergence = Math.max(0, 192 - baseAspd) * ASPD_CONVERGENCE * aspdRamp * agiShare;
+  const aspdExact = Math.min(maxAspd, 200 - (200 - (rawAspd + aspdConvergence)) * Math.max(0.25, 1 - speedPct));
   const baseAttackInterval = (200 - aspdExact) / 50;
 
   // RO Variable Cast Time: reduced by DEX and INT, reaching 0s Instant Cast at 150 DEX or 2*DEX + INT >= 360.
@@ -620,7 +642,8 @@ function returnInvalidOffhand(s,c) {
 }
 // Only the standard roll from a regular field monster can enter this route.
 export function receiveRegularFieldGear(s,itemId,affixes) {
-  if (!Object.hasOwn(GEAR_ITEMS,itemId) || !canPickUpFieldGear(s)) return {item:null,zeny:0};
+  // GM-only gear never drops from a regular field monster.
+  if (!Object.hasOwn(GEAR_ITEMS,itemId) || GEAR_ITEMS[itemId].gmOnly || !canPickUpFieldGear(s)) return {item:null,zeny:0};
   if (!s.inventory.autoSale) return {item:addGearToBag(s,itemId,affixes),zeny:0};
   const item=makeGearInstance(s,itemId,affixes);
   s.inventory.gearItems ??= [];
@@ -631,6 +654,8 @@ export function receiveRegularFieldGear(s,itemId,affixes) {
   return {item,zeny};
 }
 export function addGearToBag(s,itemId,affixes=[]) {
+  // `gm: true` is the only way an admin-only item enters a bag; the GM grant
+  // path passes it, every ordinary acquisition path does not.
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
   s.inventory.gearItems ||= [];
   const instance=makeGearInstance(s,itemId,affixes);
@@ -2507,6 +2532,32 @@ function move(c, target, speed, dt, manual = false) {
   c.y = Math.max(-b.y, Math.min(b.y, c.y + dy / d * n));
   c.stance = 'walk'; return final && n >= d;
 }
+// Monster status liveness. The field loop runs for every monster on an occupied
+// map, and allocating an Object.keys() array per monster per step showed up as
+// garbage-collection pressure in catch-up profiles. The count is maintained only
+// where monster statuses are actually mutated (applyStatus and the decay loop in
+// tickMonster). A record that never saw a mutation falls back to counting, which
+// also covers monsters rebuilt from a save, where this cache is not persisted.
+function mobStatusCount(m){
+  const cached=m.statusCount;
+  return Number.isInteger(cached)&&cached>=0?cached:Object.keys(m.statuses||{}).length;
+}
+function mobHasStatuses(m){ return mobStatusCount(m)>0; }
+
+// How far from every player a monster must be before its AI body can be skipped.
+// The widest aggro in the game is a map boss at 30, the widest leash is 30, and a
+// monster can move at most a few units per step, so 96 cannot miss an activation.
+// It is also one cheap pass per map rather than per monster.
+const DORMANT_REACH = 96;
+function dormantAt(players, m) {
+  const limit = DORMANT_REACH;
+  for (const c of players) {
+    const dx = c.x - m.x, dy = c.y - m.y;
+    if (dx * dx + dy * dy < limit * limit) return false;
+  }
+  return true;
+}
+
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
 function effect(s, mapId, x, y, text, kind = 'hit', fx = null, presentation = null) {
@@ -3205,6 +3256,9 @@ function applyStatus(s, c, target, key, duration, potency = 0, freshSound = null
     }
   }
   target.statuses[key] = next;
+  // Keep the cheap liveness count in step (see mobStatusCount). Only an
+  // insertion changes it; a refresh keeps the key count identical.
+  if (!current) target.statusCount = (Number.isInteger(target.statusCount) ? target.statusCount : Object.keys(target.statuses).length - 1) + 1;
   const cue = freshSound && !(current?.remaining > 0) ? {sound:freshSound,attackAudioActorId:c.id} : null;
   effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status', null, cue);
 }
@@ -5149,11 +5203,23 @@ function tickCharacter(s, c, dt) {
   // weapon's reach, so it can never re-create the old shoot-step-back loop. It
   // also yields while the unit is touching an enemy but already swinging.
   const touching = d < 2.4;
-  if (!stationary && !attackNow && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
+  // This block returns before the swing code runs below, so it must never fire
+  // on the step where the basic attack is due. It used to fire at any positive
+  // attackTimer, which included the final step of a cadence: the swing was then
+  // skipped, the unit drifted out of reach and back, and every second attack was
+  // lost. An advertised 0.83s interval was served as a flat 0.90s (a full sim
+  // step) and `status` stayed on 'moving' while it fought. Stepping back is
+  // still allowed during the cooldown - that is what #248 wanted - but never on
+  // the step that owes a swing.
+  const swingDue = c.attackTimer <= dt + 1e-6;
+  if (!stationary && !attackNow && !swingDue && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const step = Math.min(3.0 - d, 1.2);
     if (step > 0.05) {
-      c.status = 'moving';
+      // Stay 'fighting'. The basic-cadence carry only survives while a unit is
+      // still engaged, so marking this presentation step as 'moving' threw away
+      // the fractional overshoot and stretched every cadence to a whole sim
+      // step. The stance set by move() is what actually draws the walk.
       move(c, { x: c.x + dx / length * step, y: c.y + dy / length * step }, st.speed * 0.7, dt);
       return;
     }
@@ -5231,6 +5297,8 @@ function tickCharacter(s, c, dt) {
       damage(s,c,target,st.atk*autoMultiplier*.83,st.range,'hit');
   }
 }
+// Per-monster memo for the roam target; see wanderMonster. Not persisted.
+const wanderSnapCache = new WeakMap();
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
 function wanderMonster(s, m, def, dt) {
   const home = m.home || m;
@@ -5254,8 +5322,17 @@ function wanderMonster(s, m, def, dt) {
   }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
   const wanderRadius = isDensityRoamer(m.mapId,m.huntPackSlot) ? 4.5 : 1.8;
-  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
-  move(m, point, def.speed * 0.6, dt);
+  // The target is a pure function of the 4-second phase and the home point, so
+  // it repeats for ~40 fixed steps. snapToFloor is a grid search; snapping it
+  // once per phase instead of once per step was worth about 3% of a catch-up.
+  // Cached in a WeakMap so nothing extra is written into saves.
+  let snap = wanderSnapCache.get(m);
+  if (!snap || snap.phase !== phase || snap.hx !== home.x || snap.hy !== home.y || snap.radius !== wanderRadius) {
+    snap = { phase, hx: home.x, hy: home.y, radius: wanderRadius,
+      point: snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius }) };
+    wanderSnapCache.set(m, snap);
+  }
+  move(m, snap.point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
   // A retreat may complete in this same tick. Clear any abandoned attempt
@@ -5269,9 +5346,12 @@ function tickMonster(s, map, m, dt) {
     m.respawn -= dt;
     if (m.respawn <= 0) {
       const r1 = random(s), r2 = random(s);
+      // Both branches below only need map bounds, and the elite-slot test only
+      // needs the catalog count, so the O(monsters) indexOf and a mapBounds()
+      // rebuild are skipped unless this respawn can actually be an elite.
       const bounds = mapBounds(map.id);
-      const slotIndex = map.monsters.indexOf(m);
-      const eliteSlot=m.huntPackSlot===undefined&&slotIndex===roamingEliteSlot(MAPS[map.id]);
+      const eliteSlot=(m.isMiniBoss||m.huntPackSlot!==undefined)?false
+        :map.monsters.indexOf(m)===roamingEliteSlot(MAPS[map.id]);
       if(m.isMiniBoss||eliteSlot){
         const p=roamingRankedSpawnPoint(map.id,MAPS[map.id].deploy,m.spawnHome??m.home,bounds,r1,r2);
         m.x=p.x;m.y=p.y;m.spawnHome={x:p.x,y:p.y};
@@ -5292,7 +5372,12 @@ function tickMonster(s, map, m, dt) {
   }
   const def = MONSTERS[m.kind];
   let hardControlled = false, slowed = false;
-  for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
+  // Read the status map once and keep the liveness count in step with the
+  // deletions below, so the field loop never has to re-count it.
+  const statuses = m.statuses || (m.statuses = {});
+  for (const key in statuses) {
+    const activeStatus = statuses[key];
+    if (!activeStatus) continue;
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
@@ -5304,10 +5389,11 @@ function tickMonster(s, map, m, dt) {
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
     if (key === 'slow' && activeStatus.remaining > 0) slowed = true;
-    if (activeStatus.remaining <= 0) delete m.statuses[key];
+    if (activeStatus.remaining <= 0) delete statuses[key];
   }
-  if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
+  m.statusCount = Object.keys(statuses).length;
   const profile = mobProfile(m, def, MAPS[map.id]);
+  if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
   const home = m.home || m;
   let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
@@ -5395,7 +5481,16 @@ function tickMonster(s, map, m, dt) {
       * (personal?.type==='prestige' ? .86-personal.rank*.025 : 1);
     const accuracy = Object.hasOwn(m.statuses || {}, 'blind') || Object.hasOwn(m.statuses || {}, 'fear') ? 0.65 : 1;
     const curse = Object.hasOwn(m.statuses || {}, 'curse') ? 0.8 : 1;
-    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
+    // A flat 0.55 floor here made dodge a hard wall at 45%: a regular monster's
+    // accuracy term is worth about 0.06, so once flee passed 0.45 every further
+    // point of AGI was thrown away. The floor now decays as the target gets
+    // harder to hit, which keeps low-flee characters exactly where they were
+    // while letting a committed FLEE build keep gaining - and it never drops
+    // below 0.25, so no build is unhittable. High-ATK monsters still shrug the
+    // floor off on their own, which is why an MVP remains dangerous to a dodger.
+    const flee = stats(target).flee;
+    const hitFloor = Math.max(0.25, 0.55 - Math.max(0, flee - 0.30) * 0.45);
+    const hitChance = Math.max(hitFloor, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
     if (random(s) <= hitChance) {
       const dst=stats(target);
       const source=MONSTER_CARD_TRAITS[m.kind]||{}, elem=AFFINITIES[m.kind]||source.element||'neutral';
@@ -6053,10 +6148,25 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     if ((map.id===isolatedMap&&MAPS[map.id].boss) || idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
     // combat RNG; stagger their work over the fixed-step second.
-    const occupied=s.characters.some(c=>c.mapId===map.id);
+    const players=s.characters.filter(c=>c.mapId===map.id);
+    const occupied=players.length>0;
+    // Dormant band. A monster that is idle, undamaged, uncontrolled and far
+    // outside the reach of every player on its map cannot acquire a target or
+    // be acquired this step, so ticking its full AI body is pure cost: on a
+    // crowded field roughly 2 of 198 monsters are ever near a player, and
+    // skipping the rest is a 10x win on catch-up and on alt-tab returns.
+    // The band is deliberately larger than any aggro radius (30) plus a leash
+    // (30) plus a step of movement, so nothing that could act is skipped.
+    // Far idle monsters also draw no RNG (verified), so the same seed still
+    // replays byte-identically. Respawns and status/AI bookkeeping are outside
+    // the skipped branch.
     for (const m of map.monsters) {
       if (((suspendCombat||map.id===isolatedMap)&&m.isFieldMvp) || revived?.has(m)) continue;
-      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
+      if (occupied && m.hp>0 && !m.targetId && !m.attackFlash && !m.threatLock && !mobHasStatuses(m) && dormantAt(players,m)) {
+        m.stance='idle';
+        continue;
+      }
+      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || mobHasStatuses(m)) tickMonster(s,map,m,dt);
       // New area crowds stay near their spawn sites on unoccupied maps.
       // Deployed adventurers, not the camera, activate their roaming.
       else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);

@@ -101,23 +101,18 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.locator('#field-hud-nav')).toBeHidden();
 });
 
-test('the production hostname defaults to the reviewed toolbar without entering preview',async({page})=>{
+test('the reviewed interface is the only interface on every url',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  await page.route('https://**',route=>route.abort());
- // Keep every request local. Supply the canonical hostname just to the layout decision.
- await page.route('**/src/app.js',route=>{
-   const original=readFileSync(new URL('../../src/app.js',import.meta.url),'utf8');
-   const body=original.replace('isProductionPagesHost(location.hostname)',"isProductionPagesHost('ragna-t.pages.dev')");
-   expect(body).not.toBe(original);
-   return route.fulfill({contentType:'text/javascript',body});
- });
- await page.goto('/');
- await expect(page.locator('html')).toHaveAttribute('data-hud-preview','true');
- await expect(page.locator('#login-screen')).toBeVisible();
- await expect(page.locator('#field-hud-nav .hud-shop-cluster button')).toHaveText(['Supplies','Merchant']);
- await page.goto('/?hud-preview=0');
- await expect(page.locator('#login-screen')).toBeVisible();
- await expect(page.locator('html')).not.toHaveAttribute('data-hud-preview','true');
+ // The interface used to be a preview selected by hostname, so this spec had to
+ // patch the host check into app.js to reach it. It is now unconditional, and
+ // the old layout is gone: no url may opt out of it.
+ for (const url of ['/', '/?hud-preview=1', '/?hud-preview=0']) {
+   await page.goto(url);
+   await expect(page.locator('html')).toHaveAttribute('data-hud-preview','true');
+   await expect(page.locator('#login-screen')).toBeVisible();
+   await expect(page.locator('#field-hud-nav .hud-shop-cluster button')).toHaveText(['Supplies','Merchant']);
+ }
 });
 
 test('promoted Job panel shows legal next choices and keeps the Novice layout',async({page})=>{

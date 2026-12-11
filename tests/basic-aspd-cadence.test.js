@@ -107,3 +107,66 @@ test('ordinary offline settlement resolves the same basic attacks as a continuou
   assert.equal(away.seed,live.s.seed);
   assert.equal(c.basicCadenceTargetId,live.c.basicCadenceTargetId);
 });
+
+test('a basic attack in progress is never cancelled by the melee step-back',()=>{
+  // Regression: the "#248" anti-kiting step-out held the turn ahead of the swing
+  // code, so a ranged unit parked on the enemy it was shooting oscillated in and
+  // out of reach. Every other attack was dropped and the advertised interval
+  // inflated to one full sim step. The unit must stay in 'fighting' and keep the
+  // fractional carry that lets an 0.83s interval be served by 0.9/0.8 steps.
+  const ctx=field({job:'archer',level:20,agi:8,dex:18}),{s,c,enemy}=ctx;
+  const advertised=stats(c).interval;
+  const times=[];
+  let movingWhileSwinging=0;
+  for(let i=0;i<261;i++){
+    const prev=c.attackSwing||0;
+    step(ctx);
+    if(c.attackTimer>1e-6&&c.status==='moving')movingWhileSwinging++;
+    if((c.attackSwing||0)-prev)times.push(s.time);
+  }
+  assert.equal(movingWhileSwinging,0,'a unit must not be marked moving mid-cadence');
+  assert.equal(c.status,'fighting','a unit that keeps attacking is still fighting');
+  // 1e-6 is too tight: sampling the first/last swing of a 260-step window leaves
+  // a sub-step boundary bias. 0.01 still catches a dropped swing (>=0.07 off).
+  close((times.at(-1)-times[0])/(times.length-1),advertised,.01);
+  // The measured cadence must be served by the delivered interval, not by the
+  // coarse 0.1s step: both fractional steps have to appear.
+  const gaps=[...new Set(times.slice(1).map((t,i)=>Math.round((t-times[i])*10)/10))].sort();
+  assert.deepEqual(gaps,[.8,.9]);
+  assert.equal(enemy.hp<1e8,true);
+});
+
+test('a ranged unit still closes on a target it cannot reach',()=>{
+  // The step-back suspension must not resurrect the "#248" freeze: a target out
+  // of reach is still approached, which is the behaviour that fix protected.
+  const ctx=field({job:'archer',level:20,agi:8,dex:18}),{c,enemy}=ctx;
+  // Approach from the north: on the meadow dummy the monster sits near the map
+  // edge, so an east/west offset is unwalkable and would test the terrain, not
+  // the chase.
+  c.x=enemy.x;c.y=enemy.y-12;c.home={x:c.x,y:c.y};
+  const start=Math.hypot(c.x-enemy.x,c.y-enemy.y);
+  // A Lv. 20 archer is slow, so give it enough steps to actually walk in.
+  for(let i=0;i<300;i++)step(ctx);
+  const now=Math.hypot(c.x-enemy.x,c.y-enemy.y);
+  assert.ok(now<start-.5,`expected to close the gap, ${start} -> ${now}`);
+  assert.ok(now<=stats(c).range+1e-6,`expected to reach weapon range, stopped at ${now}`);
+  assert.equal(c.status,'fighting');
+});
+
+test('ASPD convergence only rewards AGI invested on top of the level 99 unlock',()=>{
+  const at=(level,agi)=>{
+    const s=createGame(177),c=s.characters[0];
+    Object.assign(c,{job:'warlock',level,attributes:{agi,dex:0},autoBuffEnabled:false});
+    return stats(c).aspdExact;
+  };
+  // No free speed: below the 192 unlock the convergence term must be inert.
+  close(at(98,119),at(60,119));
+  // A character holding no AGI must not be carried upward by the level ramp.
+  close(at(150,0),at(1,0));
+  // With AGI and level both invested, the slowest magic class closes the gap
+  // that used to be a job privilege (it started 25 short of the cap).
+  assert.ok(at(150,119)>176,'expected a warlock to gain the run of the ramp');
+  assert.ok(at(150,119)<192,'but not to be handed the cap for free');
+  assert.ok(at(150,119)>at(120,119),'the ramp must still pay out between 99 and 150');
+  assert.ok(at(120,119)>at(98,119));
+});
