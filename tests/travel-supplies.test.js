@@ -189,3 +189,22 @@ test('opted-in packed field boosts activate once and renew after expiry', () => 
   tick(s,STEP);
   assert.equal(carriedSupply(c,'windstep'),0);
 });
+
+test('legacy auto boosts consume shared stock, refresh independently and select one converter',()=>{
+  const s=setup(), c=s.characters[0];
+  for(const id of ['windstep','quickstrike','fire_converter','water_converter']) assert.equal(buy(s,id,2),null);
+  for(const id of ['windstep','quickstrike','fire_converter'])
+    assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:id,enabled:true}),null);
+  assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:'water_converter',enabled:true}),null);
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+  tick(s,STEP);
+  for(const id of ['windstep','quickstrike','water_converter']) assert.equal(supplyStock(s.inventory,id),1);
+  assert.equal(supplyStock(s.inventory,'fire_converter'),2);
+  assert.equal(c.supplyBuffs.weapon.item,'water_converter');
+  tick(s,STEP);
+  assert.equal(supplyStock(s.inventory,'windstep'),1);
+  c.supplyBuffs.haste.remaining=.01;
+  tick(s,STEP);
+  assert.equal(supplyStock(s.inventory,'quickstrike'),0);
+  assert.equal(supplyStock(s.inventory,'windstep'),1);
+});

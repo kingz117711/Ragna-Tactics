@@ -2915,3 +2915,12 @@ body.maps-collapsed .sidebar {
 .selected-monster-drops .map-intel-species-rewards, .selected-monster-drops .map-intel-items { margin:0; padding:0; list-style:none; }
 .selected-monster-drops .map-intel-species-rewards li { display:flex; align-items:center; gap:5px; }
 .selected-monster-drops .map-intel-species-rewards small { display:block; }
+
+/* Keep the live target readable without covering the battlefield. */
+.selected-monster-status { width:min(250px,calc(100% - 24px)); padding:5px 8px; background:color-mix(in srgb,var(--surface-glass-strong) 65%,transparent); box-shadow:none; }
+.selected-monster-status:not([hidden]) { gap:5px; }
+.selected-monster-status [data-monster-portrait] { width:34px; height:34px; }
+.selected-monster-status .selected-monster-vitals strong { font-size:12px; line-height:1.1; }
+.selected-monster-status .selected-monster-vitals small { font-size:10px; line-height:1.2; }
+.selected-monster-status .selected-monster-vitals progress { height:5px; margin:3px 0; }
+.selected-monster-drops > button { padding:3px 5px; font-size:10px; }

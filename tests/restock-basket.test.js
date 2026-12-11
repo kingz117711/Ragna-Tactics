@@ -43,3 +43,11 @@ test('a potion id is never offered in a non-potion slot', () => {
     }
   }
 });
+
+test('field auto-potion controls expose speed potions and every converter', async () => {
+  const {ordersUtilityToolsMarkup}=await import('../src/orders-supply-ui.js');
+  const html=ordersUtilityToolsMarkup();
+  for(const id of ['windstep','quickstrike','fire_converter','water_converter','wind_converter','earth_converter'])
+    assert.match(html,new RegExp(`data-orders-auto="${id}"`));
+  assert.doesNotMatch(html,/will not refresh automatically/);
+});

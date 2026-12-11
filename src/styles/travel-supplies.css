@@ -41,3 +41,5 @@
 .travel-supply-choice[aria-pressed="true"] { outline:2px solid var(--accent); }
 .travel-supply-selected { padding:.4rem .8rem; border:1px solid var(--border-subtle); border-radius:var(--radius-xs); }
 @media(max-width:520px) { .travel-supply-choices { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.orders-boost-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.orders-boost-actions [aria-pressed="true"] { border-color:var(--accent); }

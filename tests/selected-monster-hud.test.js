@@ -35,3 +35,12 @@ test('auto-battle target follows selected adventurer and falls back safely', () 
   a.hp=0;
   assert.equal(displayedMonsterSelection(null,'meadow',field,[first,second],new Set()),null);
 });
+
+
+test('weakness reflects the combat affinity multiplier',()=>{
+  const field={monsters:[{id:'e',kind:'fabre',mapId:'meadow',hp:10},{id:'w',kind:'poring',mapId:'meadow',hp:10}]};
+  const earth=selectedMonsterDetails({mapId:'meadow',id:'e'},'meadow',field);
+  const water=selectedMonsterDetails({mapId:'meadow',id:'w'},'meadow',field);
+  assert.ok(earth.weaknesses.includes('fire'));
+  assert.ok(water.weaknesses.includes('wind'));
+});

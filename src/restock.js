@@ -26,12 +26,23 @@ export function restockBatchQuote(inventory, character, requested, perType=false
   let cost=0;
   for (const row of requested) {
     if (!row || typeof row.item!=='string' || seen.has(row.item)) return null;
-    const q=restockQuote(inventory,projected,row.item,row.target,perType,travelPack);
+    const shared = !travelPack && SUPPLY_CATALOG[row.item]?.seconds > 0;
+    let q;
+    if (shared) {
+      // Legacy clients use these boosts directly from shared stock, not a pack.
+      // Top that stock up atomically alongside the regular carried potions.
+      const maxTarget=supplyCarryLimit(row.item);
+      if (!Number.isSafeInteger(row.target) || row.target<1 || row.target>maxTarget) return null;
+      const held=supplyStock(inventory,row.item), buy=Math.max(0,row.target-held);
+      const final=held+buy, cost=buy*SUPPLY_CATALOG[row.item].price;
+      q={item:row.item,target:row.target,maxTarget,held,fromStock:0,buy,cost,final,shared:true,
+        key:JSON.stringify([character.id,row.item,row.target,held,buy,cost,final,'shared'])};
+    } else q=restockQuote(inventory,projected,row.item,row.target,perType,travelPack);
     if (!q) return null;
     seen.add(q.item);
     lines.push(q);
     cost+=q.cost;
-    setCarriedSupply(projected,q.item,q.final,{expanded:travelPack});
+    if(!q.shared) setCarriedSupply(projected,q.item,q.final,{expanded:travelPack});
   }
   return {lines,cost,affordable:inventory.zeny>=cost,changed:lines.some(q=>q.final>q.held),
     key:JSON.stringify(lines.map(q=>q.key))};

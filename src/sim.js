@@ -1520,8 +1520,11 @@ function applyCommand(s, cmd) {
     if(!rows.length)return q.lines?'No more of these supplies can be packed.':'No more of this supply can be packed.';
     // Validate the complete basket before writing any of its lines.
     for (const row of rows) {
-      setSupplyStock(s.inventory,row.item,supplyStock(s.inventory,row.item)-row.fromStock);
-      setCarriedSupply(c,row.item,row.final,{expanded});
+      if(row.shared) setSupplyStock(s.inventory,row.item,row.final);
+      else {
+        setSupplyStock(s.inventory,row.item,supplyStock(s.inventory,row.item)-row.fromStock);
+        setCarriedSupply(c,row.item,row.final,{expanded});
+      }
     }
     s.inventory.zeny-=q.cost;
     const previousHunt=restockHunts.get(c);
