@@ -98,3 +98,31 @@ test('Skills filter groups the existing catalogue by owning job and includes sha
   knight.job = 'knight';
   assert.match(skillRow(knight,'basic_skill'), /Lv. 0\/9/);
 });
+
+test('promotion continues only an explicitly opted-in matching build, without resetting ranks',()=>{
+ const s=createGame(),c=promoted(s,'swordsman');
+ c.jobLevel=40;c.level=99;assert.equal(command(s,{type:'promote',ids:[c.id],job:'knight'}),null);
+ assert.equal(command(s,{type:'build',ids:[c.id],buildId:'knight-spear'}),null);
+ c.jobLevel=50;
+ assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+ const previous={...c.skills};
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'lordKnight'}),null);
+ assert.equal(c.buildId,'knight-spear');assert.equal(autoSkillEnabled(c),true);
+ for(const [id,rank] of Object.entries(previous))assert.ok((c.skills[id]||0)>=rank,id);
+ const loaded=decodeSave(encodeSave(s)).state,hero=loaded.characters[0];
+ assert.equal(hero.buildId,'knight-spear');assert.ok(autoSkillEnabled(hero));
+ const expected=autoSkillPlan({...hero,jobLevel:2});
+ gainExp(loaded,hero,0,jobNeed(hero.jobLevel,hero.job));
+ for(const row of expected.rows)assert.equal(hero.skills[row.id],row.after);
+});
+
+test('matching promotion keeps a selected build but does not opt a player into automatic training',()=>{
+ const s=createGame(),c=promoted(s,'swordsman');c.jobLevel=40;c.level=99;
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'knight'}),null);
+ assert.equal(command(s,{type:'build',ids:[c.id],buildId:'knight-dragon'}),null);
+ c.jobLevel=50;
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'lordKnight'}),null);
+ assert.equal(c.buildId,'knight-dragon');assert.equal(autoSkillEnabled(c),false);
+ const before={...c.skills};gainExp(s,c,0,jobNeed(c.jobLevel,c.job));
+ assert.deepEqual(c.skills,before);
+});

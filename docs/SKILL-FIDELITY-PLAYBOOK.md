@@ -1,6 +1,6 @@
 # Skill fidelity continuation playbook
 
-Status: **first prioritized pass, not a complete review**. See `SKILL-ALLOCATION-AUDIT.md` for the complete current roster/build point-budget regression and the important incremental-versus-bulk allocation discrepancy. Requested priority: Guillotine Cross, Ranger, Monk, Priest and Ninja, including their predecessor and successor lines. Do not describe all five as finished. See `SKILL-FIDELITY-AUDIT.md` for the preliminary 421-skill rank inventory and unresolved mappings.
+Status: **first prioritized pass, not a complete review**. Current-job auto-allocation now reserves for the existing cap preview, and matching selected build IDs and an existing auto-training opt-in continue on promotion; this is not a full-route feasibility guarantee. See `SKILL-ALLOCATION-AUDIT.md` for the complete current roster/build point-budget regression and the important incremental-versus-bulk allocation discrepancy. Requested priority: Guillotine Cross, Ranger, Monk, Priest and Ninja, including their predecessor and successor lines. Do not describe all five as finished. See `SKILL-FIDELITY-AUDIT.md` for the preliminary 421-skill rank inventory and unresolved mappings.
 
 ## Decisions to preserve across agents
 

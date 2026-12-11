@@ -23,3 +23,9 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     }
   }
 });
+
+test('incremental training matches the cap preview for every fresh stage preset',()=>{
+  const report=JSON.parse(execFileSync(process.execPath,['scripts/audit-build-allocation.mjs'],{encoding:'utf8',maxBuffer:8*1024*1024}));
+  assert.equal(report.builds,Object.keys(JOBS).reduce((n,job)=>n+classBuilds(job).length,0));
+  assert.deepEqual(report.differences,[],'the cap plan must not be derailed by early auto-spending');
+});

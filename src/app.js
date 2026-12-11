@@ -2553,6 +2553,7 @@ function showAutoSkillReview(c){
   const earlierOnly=plan.build.trainingOnly&&refund&&!plan.build.targets.some(id=>refund.ownerOf(id)===c.job);
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
+    ${plan.futureReserved?`<p>${plan.futureReserved} ${plan.futureReserved===1?'point is':'points are'} held for later build ranks. Keep levelling, or spend them manually before an early job change.</p>`:''}
     ${plan.byJob.length?`<p>Job order: ${plan.byJob.map(({job,points})=>`${esc(JOBS[job].name)} ${points}`).join(' → ')}.</p>`:''}
     ${plan.blockedEarlier?`<p>${esc(JOBS[plan.blockedEarlier.job].name)} still has ${plan.blockedEarlier.remaining} points to spend before the next job unlocks. Review its prerequisites in the skill tree.</p>`:''}
     ${earlierOnly?'<p>This card lists earlier-job skills only. Current-job points are left unspent unless needed for a listed skill.</p>':''}
@@ -3029,6 +3030,8 @@ function branchPreviewChain(jobId) {
 }
 
 function promotionTrainingHint(c){
+  if(autoSkillEnabled(c)&&autoSkillPlan(c)?.futureReserved)
+    return 'Auto-training is holding points for later ranks. Keep levelling, or spend them manually before advancing.';
   const readiness=promotionTrainingReadiness(c);
   if(readiness.status==='needs-training')
     return `Spend your ${readiness.points} remaining skill ${readiness.points===1?'point':'points'} in Skills before advancing.`;

@@ -1630,7 +1630,14 @@ function applyCommand(s, cmd) {
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
     if(skillRefundProgress(c)?.total)return 'Finish spending refunded skill points before advancing.';
+    if(autoSkillEnabled(c)&&autoSkillPlan(c)?.futureReserved)
+      return 'Automatic training is holding skill points for later ranks. Train them manually before advancing, or keep levelling to preserve the build plan.';
     const wasNovice=c.job==='novice';
+    // A shared preset ID denotes an authored continuation of the same build.
+    // Never infer a new build or enable auto-training without an existing opt-in.
+    const matchingBuild=c.buildId && selectedBuild(c.job,c.buildId)?.id===c.buildId &&
+      selectedBuild(cmd.job,c.buildId)?.id===c.buildId ? c.buildId : null;
+    const keepAuto=!!matchingBuild && autoSkillEnabled(c);
     const starter = wasNovice && FIRST_JOB_KIT[cmd.job];
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
@@ -1638,7 +1645,7 @@ function applyCommand(s, cmd) {
     delete c.skillTrainingPreset;
     delete c.skillResetJob;
     delete c.skillRefundJob;
-    c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
+    c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = matchingBuild ?? defaultBuild(cmd.job);
     if(assassinBowBlocked(c.job,itemOfInstance(c.gear?.weapon))){
       const bow=c.gear.weapon;
       delete c.gear.weapon;
@@ -1682,6 +1689,11 @@ function applyCommand(s, cmd) {
       c.hp=changed.hp;c.sp=changed.sp;
     }
     log(s, c.name + ' became a ' + JOBS[c.job].name + '!');
+    if(keepAuto){
+      c.autoSkillTraining={job:c.job,buildId:matchingBuild};
+      applyAutoSkillPlan(s,c,autoSkillPlan(c));
+      log(s,c.name+' continues automatic skill training for the selected build.');
+    }
     if (starter) {
       addGearToBag(s,starter);
       log(s,GEAR_ITEMS[starter].name + ' added to shared storage for ' + c.name + '.');
@@ -2687,9 +2699,15 @@ export function gainExp(s, c, exp, jobExp) {
   }
   if (c.level >= MAX_BASE_LEVEL) c.exp = Math.min(c.exp, baseNeed(MAX_BASE_LEVEL));
   const cap = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
-  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) { c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++; }
+  // Train after each earned level, not after the whole XP award. Otherwise a
+  // large quest/offline award can choose a different build from the same XP
+  // delivered one level at a time. The planner still enforces all rank gates.
+  const trainEachLevel=autoSkillEnabled(c);
+  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) {
+    c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++;
+    if(trainEachLevel)applyAutoSkillPlan(s,c,autoSkillPlan(c));
+  }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap, c.job));
-  if(c.jobLevel>previousJobLevel&&autoSkillEnabled(c))applyAutoSkillPlan(s,c,autoSkillPlan(c));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
     log(s, c.name + ' can now choose a first job.');
   }

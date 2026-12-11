@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JOBS,SKILLS,classBuilds,canLearnSkill,promotionRequirement,skillPointsFor,jobNeed} from '../src/data.js';
+import {JOBS,SKILLS,classBuilds,canLearnSkill,promotionRequirement,skillPointsFor,jobNeed,jobChoices} from '../src/data.js';
 import {createGame,command,gainExp} from '../src/sim.js';
 import {autoSkillPlan,trainingError,autoSkillEnabled,setExpandedSkillTrainingAdmission} from '../src/skill-training.js';
 import {requiresExpandedSkillRank} from '../src/skill-rank-save-protocol.js';
@@ -44,7 +44,8 @@ for(const job of Object.keys(JOBS).filter(id=>classBuilds(id).length))test(job+'
       assert.equal(skillPointsFor(c),points-plan.steps.length,`${job}/${build.id} level ${level} budget`);
       for(const [id,rank] of Object.entries(before))assert.ok(c.skills[id]>=rank,`${job}/${build.id} lost ${id}`);
       for(const [id,rank] of Object.entries(c.skills))assert.ok(rank<=SKILLS[id].maxRank,`${job}/${build.id} over-max ${id}`);
-      if(level>=promotionRequirement(job).jobLevel)assert.equal(skillPointsFor(c),0,`${job}/${build.id} unspent points at level ${level}`);
+      if(level>=promotionRequirement(job).jobLevel&&skillPointsFor(c)>0)
+        assert.ok(autoSkillPlan(c).futureReserved>0,`${job}/${build.id} unexplained unspent points at level ${level}`);
     }
     assert.equal(skillPointsFor(c),0,`${job}/${build.id} cannot spend all points at cap`);
     const save=createGame(18);save.characters[0]=structuredClone(c);
@@ -119,4 +120,61 @@ test('all builds respect a cloud reader that has not admitted expanded ranks',()
       }
     }finally{setExpandedSkillTrainingAdmission(true);}
   }
+});
+
+test('bulk job XP and individual job levels train the same build for every class preset',()=>{
+  for(const job of Object.keys(JOBS).filter(id=>classBuilds(id).length))for(const build of classBuilds(job)){
+    const first=atStage(job),second=atStage(job);
+    for(const {s,c} of [first,second]){
+      c.buildId=build.id;
+      const plan=autoSkillPlan(c);
+      assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:plan.key}),null);
+    }
+    let total=0;
+    for(let level=1;level<JOBS[job].jobLevelCap;level++)total+=jobNeed(level,job);
+    gainExp(first.s,first.c,0,total);
+    while(second.c.jobLevel<JOBS[job].jobLevelCap)
+      gainExp(second.s,second.c,0,jobNeed(second.c.jobLevel,job)-second.c.jobExp);
+    assert.equal(first.c.jobLevel,second.c.jobLevel,`${job}/${build.id} level`);
+    assert.deepEqual(first.c.skills,second.c.skills,`${job}/${build.id} batch training`);
+    assert.equal(skillPointsFor(first.c),skillPointsFor(second.c),`${job}/${build.id} budget`);
+  }
+});
+
+
+test('authored matching presets and auto opt-in survive promotion across the roster',()=>{
+  let checked=0;
+  for(const job of Object.keys(JOBS))for(const [next] of jobChoices(job))for(const build of classBuilds(job)){
+    if(!classBuilds(next).some(b=>b.id===build.id))continue;
+    checked++;
+    const {s,c}=atStage(job);c.level=99;c.jobLevel=promotionRequirement(job).jobLevel;
+    assert.equal(command(s,{type:'build',ids:[c.id],buildId:build.id}),null);
+    assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+    const before={...c.skills};
+    assert.equal(command(s,{type:'promote',ids:[c.id],job:next}),null,`${job}->${next}/${build.id}`);
+    assert.equal(c.buildId,build.id,`${job}->${next}/${build.id} build`);
+    assert.ok(autoSkillEnabled(c),`${job}->${next}/${build.id} training`);
+    for(const [id,rank] of Object.entries(before))if(canLearnSkill(next,id))
+      assert.ok((c.skills[id]||0)>=rank,`${job}->${next}/${build.id} lost ${id}`);
+    const prior={...c.skills},predicted=autoSkillPlan({...c,jobLevel:2});
+    gainExp(s,c,0,jobNeed(c.jobLevel,c.job)-c.jobExp);
+    const expected={...prior};for(const id of predicted.steps)expected[id]=(expected[id]||0)+1;
+    assert.deepEqual(c.skills,expected,`${job}->${next}/${build.id} next level`);
+  }
+  assert.ok(checked>0,'no matching promotion routes tested');
+});
+
+test('auto-training visibly holds points for a later build rank and spends them after unlock',()=>{
+  const {s,c}=atStage('warlock');c.buildId='wizard-storm';
+  assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+  while(c.jobLevel<JOBS[c.job].jobLevelCap&&!autoSkillPlan(c).futureReserved)
+    gainExp(s,c,0,jobNeed(c.jobLevel,c.job)-c.jobExp);
+  const held=autoSkillPlan(c);
+  assert.ok(held.futureReserved>0,'fixture should encounter a reserved point');
+  assert.ok(skillPointsFor(c)>0);
+  const before={...c.skills},heldAt=c.jobLevel;
+  while(c.jobLevel<JOBS[c.job].jobLevelCap&&skillPointsFor(c)>0)
+    gainExp(s,c,0,jobNeed(c.jobLevel,c.job)-c.jobExp);
+  assert.ok(c.jobLevel>heldAt);assert.equal(skillPointsFor(c),0);
+  for(const [id,rank] of Object.entries(before))assert.ok((c.skills[id]||0)>=rank);
 });

@@ -30,7 +30,8 @@ function run(job,build){
   for(const next of [...path,null]){
     const stage=c.job;
     const requested=classBuilds(stage).find(b=>b.id===build.id);
-    // Promotion resets the selected build and switches off auto-training.
+    // Same-ID promotion may already preserve the build and opt-in; unmatched
+    // promotion resets to the destination default and stops auto-training.
     // Select the matching preset where available and opt in at each stage.
     if(requested){
       const error=command(s,{type:'build',ids:[c.id],buildId:requested.id});
