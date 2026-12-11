@@ -14,6 +14,23 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     assert.equal(route.stages.at(-1).job,route.job);
     assert.equal(route.stages.at(-1).build,route.build);
     assert.equal(route.stages.at(-1).matched,true);
+    if(['priest','highPriest','champion'].includes(route.job))
+      assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
+    const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
+    if(route.job==='priest'&&route.build==='priest-support'){
+      for(const id of ['sanctuary','kyrie_eleison','blessing_priest','increase_agi'])
+        assert.equal(achieved[id],10,`${route.build} needs ${id}`);
+      assert.ok(achieved.resurrection>=1&&achieved.magnus_exorcismus>=1);
+    }
+    if(route.job==='champion'&&['monk-asura','sura-gates'].includes(route.build)){
+      assert.equal(achieved.asura_strike,5);assert.equal(achieved.fury,5);
+      assert.equal(achieved.champion_asura_mastery,10);assert.equal(achieved.raging_palm_strike,10);
+      assert.ok(achieved.champion_zen>=8&&achieved.chain_crush_combo>=8);
+    }
+    if(route.job==='champion'&&route.build==='sura-tank'){
+      assert.equal(achieved.champion_steel_body,10);assert.equal(achieved.fury,5);
+      assert.ok(achieved.champion_zen>=8&&achieved.raging_palm_strike>=8);
+    }
     for(const [index,stage] of route.stages.entries()){
       const isFinal=index===route.stages.length-1;
       assert.equal(stage.level,isFinal||mode==='cap'?JOBS[stage.job].jobLevelCap:promotionRequirement(stage.job).jobLevel);

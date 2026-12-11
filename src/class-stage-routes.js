@@ -91,12 +91,12 @@ const routes={
   },
   burst:{
    name:'Champion Spirit Striker',fullBudget:true,rotationSkills:['asura_strike','raging_palm_strike','champion_zen','fury'],
-   goals:[['asura_strike',5],['fury',5],['chain_crush_combo',10],['champion_asura_mastery',10],['glacier_fist',10],['raging_palm_strike',10],['champion_zen',10]],
+   goals:[['asura_strike',5],['fury',5],['raging_palm_strike',10],['champion_zen',8],['champion_asura_mastery',10],['chain_crush_combo',8],['glacier_fist',2]],
    approach:'Use Zen before Raging Palm. Save Asura for a durable target instead of spending it on routine farming kills.'
   },
   sustain:{
    name:'Champion Spirit Guard',fullBudget:true,exactRotation:true,rotationSkills:['asura_strike','raging_palm_strike','glacier_fist','heal','champion_zen','fury'],
-   goals:[['asura_strike',5],['heal',10],['raging_palm_strike',10],['champion_zen',10],['champion_steel_body',10],['glacier_fist',10],['fury',5],['chain_crush_combo',10]],
+   goals:[['asura_strike',5],['heal',5],['raging_palm_strike',8],['champion_zen',8],['champion_steel_body',10],['glacier_fist',4],['fury',5],['chain_crush_combo',2]],
    approach:'Use Steel Body to survive close combat and Heal to recover. Keep Asura Strike as your finisher, with lower burst than Spirit Striker.'
   }
  },
@@ -346,14 +346,14 @@ const routes={
   'priest-support':{
    name:'High Priest Field Healer',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
    rotationSkills:['hp_benediction','high_sanctuary','heal','resurrection','assumptio'],
-   goals:[['hp_benediction',10],['high_sanctuary',10],['assumptio',10],['meditatio',10],['hp_mercy',10],['hp_holy_judgement',10],['resurrection',1]],
+   goals:[['hp_benediction',10],['high_sanctuary',10],['assumptio',10],['meditatio',10],['hp_mercy',10],['resurrection',1]],
    prioritySkills:['hp_benediction','high_sanctuary','assumptio','meditatio','hp_mercy'],
    approach:'Keep Assumptio up for protection. Use Benediction to rescue one ally, High Sanctuary for the party, and Resurrection for a fallen teammate.'
   },
   'priest-exorcist':{
    name:'High Priest Exorcist',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['hp_holy_judgement','magnus_exorcismus','lex_divina','high_sanctuary','blessing_priest'],
-   goals:[['hp_holy_judgement',10],['meditatio',10],['high_sanctuary',10],['assumptio',10],['hp_benediction',10],['hp_mercy',10]],
+   goals:[['hp_holy_judgement',10],['meditatio',10],['high_sanctuary',10],['assumptio',10],['hp_benediction',10]],
    prioritySkills:['hp_holy_judgement','meditatio','high_sanctuary','assumptio','hp_benediction'],
    approach:'Cast Holy Judgement on a priority enemy and Magnus on groups. Keep High Sanctuary for a wounded party.'
   }
@@ -536,22 +536,22 @@ const routes={
   'priest-support':{
    name:'Priest Field Support',fullBudget:true,exactRotation:true,statStyle:'caster',gearRole:'Support',
    rotationSkills:['heal','sanctuary','resurrection','kyrie_eleison','blessing_priest','increase_agi'],
-   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['kyrie_eleison',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['gloria',5],['mace_mastery',10]],
-   prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
-   approach:'Keep Sanctuary for groups, Heal for one ally, and Resurrection for a fallen teammate. Later Archbishop skills are not required.'
+   goals:[['sanctuary',10],['kyrie_eleison',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['lex_divina',5],['magnus_exorcismus',1]],
+   prioritySkills:['sanctuary','kyrie_eleison','blessing_priest','increase_agi','resurrection'],
+   approach:'Prioritize Sanctuary, Kyrie, Blessing, Agility and Resurrection for the party. One rank of Magnus is retained as an Archbishop Adoramus prerequisite; choose the Exorcist build for Holy damage.'
   },
   'priest-exorcist':{
    name:'Priest Holy Exorcist',fullBudget:true,exactRotation:true,statStyle:'caster',gearRole:'Magic',
    rotationSkills:['magnus_exorcismus','lex_divina','sanctuary','blessing_priest'],
-   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['blessing_priest',10],['resurrection',1],['kyrie_eleison',10]],
+   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['blessing_priest',10],['resurrection',1],['kyrie_eleison',8]],
    prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
    approach:'Use Lex Divina against a priority enemy and Magnus Exorcismus on packs. Invest in Sanctuary as a recovery option.'
   },
   'priest-mace-battle':{
    name:'Priest Mace Fighter',fullBudget:true,exactRotation:true,gearWeaponKind:'Mace',gearRole:'Hybrid',
    rotationSkills:['heal','aspen','blessing_priest','increase_agi'],
-   goals:[['lex_divina',5],['magnus_exorcismus',1],['aspen',5],['mace_mastery',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['kyrie_eleison',10],['gloria',5],['sanctuary',10]],
-   prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
+   goals:[['aspen',5],['mace_mastery',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['kyrie_eleison',5],['sanctuary',3],['lex_divina',5],['magnus_exorcismus',1]],
+   prioritySkills:['aspen','mace_mastery','blessing_priest','increase_agi'],
    approach:'Fight up close with a mace and use Aspersio. Keep Heal for emergencies rather than filling the rotation with Holy spells.'
   }
  },

@@ -46,8 +46,9 @@ function run(job,build){
     // Novice does not have persistent auto-training; handle its points once.
     if(!autoSkillEnabled(c))apply('skill-auto-apply');
     const goals=buildTrainingTargets(c)?.goals??[];
-    const missing=goals.filter(g=>(c.skills[g.id]||0)<g.rank).map(g=>({id:g.id,target:g.rank,rank:c.skills[g.id]||0}));
-    stages.push({job:stage,build:selected,matched:!!requested,level:c.jobLevel,unspent:skillPointsFor(c),missing});
+    const achieved=goals.map(g=>({id:g.id,target:g.rank,rank:c.skills[g.id]||0}));
+    const missing=achieved.filter(g=>g.rank<g.target);
+    stages.push({job:stage,build:selected,matched:!!requested,level:c.jobLevel,unspent:skillPointsFor(c),achieved,missing});
     if(next){
       const error=command(s,{type:'promote',ids:[c.id],job:next});
       if(error)throw new Error(`${stage}->${next}: ${error}`);
