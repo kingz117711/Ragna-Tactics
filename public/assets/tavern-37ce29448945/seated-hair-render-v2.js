@@ -22,7 +22,8 @@
   const accessory=globalThis.tavernAccessories?.(selected,key,unit,face,row,onReady);
   const styled=Number.isInteger(unit.hairStyle)&&unit.hairStyle>0&&
     Number.isInteger(unit.hairDye)&&unit.hairDye>=0;
-  if(!styled&&!accessory)return null;
+  const usesClassicFit=unit.accessories?.some(name=>globalThis.ragnaTavernClassicAccessoryFits?.items.includes(name));
+  if(!styled&&!accessory&&!usesClassicFit)return null;
   const bank=globalThis.tavernSeatedHairBank;
   if(!bank){loadBank(onReady);return null;}
   const body=bank.bodies[key],native=styled?bank.heads[unit.sex+':'+unit.hairStyle]:null;

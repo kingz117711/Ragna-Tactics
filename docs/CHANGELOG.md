@@ -1,5 +1,11 @@
 # Changelog
 
+## Wardrobe coverage and release safety
+
+- Restore all four cosmetic slots across the 57 selectable jobs, preserving original asset pixels and saved accessory IDs.
+- Start the field canvas at the correct size even when the browser delays its resize observer.
+- Test the exported game in Chromium and WebKit, and test actual Bag, World Atlas, Wardrobe, and Save & Leave routes.
+
 ## Field water, restock basket
 
 - Fix field water being painted on maps that never declared any. `artFor`

@@ -61,7 +61,7 @@ then brings them together for tactical boss encounters.
   checklist, review flagged habitat/identity/level fallbacks, and use the shared
   `PLACED_MONSTERS` / `PLACED_CARDS` gates. Never enable staging merely because
   an atlas row or native asset exists.
-- Every job must keep its own native body in both genders: the shipped wardrobe covers
+- Every job must keep its own native body in both genders: the original layered packs cover
   19 jobs, `public/assets/wardrobe/classes/` (built by `scripts/import_class_sprites.py`,
   indexed under `classWardrobe`) covers the other 40. Never point a class at a parent's
   outfit to fill a gap; `tests/assets.test.js` fails if one is missing.
@@ -99,6 +99,22 @@ Run affected tests while developing. Before a handoff, run `npm run check`,
 (needs `npm run dev` running) and `npm run test:browser`
 for interface, startup, save lifecycle, rendering, or worker changes. A skipped
 browser run is not a pass. Inspect screenshots after visual changes.
+
+### Release regression checklist
+
+- Follow [Release safety](docs/RELEASE-SAFETY.md) on every patch. Use the
+  canonical player menu, not a legacy shortcut: Bag, World Atlas and Wardrobe
+  must remain reachable at desktop and phone widths. Check Save & Leave on a
+  disposable account, and verify both Chromium and WebKit production startup.
+- Wardrobe is an all-selectable-job contract, not just a working Priest or GX
+  preview. Preserve all approved Head, Face, Mouth and Back choices on both
+  models. Changes to a class body, outfit, pose, menu, or persistence must keep
+  equipped IDs, field overlays and Tavern overlays in sync. Regenerate the
+  fit catalog when relevant assets change and run the full roster tests.
+- Check the exact latest release candidate commit, never a prior green run.
+  Do not direct-push or deploy around the checks. Make the stable
+  `Ragna Tactics release safety` job required on the production branch before
+  treating CI as a release gate. A green run is not permission to deploy.
 
 Update the relevant guide and append an entry to [Changelog](docs/CHANGELOG.md).
 Update Handoff when the next starting point changes. Report only verified actions,

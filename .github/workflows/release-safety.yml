@@ -1,0 +1,50 @@
+name: Release safety
+
+# No path filters: changing an unrelated interface or generated file can still
+# break an entry point, an asset reference, or an older player save.
+'on':
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-safety-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-safety:
+    name: Ragna Tactics release safety
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Unit, simulation and data contracts
+        run: node scripts/release-safety.mjs unit
+      - name: Release artifact and production entry point
+        env:
+          CF_PAGES_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          npm run build
+          npm run test:build
+          PLAYWRIGHT_BUILD_BROWSER=webkit npm run test:build
+      - name: Desktop and mobile player journeys
+        run: node scripts/release-safety.mjs browser
+      - name: Preserve browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-browser-diagnostics
+          path: artifacts/browser/
+          if-no-files-found: ignore
+          retention-days: 7
