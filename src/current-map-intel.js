@@ -124,3 +124,13 @@ export function bindCurrentMapIntel(root,mapId,field,options={}){
     panel.innerHTML=selectedMonsterMarkup(mob,options);
   });
 }
+
+// Reuse the map directory's actual reward policy for the field target panel.
+export function monsterDropMarkup(mapId,field,mob,options={}) {
+  if(!mob)return '';
+  const map=MAPS[mapId];
+  const kind=mob.isFieldMvp?'fieldMvp':map?.boss&&mob.kind===map.monster?'boss':mob.isMiniBoss?'miniboss':mob.isElite?'elite':'normal';
+  const row=currentMapIntel(mapId,field,options).mobs.find(entry=>entry.key===kind+':'+mob.kind);
+  if(!row)return '<p>No known drops.</p>';
+  return `${speciesRewards(row,options)}<h4>Equipment drops</h4>${row.loot.length?row.loot.map(lootGroupMarkup).join(''):'<p>No known equipment drops for this encounter.</p>'}`;
+}

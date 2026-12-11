@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../src/sim.js';
 import { monsterMaxHp } from '../src/data.js';
-import { selectedMonsterDetails } from '../src/selected-monster-hud.js';
+import { selectedMonsterDetails, displayedMonsterSelection } from '../src/selected-monster-hud.js';
 
 test('selected monster details follow its health and are scoped to the map', () => {
   const state = createGame();
@@ -18,4 +18,20 @@ test('selected monster details follow its health and are scoped to the map', () 
   mob.hp = 0;
   assert.equal(selectedMonsterDetails(selection, 'meadow', field), null);
   assert.equal(selectedMonsterDetails(selection, 'meadow', {monsters:[]}), null);
+});
+
+
+test('auto-battle target follows selected adventurer and falls back safely', () => {
+  const state=createGame(), field=state.maps.meadow;
+  const [a,b]=field.monsters.filter(m=>m.hp>0);
+  const [first,second]=state.characters;
+  Object.assign(first,{mapId:'meadow',targetId:a.id,hp:100});
+  Object.assign(second,{mapId:'meadow',targetId:b.id,hp:100});
+  assert.equal(displayedMonsterSelection(null,'meadow',field,[first,second],new Set([second.id])).id,b.id);
+  b.hp=0;
+  assert.equal(displayedMonsterSelection(null,'meadow',field,[first,second],new Set([second.id])).id,a.id);
+  first.targetId=null;
+  assert.equal(displayedMonsterSelection({mapId:'meadow',id:a.id},'meadow',field,[first,second],new Set()).id,a.id);
+  a.hp=0;
+  assert.equal(displayedMonsterSelection(null,'meadow',field,[first,second],new Set()),null);
 });

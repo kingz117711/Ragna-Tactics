@@ -423,3 +423,19 @@
 #modal.full-interface .merchant-controls button {min-height:36px;}
 .craft-item-placeholder {display:block;inline-size:100%;min-block-size:24px;border:1px solid var(--border-subtle);border-radius:5px;background:var(--surface-inset);}
 .enchant-odds {display:flex;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin:8px 0;color:var(--text-secondary);font-size:11px;}
+
+/* A wider, icon-led restock basket rather than one long narrow form. */
+:root[data-theme] #item-restock-dialog[open] { width:min(940px,calc(100vw - 26px)); }
+.restock-icon-choices { display:flex; flex-wrap:wrap; gap:4px; }
+.restock-icon-choices button { display:flex; align-items:center; gap:4px; padding:4px 6px; min-height:34px; font-size:10px; line-height:1.2; }
+.restock-icon-choices button[aria-pressed="true"] { border-color:var(--clear-ink); background:var(--clear-highlight); box-shadow:inset 0 0 0 1px var(--clear-rim); }
+.restock-icon-choices img { width:24px; height:24px; object-fit:contain; }
+.restock-quickset .restock-step-full { flex:1 1 auto; }
+@media(max-width:620px) {
+  .restock-icon-choices button span { display:none; }
+  .restock-slots { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .restock-slot { padding:7px; gap:4px; }
+  .restock-stepper { gap:2px; }
+  .restock-step { min-width:30px; padding-inline:3px; }
+}
+@media(max-width:330px) { .restock-slots { grid-template-columns:minmax(0,1fr); } }

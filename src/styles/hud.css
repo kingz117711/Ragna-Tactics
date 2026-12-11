@@ -2900,3 +2900,18 @@ body.maps-collapsed .sidebar {
 .selected-monster-status strong, .selected-monster-status small, .selected-monster-status progress { display: block; width: 100%; }
 .selected-monster-status progress { height: 7px; margin: 5px 0; accent-color: var(--boss-bar); }
 .selected-monster-status small { color: var(--text-secondary); }
+
+/* The combat target is interactive: hover, keyboard focus or tap Drops. */
+.selected-monster-status:not([hidden]) { display:flex; align-items:center; gap:8px; text-align:left; pointer-events:auto; }
+.selected-monster-status.has-boss-overlay { top:120px; }
+.selected-monster-status [data-monster-portrait] { width:48px; height:48px; object-fit:contain; image-rendering:pixelated; flex:none; }
+.selected-monster-vitals { min-width:0; flex:1; }
+.selected-monster-drops { flex:none; }
+.selected-monster-drops > button { padding:5px 7px; font-size:11px; }
+.selected-monster-drops [data-monster-drops] { display:none; position:absolute; top:100%; left:0; width:100%; max-height:min(45vh,340px); overflow:auto; padding:10px; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-glass-strong); box-shadow:var(--shadow-pod); font-size:12px; }
+.selected-monster-status:hover [data-monster-drops], .selected-monster-status:focus-within [data-monster-drops] { display:block; }
+.selected-monster-drops [data-monster-drops] h4 { margin:8px 0 4px; }
+.selected-monster-drops [data-monster-drops] p { margin:4px 0; }
+.selected-monster-drops .map-intel-species-rewards, .selected-monster-drops .map-intel-items { margin:0; padding:0; list-style:none; }
+.selected-monster-drops .map-intel-species-rewards li { display:flex; align-items:center; gap:5px; }
+.selected-monster-drops .map-intel-species-rewards small { display:block; }

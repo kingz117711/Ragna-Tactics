@@ -46,6 +46,11 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
  await open();
  const overlay=page.locator('#item-restock-dialog');
+ // Icon choices update the same real inputs used by the transactional quote.
+ await overlay.getByRole('button',{name:'Orange Potion',exact:true}).click();
+ await expect(overlay.locator('[name=potion0]')).toHaveValue('orange_potion');
+ await overlay.locator('[data-restock-choice="0"][data-item=""]').click();
+ await expect(overlay.locator('[name=potion0]')).toHaveValue('');
  const bounds=await overlay.boundingBox();
  expect(bounds.x).toBeGreaterThanOrEqual(0);
  expect(bounds.x+bounds.width).toBeLessThanOrEqual(width);

@@ -167,9 +167,11 @@
           </div>
         </div>
         <section id="selected-monster-status" class="selected-monster-status" aria-label="Selected monster" hidden>
-          <strong data-monster-name></strong>
-          <progress max="100" value="0"></progress>
-          <small data-monster-health></small>
+          <img data-monster-portrait alt="" width="48" height="48">
+          <div class="selected-monster-vitals"><strong data-monster-name></strong>
+            <progress max="100" value="0"></progress>
+            <small data-monster-health></small></div>
+          <div class="selected-monster-drops"><button type="button" aria-label="Show monster drops">Drops</button><div data-monster-drops></div></div>
         </section>
         <div id="boss-status" class="boss-status" hidden></div>
         <div id="solo-mvp-preview" class="boss-status" hidden><span id="solo-mvp-status-text" role="status"></span><button id="solo-mvp-assign-seals" type="button" data-thanatos-assign hidden>Assign Soul Seals</button></div>

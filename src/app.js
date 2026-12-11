@@ -1,6 +1,6 @@
-import { selectedMonsterDetails } from './selected-monster-hud.js';
+import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
-import {bindCurrentMapIntel,currentMapIntelMarkup} from './current-map-intel.js';
+import {bindCurrentMapIntel,currentMapIntelMarkup,monsterDropMarkup} from './current-map-intel.js';
 import {mountActiveBuffHud} from './active-buff-hud.js';
 import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
@@ -1543,11 +1543,20 @@ function renderUI() {
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
   renderFieldMvpDanger(mapId);
-  const selectedMob = selectedMonsterDetails(selectedMonster, mapId, state.maps[mapId]);
-  if (!selectedMob) selectedMonster = null;
+  const field=state.maps[mapId];
+  if (!selectedMonsterDetails(selectedMonster, mapId, field)) selectedMonster = null;
+  const target=displayedMonsterSelection(selectedMonster,mapId,field,state.characters,selected);
+  const selectedMob=selectedMonsterDetails(target,mapId,field);
   const mobHud = $('selected-monster-status');
-  mobHud.hidden = !selectedMob || Boolean(MAPS[mapId].boss && state.characters.some(c => c.mapId === mapId)) || Boolean(soloActive?.mapId === mapId);
+  mobHud.hidden = !selectedMob || Boolean(soloActive?.mapId === mapId);
+  mobHud.classList.toggle('has-boss-overlay',Boolean(MAPS[mapId].boss && state.characters.some(c=>c.mapId===mapId)));
   if (selectedMob) {
+    const mob=selectedMob.mob, key=[mapId,mob.kind,mob.isElite,mob.isMiniBoss,mob.isFieldMvp,armoryAdmitted(),unlocksForgeGear(),tracksStagedFieldCards()].join(':');
+    if(mobHud.dataset.mobKey!==key){
+      mobHud.dataset.mobKey=key;
+      mobHud.querySelector('[data-monster-portrait]').src=sprites.mapIntelPortrait(mob.kind);
+      mobHud.querySelector('[data-monster-drops]').innerHTML=monsterDropMarkup(mapId,field,mob,{armory:armoryAdmitted(),forgeGear:unlocksForgeGear(),fieldCards:tracksStagedFieldCards()});
+    }
     mobHud.querySelector('[data-monster-name]').textContent = selectedMob.label;
     mobHud.querySelector('[data-monster-health]').textContent = `${number(Math.ceil(selectedMob.hp))} / ${number(selectedMob.maxHp)} HP · ${selectedMob.element}`;
     const meter = mobHud.querySelector('progress');
@@ -3341,7 +3350,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
   // four elemental Converters could never be carried at all - they had to be
   // bought one at a time elsewhere. Every consumable supply gets a slot; the
   // ones a character does not want stay on "Keep as is" and cost nothing.
-  const defaults=RESTOCK_BASKET_EFFECTS.map(type=>{
+  const defaults=RESTOCK_BASKET_EFFECTS.filter(type=>expandedTravelPacks||type==='hp'||type==='sp').map(type=>{
     if(type==='hp'||type==='sp'){
       const item=preferredRestockPotion(c,type);
       return {item,target:limit(item)};
@@ -3370,6 +3379,10 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
         <option value="" ${item?'':'selected'}>Keep as is</option>
         ${options.map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}
       </select></label>
+      <div class="restock-icon-choices" role="group" aria-label="Choose ${esc(RESTOCK_SLOT_LABELS[effect])}">
+        <button type="button" data-restock-choice="${i}" data-item="" aria-pressed="${!item}" ${waiting?'disabled':''}>Keep</button>
+        ${options.map(id=>`<button type="button" data-restock-choice="${i}" data-item="${id}" aria-label="${esc(SUPPLY_CATALOG[id].name)}" title="${esc(SUPPLY_CATALOG[id].name)}" aria-pressed="${id===item}" ${waiting?'disabled':''}>${provisionIcon(SUPPLY_CATALOG[id])}<span>${esc(SUPPLY_CATALOG[id].name)}</span></button>`).join('')}
+      </div>
       <div class="restock-stepper">
         <button type="button" class="restock-step" data-restock-nudge="${i}" data-value="-10" ${waiting||!item?'disabled':''} aria-label="Ten fewer">−10</button>
         <label class="restock-target"><span class="sr-only">Carry target</span>
@@ -3404,9 +3417,11 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
   let quote;
   const refresh=()=>{
     const lines=read();
+    quote=compute(c,lines);
     for(let i=0;i<lines.length;i++){
       form.elements['target'+i].disabled=waiting||!lines[i].item;
       form.elements['target'+i].max=limit(lines[i].item);
+      for(const choice of form.querySelectorAll(`[data-restock-choice="${i}"]`)) choice.setAttribute('aria-pressed',String(choice.dataset.item===lines[i].item));
       const maxSpan=form.querySelector(`[data-restock-max="${i}"]`);
       if(maxSpan)maxSpan.textContent=number(limit(lines[i].item));
       form.elements['target'+i].closest('fieldset').toggleAttribute('data-restock-skipped',!lines[i].item);
@@ -3425,7 +3440,6 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
         fill.closest('fieldset')?.style.setProperty('--restock-held',String(held));
       }
     }
-    quote=compute(c,lines);
     // At-a-glance totals: what is being added, what it costs, and whether the
     // player can pay. This is the number they actually care about, so it is not
     // buried under the per-line detail.
@@ -3469,6 +3483,8 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
     refresh();
   };
   form.addEventListener('click',event=>{
+    const choice=event.target.closest('[data-restock-choice]');
+    if(choice){ const i=Number(choice.dataset.restockChoice), select=form.elements['potion'+i]; select.value=choice.dataset.item; const input=form.elements['target'+i]; input.value=String(Math.min(Number(input.value)||1,limit(select.value))); refresh(); return; }
     const set=event.target.closest('[data-restock-set]');
     if(set){setTarget(Number(set.dataset.restockSet),Number(set.dataset.value));return;}
     const nudge=event.target.closest('[data-restock-nudge]');
@@ -3488,6 +3504,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
     }
   });
   form.addEventListener('input',refresh);
+  form.addEventListener('change',refresh);
   form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
     if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:!restockReturn})){
       if(restockReturn?.orders){closeRestockPopup({restore:false});closeModal();}
