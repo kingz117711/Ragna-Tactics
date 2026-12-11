@@ -24,6 +24,10 @@ export const SUPPLY_CATALOG=Object.freeze({
   earth_converter:{name:'Earth Converter',effect:'weapon',element:'earth',seconds:180,price:500,roIconId:12116},
 });
 export const POTION_IDS=Object.keys(SUPPLY_CATALOG).filter(id=>['hp','sp'].includes(SUPPLY_CATALOG[id].effect));
+// Every purchasable consumable, potions included. The restock basket offers one
+// slot per effect, and Movement Speed / Attack Speed / Converters live here but
+// not in POTION_IDS.
+export const SUPPLY_IDS=Object.keys(SUPPLY_CATALOG);
 export function validPotionPriority(type,id) {
   return (type==='hp'||type==='sp') && typeof id==='string' && Object.hasOwn(SUPPLY_CATALOG,id) && SUPPLY_CATALOG[id].effect===type;
 }

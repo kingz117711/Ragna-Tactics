@@ -29,7 +29,7 @@ import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
-import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,SUPPLY_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
 import {ordersSupplyMarkup,ordersUtilityToolsMarkup,restockMarkup,restockSummaryMarkup} from './orders-supply-ui.js';
 import {restockBatchQuote,restockQuote,restockNeedsCombinedReader} from './restock.js';
 let pendingRestock=null;
@@ -3211,6 +3211,19 @@ function renderFieldConsole(c) {
 }
 // Orders and Party & Tactics write the same per-adventurer thresholds.
 const preferredRestockPotion=(c,type)=>c.potionPriority?.[type]??(type==='hp'?'red_potion':'blue_potion');
+// Restock covers every consumable supply, not just the two potions: a character
+// that always wants a Movement Speed Potion, an Attack Speed Potion or a Fire
+// Converter should be able to top those up in the same basket.
+const RESTOCK_BASKET_EFFECTS=['hp','sp','move','haste','weapon'];
+const RESTOCK_SLOT_LABELS={hp:'HP potion',sp:'SP potion',move:'Movement speed',haste:'Attack speed',weapon:'Converter'};
+// Honour a per-character preference, then any priority order, then the cheapest
+// supply of that effect so a fresh character does not silently carry nothing.
+const preferredRestockSupply=(c,effect)=>{
+  const wanted=c.supplyPriority?.[effect];
+  if(wanted&&SUPPLY_CATALOG[wanted]?.effect===effect)return wanted;
+  const options=SUPPLY_IDS.filter(id=>SUPPLY_CATALOG[id].effect===effect);
+  return options[0]||'';
+};
 function showOrdersSupplies(c) {
   if (!c || !c.mapId || c.mapId !== renderer.mapId || c.hp <= 0 || c.status === 'down') return;
   const t = effectiveTactics(c);
@@ -3361,13 +3374,21 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
 function showRestockBasket(c, prior=null, message='', waiting=false){
   if(!waiting && restockBlockReason(c)){toast(restockBlockReason(c));return;}
   const limit=id=>expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
-  const defaults=['hp','sp'].map(type=>{
-    const item=preferredRestockPotion(c,type);
-    return {item,target:limit(item)};
+  // The basket used to be HP and SP only, so Movement Speed, Attack Speed and the
+  // four elemental Converters could never be carried at all - they had to be
+  // bought one at a time elsewhere. Every consumable supply gets a slot; the
+  // ones a character does not want stay on "Keep as is" and cost nothing.
+  const defaults=RESTOCK_BASKET_EFFECTS.map(type=>{
+    if(type==='hp'||type==='sp'){
+      const item=preferredRestockPotion(c,type);
+      return {item,target:limit(item)};
+    }
+    const item=preferredRestockSupply(c,type);
+    return {item:item||'',target:item?limit(item):1};
   });
   const rows=prior??defaults, title='Restock potions';
   const markup=`<form id="potion-restock-form" class="${restockReturn?'restock-sheet':'orders-supply-panel'}"><p class="tiny muted">Choose how many HP and SP potions ${esc(c.name)} should carry after restocking. Shared stock is used first.</p>
-    <div class="orders-supply-thresholds">${rows.map(({item,target},i)=>`<fieldset${item?'':' data-restock-skipped'}><legend>${i?'SP':'HP'} potion</legend><label>Potion <select name="potion${i}" ${waiting?'disabled':''}><option value="" ${item?'':'selected'}>Keep as is</option>${POTION_IDS.filter(id=>SUPPLY_CATALOG[id].effect===(i?'sp':'hp')).map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}</select></label>
+    <div class="orders-supply-thresholds">${rows.map(({item,target},i)=>`<fieldset${item?'':' data-restock-skipped'}><legend>${RESTOCK_SLOT_LABELS[RESTOCK_BASKET_EFFECTS[i]]}</legend><label>Supply <select name="potion${i}" ${waiting?'disabled':''}><option value="" ${item?'':'selected'}>Keep as is</option>${SUPPLY_IDS.filter(id=>SUPPLY_CATALOG[id].effect===RESTOCK_BASKET_EFFECTS[i]).map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}</select></label>
       <label>Carry target <input name="target${i}" type="number" min="1" max="${limit(item)}" value="${target}" required ${waiting||!item?'disabled':''}></label></fieldset>`).join('')}</div>
     <div class="potion-basket-summary" data-restock-summary aria-live="polite"></div>
     ${message?`<p role="status">${esc(message)}</p>`:''}<p data-restock-error role="alert"></p>

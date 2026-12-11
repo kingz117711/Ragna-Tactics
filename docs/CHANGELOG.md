@@ -1,5 +1,23 @@
 # Changelog
 
+## Field water, restock basket
+
+- Fix field water being painted on maps that never declared any. `artFor`
+  falls back to the meadow recipe for maps without an authored one, and that
+  fallback carried the meadow's river polyline with it, so **75 of 81 maps**
+  were painted with the Prontera river - through dungeon floors and through
+  walls. Clock Tower Basement 4F read as flooded. Unauthored maps now keep the
+  borrowed landmark and grove density but declare no water and no pools.
+- The restock basket now covers every consumable supply instead of only HP and
+  SP. Movement Speed Potion, Attack Speed Potion and the four elemental
+  Converters could not be carried through the restock flow at all. There is now
+  one slot per effect (`hp`, `sp`, `move`, `haste`, `weapon`); converters share
+  a slot, and a slot left on "Keep as is" costs nothing.
+- New: `docs/COMBAT-STATS-REVIEW.md` - measured answers on the impact diagnosis,
+  offline catch-up cost, ASPD/CRIT/FLEE ceilings, and why damage numbers read
+  wrong against RO.
+- New: `tests/terrain-water.test.js`, `tests/restock-basket.test.js`.
+
 ## Auto battle: skills fire from where you stand, and nobody walks away mid-fight
 
 - Auto-battle skill openers now use the reach the skill actually has. The gate
