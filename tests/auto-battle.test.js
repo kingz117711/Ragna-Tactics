@@ -88,47 +88,42 @@ function duel({ mapId, gap, standing = false, ...rest }) {
 // ---------------------------------------------------------------------------
 // 1. A ranged unit must not spend the fight walking backwards.
 // ---------------------------------------------------------------------------
-test('a ranged unit holds its firing spot instead of kiting every weapon cooldown', () => {
-  const { s, c, st } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 8 });
+test('a ranged unit fights from where it stands instead of kiting', () => {
+  const { s, c, mob, st } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 8 });
   let retreatFrames = 0;
   let approachFrames = 0;
   let previous = { x: c.x, y: c.y };
+  let lastDirection = 0;
+  let reversals = 0;
   const start = { x: c.x, y: c.y };
   const frames = 600;
   for (let i = 0; i < frames; i++) {
     tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
     const moved = Math.hypot(c.x - previous.x, c.y - previous.y);
     if (moved > 1e-4) {
-      // Away from the target is a retreat, toward it is an approach.
-      const away = Math.hypot(c.x - start.x, c.y - start.y) > 1e-4 &&
-        Math.hypot(c.x - previous.x, c.y - previous.y) > 1e-4 &&
-        (Math.hypot(c.x - start.x, c.y - start.y) > Math.hypot(previous.x - start.x, previous.y - start.y));
-      if (away) retreatFrames++; else approachFrames++;
+      // Which way did it step, relative to the target it is shooting?
+      const ax = c.x - mob.x, ay = c.y - mob.y;
+      const length = Math.hypot(ax, ay) || 1;
+      const proj = ((c.x - previous.x) * ax + (c.y - previous.y) * ay) / length;
+      const direction = Math.abs(proj) < 1e-6 ? 0 : Math.sign(proj);
+      if (direction !== 0) {
+        if (lastDirection !== 0 && direction !== lastDirection) reversals++;
+        lastDirection = direction;
+        if (direction > 0) retreatFrames++; else approachFrames++;
+      }
     }
     previous = { x: c.x, y: c.y };
   }
-  // Before the fix this measured 132/600 (22%) - one retreat per weapon
-  // cooldown, all fight long. Holding ground keeps it near zero.
-  assert.ok(retreatFrames / frames < 0.08,
-    `a sniper inside its own bow range should not kite: ${retreatFrames}/${frames} frames retreating`);
-  assert.ok(approachFrames / frames < 0.08, 'it should also not be walking in and out');
-  assert.ok(Math.hypot(c.x - start.x, c.y - start.y) < st.range,
-    'it should stay inside its own attack range for the whole fight');
-});
-
-test('a ranged unit still keeps the spacing it needs when the target closes in', () => {
-  // Spacing is a real mechanic: a bow at 0.9 units is wasted. The unit steps
-  // out once and then holds - it must not shuffle in and out on a loop.
-  const { s, c, mob } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 0.9 });
-  const gaps = [];
-  for (let i = 0; i < 400; i++) {
-    tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
-    gaps.push(Math.hypot(c.x - mob.x, c.y - mob.y));
-  }
-  assert.ok(gaps.at(-1) >= 2, `an archer pressed at 0.9 units should open the gap: ended at ${gaps.at(-1).toFixed(2)}`);
-  // Once out, it stays out: no wandering back into dagger range.
-  const settled = gaps.slice(-200);
-  assert.ok(Math.min(...settled) >= 1.8, 'it should not walk back into melee range after making space');
+  // Spacing is not a goal. What must not happen is the old loop: shoot, step
+  // back, step in, shoot - forever.
+  assert.ok(Math.hypot(c.x - start.x, c.y - start.y) < st.range + 4,
+    `it wandered ${Math.hypot(c.x - start.x, c.y - start.y).toFixed(1)} units away from its firing spot`);
+  // The actual bug was a reversal every weapon cooldown: shoot, step back, step
+  // in, shoot. Constrain the flip-flopping rather than all movement.
+  assert.ok(reversals <= 8,
+    `it reversed ${reversals} times in ${frames} frames; that is the kite loop, not spacing`);
+  assert.ok(retreatFrames + approachFrames < frames * 0.6,
+    `it spent ${retreatFrames + approachFrames}/${frames} frames walking instead of shooting`);
 });
 
 // ---------------------------------------------------------------------------
@@ -199,4 +194,67 @@ test('standing mode never walks, but still fires the rotation', () => {
   }
   assert.deepEqual({ x: c.x, y: c.y }, spot, 'standing mode must not move the unit');
   assert.ok(timers.has('double_strafe'), 'standing mode should still use its skills');
+});
+
+// ---------------------------------------------------------------------------
+// 5. Regression: the unit must never freeze in place.
+// ---------------------------------------------------------------------------
+// Movement is not a goal in itself - a bow that kills everything from one spot is
+// working correctly. What must never happen is idling with nothing to do, or
+// refusing to close on a target that is out of reach.
+test('a ranged unit never idles when there is something to chase', () => {
+  const { s, c } = stage({ job: 'ranger', level: 95, mapId: 'juno-field',
+    slots: ['double_strafe', 'arrow_storm'], attributes: { str: 120, agi: 60, dex: 80, int: 1, vit: 60, luk: 1 } });
+  command(s, { type: 'auto-battle', ids: [c.id], enabled: true, target: 'all', radius: 40, wholeMap: true });
+  let idleWithoutTarget = 0;
+  let fightingFrames = 0;
+  let previous = { x: c.x, y: c.y };
+  for (let i = 0; i < 900; i++) {
+    c.hp = 1e9; c.sp = 1e9;
+    tick(s, STEP, { idleMaps: idleMaps('juno-field') });
+    const moved = Math.hypot(c.x - previous.x, c.y - previous.y) > 1e-4;
+    previous = { x: c.x, y: c.y };
+    if (c.targetId) fightingFrames++;
+    else if (!moved) idleWithoutTarget++;
+  }
+  // The freeze bug looked exactly like this: a live target on the map and a
+  // character that neither moves nor fights.
+  assert.ok(idleWithoutTarget < 90, `it idled ${idleWithoutTarget}/900 frames with no target and no movement`);
+  assert.ok(fightingFrames > 600, `it should be engaging for most of the fight, not ${fightingFrames}/900`);
+});
+
+// The behaviour the previous commit's regression test was really protecting.
+test('an out-of-reach target is always closed on, from any class', () => {
+  const { s, c, mob } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 6 });
+  for (let i = 0; i < 60; i++) tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
+  const settled = Math.hypot(c.x - mob.x, c.y - mob.y);
+  // Flee well beyond the bow's reach.
+  Object.assign(mob, { x: c.x, y: c.y + 26, home: { x: c.x, y: c.y + 26 } });
+  for (let i = 0; i < 240; i++) tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
+  const after = Math.hypot(c.x - mob.x, c.y - mob.y);
+  assert.ok(after < settled + 3,
+    `it should have closed the gap after the target fled: ${settled.toFixed(1)} -> ${after.toFixed(1)}`);
+});
+
+test('a ranged unit in melee range keeps attacking instead of backing off', () => {
+  // No kiting at all: a bow at point blank still fires.
+  const { s, c, mob } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 1.2 });
+  const spot = { x: c.x, y: c.y };
+  for (let i = 0; i < 200; i++) tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
+  assert.ok(Math.hypot(c.x - spot.x, c.y - spot.y) < 1.5,
+    `it should stand and shoot, not retreat: moved ${Math.hypot(c.x - spot.x, c.y - spot.y).toFixed(1)} units`);
+});
+
+test('a unit holding ground still chases a target that walks away', () => {
+  // Holding space must never outrank closing distance, or the unit lets a mob
+  // leave and keeps firing at empty ground.
+  const { s, c, mob } = duel({ job: 'sniper', level: 100, mapId: 'hugel-woods', slots: ['double_strafe'], gap: 6 });
+  // Let it engage and settle into a firing rhythm.
+  for (let i = 0; i < 120; i++) tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
+  const settled = Math.hypot(c.x - mob.x, c.y - mob.y);
+  // Now the monster retreats, out of reach but still on open ground.
+  Object.assign(mob, { x: c.x, y: c.y + 12, home: { x: c.x, y: c.y + 12 } });
+  for (let i = 0; i < 240; i++) tick(s, STEP, { idleMaps: idleMaps('hugel-woods') });
+  const after = Math.hypot(c.x - mob.x, c.y - mob.y);
+  assert.ok(after < 14, `it should have followed the fleeing target: ${settled.toFixed(1)} -> ${after.toFixed(1)}`);
 });

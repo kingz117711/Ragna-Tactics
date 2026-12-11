@@ -4017,11 +4017,6 @@ function readySkillInRange(s, c, st, target) {
   const reach = skillReach(st, ready.def, c);
   return reach != null && distance(c, target) <= reach ? ready : null;
 }
-// A unit that is already standing still and firing should keep firing. Backing
-// off the instant its weapon cooldown reaches zero meant every ranged class
-// spent most of a fight walking away instead of shooting, then walked straight
-// back in to shoot again - the "hits once, then wanders off" report.
-const holdsGround = c => c.kiteSince > 0 && c.lastAttackAt > c.kiteSince;
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if(autoSkillWouldMove(c,def,target,manual))return false;
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
@@ -5100,7 +5095,6 @@ function tickCharacter(s, c, dt) {
   }
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {
-    c.kiteSince = 0; c.lastAttackAt = 0;
     c.targetId = null; c.status = c.order === 'hold' ? 'holding' : 'searching'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle';
     if (!stationary && c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
     else if (!stationary && c.order === 'farm' && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
@@ -5120,7 +5114,9 @@ function tickCharacter(s, c, dt) {
   // Close only until the unit is inside its actual attack range. Stopping at
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
-  const closeTo = Math.min(desired + 0.45, st.range - 0.1);
+  // Close enough to fight from here. Never less than a step outside melee, so a
+  // short-ranged attacker still walks in far enough to connect.
+  const closeTo = Math.max(1.4, Math.min(desired + 0.45, st.range - 0.1));
   const los = clearFloorLine(c.mapId,c,target);
   const canCast = !resurrectionPending && tactics.autoSkill && !c.element && c.cooldown <= 0 &&
     c.attackFlash <= 1e-6 && sameFloorRoom(c.mapId,c,target) && los;
@@ -5137,31 +5133,38 @@ function tickCharacter(s, c, dt) {
       face(c,target);c.status='fighting';return;
     }
   }
-  // Keep the spacing a ranged unit has already earned. Without this, a unit
-  // backs away every time its weapon timer frees up, then walks back in to fire
-  // again: 81% of a Sniper's fight was spent retreating.
-  const keepSpacing = holdsGround(c) && role !== 'frontline';
-  if (!stationary && !attackNow && !keepSpacing && (d > closeTo || !los) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  if (!stationary && !attackNow && !keepSpacing && d < desired - 0.8 && role !== 'frontline') {
-    // Blitz Beat's current splash is centered on the Hunter. If it is
-    // already legal, finish the cast before bow spacing leaves that splash.
-    if(!resurrectionPending&&tactics.autoSkill&&d<=SKILLS.blitz_beat.radius&&!c.element&&c.cooldown<=0&&
-      sameFloorRoom(c.mapId,c,target)&&los&&
-      nextReadyRotationSkill(s,c,st,target)?.id==='blitz_beat'){
-      face(c,target);
-      if(useSkill(s,c,target)){c.status='fighting';return;}
-    }
+  // Chase anything that is out of reach, or that has broken the line. Closing
+  // distance always wins: a ranged unit that stops to defend an ideal spacing is
+  // a unit that is not killing anything, and it is what produced the "hits once,
+  // then walks away" report. Movement that reads as purposeful - closing on the
+  // target - is worth more than a textbook distance.
+  if (!stationary && !attackNow && (d > closeTo || !los) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  // No general kiting. A ranged unit does not defend a preferred distance: it
+  // fights from anywhere inside its reach, and between pulls it closes on the
+  // next target. Chasing is the behaviour that actually feels right.
+  //
+  // The one exception is being physically inside melee reach, where backing out
+  // a single step is worth it and costs nothing. It is deliberately narrow: it
+  // only fires once a monster is within 2.4 units, well inside any ranged
+  // weapon's reach, so it can never re-create the old shoot-step-back loop. It
+  // also yields while the unit is touching an enemy but already swinging.
+  const touching = d < 2.4;
+  if (!stationary && !attackNow && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
-    // One deliberate step out of weapon range, not 0.1 units of drift a frame:
-    // the drift is what read as "hits once, then slowly walks off".
-    const gap = Math.min(desired - d, 1.6);
-    const retreatPoint = { x: c.x + dx / length * gap, y: c.y + dy / length * gap };
-    const before = { x: c.x, y: c.y };
-    if (!c.kiteSince) c.kiteSince = s.time;
-    c.status = 'moving'; move(c, retreatPoint, st.speed * 0.7, dt);
-    // Pinned against the map edge the unit cannot kite any further — fall
-    // through and resolve the attack instead of freezing forever.
-    if (distance(before, c) > 0.01) return;
+    const step = Math.min(3.0 - d, 1.2);
+    if (step > 0.05) {
+      c.status = 'moving';
+      move(c, { x: c.x + dx / length * step, y: c.y + dy / length * step }, st.speed * 0.7, dt);
+      return;
+    }
+  }
+  // Blitz Beat's splash is centred on the Hunter, so fire it before anything
+  // else can move the character off the pack.
+  if(!resurrectionPending&&tactics.autoSkill&&!c.element&&c.cooldown<=0&&
+    d<=SKILLS.blitz_beat.radius&&sameFloorRoom(c.mapId,c,target)&&los&&
+    nextReadyRotationSkill(s,c,st,target)?.id==='blitz_beat'){
+    face(c,target);
+    if(useSkill(s,c,target)){c.status='fighting';return;}
   }
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
   if (!resurrectionPending && tactics.autoSkill) {
@@ -5176,9 +5179,6 @@ function tickCharacter(s, c, dt) {
     c.attackTimer = interval - carry;
     c.basicCadenceTargetId = target.id;
     c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
-    // Remember that this unit is genuinely firing, so the spacing rule above
-    // keeps its ground instead of backing off again on the next frame.
-    c.lastAttackAt = s.time;
     const cardCrit=st.crit+normalCritByRace(st.ordinary,MONSTER_CARD_TRAITS[target.kind]?.race);
     const critical = cardCrit > 0 && random(s) < cardCrit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
