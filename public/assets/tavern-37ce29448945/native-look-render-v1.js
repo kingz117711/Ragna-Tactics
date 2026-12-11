@@ -171,9 +171,25 @@
       const layerZ=mode!=='sit'?z:seatStage===0?bodyZ-1:seatStage===1?headZ-1:30000;
       decals.push([image,hx+x,hy+y,layerZ,false,asset.rectangles[r]]);
      }
-    }else for(const [r,x,y,z] of asset.actions[key][mode][direction][i]){
-     const rect=asset.rectangles[r];
-     decals.push([image,x,y,z,false,rect]);
+    }else {
+     const sourceKey=asset.actions[key]?key:config.fitHeadFrom;
+     const pieceLayers=asset.actions[sourceKey]?.[mode]?.[direction]?.[i];
+     if(!pieceLayers){waiting=true;continue;}
+     let dx=0,dy=0;
+     if(sourceKey!==key){
+      const fitted=getData(sourceKey,onReady)?.bankHead?.[mode]?.[direction]?.[i];
+      if(!fitted||!bankCoords||fitted[0]!==bankCoords[0]||fitted[3]!==bankCoords[3]){
+       waiting=true;continue;
+      }
+      dx=bankCoords[1]-fitted[1];dy=bankCoords[2]-fitted[2];
+      // Fit padding to the receiving route, including any offset past its tile.
+      for(const [r,x,y] of pieceLayers){
+       const [,,w,h]=asset.rectangles[r],tx=x+dx,ty=y+dy;
+       pad[0]=Math.max(pad[0],-tx);pad[1]=Math.max(pad[1],-ty);
+       pad[2]=Math.max(pad[2],tx+w-data.tile[0]);pad[3]=Math.max(pad[3],ty+h-data.tile[1]);
+      }
+     }
+     for(const [r,x,y,z] of pieceLayers)decals.push([image,x+dx,y+dy,z,false,asset.rectangles[r]]);
     }
    }
    return waiting?null:{nativeHead,direct,decals,pad,phaseStamps};
