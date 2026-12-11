@@ -6,7 +6,7 @@ for(const [width,height] of [[1440,1000],[390,844],[390,550]])test(`Wardrobe pin
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/?skip-login=1&tavern-preview=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:30_000});
-  await page.getByRole('button',{name:'Tavern',exact:true}).click();
+  await page.locator('#field-hud-nav').getByRole('button',{name:'Tavern',exact:true}).click();
   const opener=page.getByRole('button',{name:'Wardrobe',exact:true});
   await opener.click();
   const modal=page.getByRole('dialog',{name:'Wardrobe'});

@@ -2152,7 +2152,7 @@ function guildPanel({expeditions=false}={}) {
     showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
-  showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
+  showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p><div class="detail-actions"><button type="button" data-hub-tab="wardrobe" aria-haspopup="dialog">Wardrobe</button></div>${members}</section>`,'PARTY',{hub:'guild'});
 }
 // Shared visual frame for the Camp stations. The active redesign keeps the bag,
 // forge and merchant focused on their controls; other stations use a compact summary.
@@ -5325,7 +5325,7 @@ document.addEventListener('click', event => {
       bag:()=>bagPageFor('equipment'),supplies:()=>bagPageFor('travel'),cards:()=>bagPageFor('cards'),
       materials:()=>storage('materials'),storage:showInsignias,
       refine:()=>openCampWorkbench('refine'),enchant:()=>openCampWorkbench('enchant'),exchange:()=>openCampWorkbench('exchange'),
-      expeditions:()=>guildPanel({expeditions:true}),rewards:()=>storage('rewards'),bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
+      expeditions:()=>guildPanel({expeditions:true}),rewards:()=>storage('rewards'),bounties: bountyBoard, pets: petsModal, wardrobe: () => showWardrobe(), help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
     routes[target]?.();
     return;
   }
