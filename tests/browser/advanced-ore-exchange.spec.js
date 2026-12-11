@@ -16,7 +16,7 @@ for(const width of [1440,390])test(`Advanced ore and supplies desks with selecte
   expect(command(s,{type:'deploy',ids:[active.id],mapId:'meadow'})).toBeNull();
   active.order='hold';active.autoBattle.enabled=false;s.maps.meadow.monsters=[];
   await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:encodeSave(s,Date.now())});
-  await page.goto('/?hud-preview=1&hud-demo=1',{waitUntil:'domcontentloaded'});
+  await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#loading')).toBeHidden({timeout:35000});
   await page.locator('#roster [data-character="c1"]').first().click();
   const camp=page.locator('#field-hud-nav').getByRole('button',{name:'Camp',exact:true});

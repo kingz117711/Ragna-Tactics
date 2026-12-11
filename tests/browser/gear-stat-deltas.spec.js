@@ -18,7 +18,7 @@ for(const width of [1440,390])test('Bag preview shows actual set changes before 
   expect(addGearToBag(game,pendant)).toBeTruthy();
   await page.addInitScript(raw=>{if(!localStorage.getItem('ragna-tactics:save:v1'))localStorage.setItem('ragna-tactics:save:v1',raw)},encodeSave(game));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/?skip-login=1&hud-preview=1');
+  await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#field-hud-nav').getByRole('button',{name:'Bag',exact:true}).click();
   await page.locator('[data-bag-slot-filter="accessory1"]').click();

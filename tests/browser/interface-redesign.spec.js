@@ -23,7 +23,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  }
- await page.goto((publicBase||'')+'/?hud-preview=1&hud-demo=1',{waitUntil:'domcontentloaded'});
+ await page.goto((publicBase||'')+'/?hud-demo=1',{waitUntil:'domcontentloaded'});
  await expect(page.locator('#loading')).toBeHidden({timeout:45000});
  const title=page.locator('#modal-title');
  const geometry=()=>page.locator('#modal').evaluate(el=>{

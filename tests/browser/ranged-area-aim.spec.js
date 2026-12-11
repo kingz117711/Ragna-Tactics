@@ -27,7 +27,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto('/?skip-login=1&hud-preview=1');
+   await page.goto('/?skip-login=1');
    await expect(page.locator('#loading')).toBeHidden({timeout:30000});
    await expect(page.locator('#map-transition')).toBeHidden();
    const shortcut=page.locator('#manual-hotbar [data-manual-slot="0"]');

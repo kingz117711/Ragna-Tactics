@@ -11,7 +11,7 @@ for(const width of [1440,390])test('Forge displays and spends exact six-digit re
  await page.setViewportSize({width,height:900});
  await page.route('https://**',r=>r.abort());
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:35000});
  const nav=page.locator('#field-hud-nav');
  const camp=nav.getByRole('button',{name:'Camp',exact:true});

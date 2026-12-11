@@ -19,7 +19,7 @@ for(const [width,sex] of [[1440,'m'],[390,'f']])test('Field spheres persist and 
  const raw=encodeSave(s,Date.now());
  expect(decodeSave(raw)?.state?.characters?.[0]?.job).toBe('sura');
  await page.addInitScript(({raw,key})=>{localStorage.setItem(key,raw);},{raw,key:SAVE_KEY});
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.evaluate(async(capture)=>{
    const {SuraFieldVisuals}=await import('/src/sura-field-visuals.js');

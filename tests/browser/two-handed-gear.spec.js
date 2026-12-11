@@ -16,7 +16,7 @@ for(const [width,job,weapon] of [[1440,'assassinCross','infiltrator_1267'],[390,
  await page.route('https://**',r=>r.abort());
  await page.addInitScript(({raw,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{raw:encodeSave(s),key:SAVE_KEY});
  const local=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state,SAVE_KEY);
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:25000});
  const bag=()=>page.locator('#field-hud-nav').getByRole('button',{name:'Bag',exact:true}).click();
  await bag();

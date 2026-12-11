@@ -13,7 +13,7 @@ for(const width of [1440,390])test('Assassin cannot use a bow and Merchant expla
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.route('https://**',r=>r.abort());
   await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:encodeSave(s)});
-  await page.goto('/?skip-login=1&hud-preview=1');
+  await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:25000});
   await page.locator(width===390?'#open-sheet-btn':'[data-open-sheet="c1"]').click();
   await page.locator('[data-workspace-page="gear"]').click();

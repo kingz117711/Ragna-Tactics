@@ -6,7 +6,6 @@ import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
 import {hasSkillRefund,skillRefundQuote,skillRefundProgress} from './skill-refund.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
-import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
@@ -60,7 +59,7 @@ import { equipmentPage, groupEquipmentCopies } from './equipment-display.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, OFFLINE_CAP_LABEL, baseNeed, jobNeed } from './data.js';
-import { activeFieldBuffs, statAllocationFocus, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { activeFieldBuffs, statAllocationFocus, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { skillRow, skillJobFilters, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -303,22 +302,7 @@ const manualHotbar=createManualHotbar({
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
 
-// The redesigned interface is the interface. It used to be a preview that only
-// switched on for one exact hostname, which meant the same build rendered two
-// completely different hubs depending on the URL - a branch alias, an e2b tab or
-// anyone loading ?hud-preview=0 got the old layout. That is the confusion this
-// constant removes: every host now gets the same interface, and there is no query
-// parameter or host check that can bring the old one back.
-//
-// `hudPreview` is kept as a name because ~20 call sites still gate optional new
-// markup on it. It is now unconditionally true, so a new call site can never
-// accidentally opt into a second, unreachable layout.
-const hudPreview = true;
-document.documentElement.dataset.hudPreview='true';
-const HUB_GROUPS = [
-  [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
-  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild'], ['account-friends', 'Friends']],
-];
+// The redesigned interface is the only interface on every host and URL.
 let modalOpener = null, modalBackdropDown = false;
 function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
@@ -371,10 +355,10 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   currentHubTab = hub;
   modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'deployment-dialog', 'gm-dialog', 'hub-dialog', 'world-hub-dialog');
   if (hub) modal.classList.add('hub-dialog');
-  modal.classList.toggle('full-interface',hudPreview&&Boolean(hub));
+  modal.classList.toggle('full-interface',Boolean(hub));
   delete modal.dataset.forgeWorkspace;
-  if(hudPreview&&hub)modal.dataset.hudPage=hub;else delete modal.dataset.hudPage;
-  if (hudPreview?(['world','party','social'].includes(hudGroup(hub)?.id)||hub==='help'):HUB_GROUPS[1].some(([id])=>id===hub)) modal.classList.add('world-hub-dialog');
+  if(hub)modal.dataset.hudPage=hub;else delete modal.dataset.hudPage;
+  if (['world','party','social'].includes(hudGroup(hub)?.id)||hub==='help') modal.classList.add('world-hub-dialog');
   $('modal-title').removeAttribute('tabindex');
   $('modal-title').textContent = title;
   $('modal-eyebrow').textContent = eyebrow;
@@ -393,7 +377,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
     animateDialogOpen(modal);
   } else if (hub && prevHub && hub !== prevHub) {
     (modal.querySelector('.hud-local-tabs [aria-current="page"]')??modal.querySelector('[data-hub-tab][aria-current="page"]')??modal.querySelector('.hud-more-grid button'))?.focus({preventScroll:true});
-    animateHubSection(body,{stationary:hudPreview});
+    animateHubSection(body,{stationary:true});
   }
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
@@ -1590,7 +1574,7 @@ function renderUI() {
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
     const buffIcons=fieldBuffIcons(c);
     const spPotions=carriedCount(c,'sp');
-    const canPromptSpRestock=hudPreview&&!soloActive&&spPotions===0&&lowFieldSp(c,st.sp);
+    const canPromptSpRestock=!soloActive&&spPotions===0&&lowFieldSp(c,st.sp);
     return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}" ${buffIcons?`aria-describedby="field-buffs-${c.id}"`:''}><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div>${buffIcons}</div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Current SP ${Math.floor(c.sp)}/${st.sp} · No SP potions carried"${canPromptSpRestock?'':' hidden'}>Low SP</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep the portrait, button and labels stable through HP/EXP updates.
@@ -1907,17 +1891,16 @@ function visibleMonsterIds(records) {
 
 // Discover remains a progress ledger. The separate Index is read-only reference.
 let codexMode = 'discover', cardAlbumTab='deposits';
-const codexIndexView = {query:'', group:'all', page:0, ownedLink:hudPreview, obtainableOnly:hudPreview};
+const codexIndexView = {query:'', group:'all', page:0, ownedLink:true, obtainableOnly:true};
 function collectionBook(opts) {
-  if (opts !== true) { codexSection = 'all'; codexMode = hudPreview?'index':'discover'; }
+  if (opts !== true) { codexSection = 'all'; codexMode = 'index'; }
   ensureRecords(state);
   const records = state.collection;
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
-    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button>
-    ${hudPreview?'':`<button type="button" data-codex-mode="caps" aria-pressed="${codexMode==='caps'}">Stacking &amp; Caps</button><button type="button" data-codex-mode="album" aria-pressed="${codexMode==='album'}">Card Album</button>`}</div>`;
+    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
 
-  const albumWorkspace=hudPreview&&codexMode==='album';
+  const albumWorkspace=codexMode==='album';
   const showCodex = content => showModal(albumWorkspace?'Cards & album':'Collection book', `<div class="codex-shell">
     ${albumWorkspace?'<nav class="redesign-subnav"><button type="button" data-hud-owned-cards>Owned cards</button><button type="button" aria-pressed="true" disabled>Album &amp; Decks</button></nav>':`<div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>${modeSwitch}`}
     <div class="codex-view">${content}</div>
@@ -2044,7 +2027,7 @@ function petsModal({ restoreFocus = false } = {}) {
     if (section) {
       petSanctuary.panel = section.dataset.petPanel;
       refresh('[data-pet-panel][aria-pressed="true"]');
-      animateHubSection($('modal-body'),{stationary:hudPreview});
+      animateHubSection($('modal-body'),{stationary:true});
     } else if (pager) {
       petSanctuary.page = Number(pager.dataset.petPage);
       petSanctuary.pet = null;
@@ -2120,15 +2103,9 @@ function openGuildChatFromManagement() {
   saveChatUi(); chatKey=''; renderChat(); void accountPanels.refresh();
 }
 
-// The adventurer roster: heraldic emblem, name, slot unlock milestones, members, and expedition quest chain.
+// The adventurer roster and expedition quest pages use the single active layout.
 function guildPanel({expeditions=false}={}) {
   const g = guildState(state);
-  const activeCrest = GUILD_CRESTS[g.logo];
-  const slots = Array.from({ length: GUILD_LOGO_SLOTS }, (_, i) => `slot-${i + 1}`).map((id, i) => {
-    const [title, svg] = GUILD_CRESTS[id] || [`Crest ${i + 1}`, DEFAULT_GUILD_CREST_SVG];
-    return `<button type="button" class="guild-logo-slot ${g.logo === id ? 'is-on' : ''}" data-guild-logo="${id}" aria-pressed="${g.logo === id}" title="${esc(title)}">${svg}<span>${esc(title)}</span></button>`;
-  }).join('');
-
   const members = `<div class="guild-member-grid">${g.members.map(c => `<article class="guild-member-card">
     <img src="${sprites.portrait(c)}" alt="">
     <div>
@@ -2148,48 +2125,19 @@ function guildPanel({expeditions=false}={}) {
       </div>`
     : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Your roster has completed every expedition stage.</p></div>';
 
-  if(hudPreview&&expeditions){
+  if(expeditions){
     showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
-  if(hudPreview){
-    showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
-    return;
-  }
-  showModal('Roster', `<div class="guild-hero-banner">
-      <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Roster Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
-      <div>
-        <form id="guild-form" class="guild-form">
-          <label class="form-label" for="guild-name">Adventurer Roster Name · ${esc(activeCrest ? activeCrest[0] : 'Uncrested Hall')}</label>
-          <div class="guild-name-row"><input id="guild-name" maxlength="24" value="${esc(g.name)}"><button type="submit" class="primary">Save name</button></div>
-        </form>
-      </div>
-    </div>
-    <div class="guild-kpi-grid">
-      <div class="hub-kpi-card is-accent"><small>Active Roster</small><strong>${g.members.length} / 5</strong></div>
-      <div class="hub-kpi-card"><small>Unlocked Slots</small><strong>${rosterLimit(state)} / 5</strong></div>
-      <div class="hub-kpi-card"><small>Active Parties</small><strong>${state.parties.length} / ${MAX_PARTIES}</strong></div>
-      <div class="hub-kpi-card is-zeny"><small>Enemies Defeated</small><strong>${number(state.milestones.enemiesDefeated || 0)}</strong></div>
-    </div>
-    <div class="guild-crest-head"><h3>Personal Roster Crests</h3>${g.logo ? '<button type="button" data-guild-logo="">Clear logo</button>' : '<span class="tiny muted">Select an emblem for your hall</span>'}</div>
-    <div class="guild-logo-grid">${slots}</div>
-    ${hudPreview?'':`<h3>Roster Slot Milestones</h3>${rosterMilestoneMarkup()}`}
-    <h3>Adventurers in your roster</h3>${members}
-    ${hudPreview?'<button data-hub-tab="expeditions">View Expedition quests</button>':`<h3>Expedition Quest Chain</h3>${quest}`}${modalError}`, 'ROSTER & PROGRESSION', { hub: 'guild' });
-  $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
+  showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
 }
-// Shared visual frame for the Camp stations. The existing modal owns navigation,
-// keyboard focus and dismissal; workshop controls stay in their original forms.
-function campJournal(station, chapter, name, copy, icon, counts, body) {
-  if(hudPreview&&['bag','forge','merchant'].includes(station))return `<div class="camp-station camp-station--${esc(station)} redesign-station"><div class="camp-station-body">${body}</div></div>`;
-  if(hudPreview)return `<div class="camp-station camp-station--${esc(station)} redesign-station"><header class="redesign-summary">
+// Shared visual frame for the Camp stations. The active redesign keeps the bag,
+// forge and merchant focused on their controls; other stations use a compact summary.
+function campJournal(station, name, copy, icon, counts, body) {
+  if(['bag','forge','merchant'].includes(station))return `<div class="camp-station camp-station--${esc(station)} redesign-station"><div class="camp-station-body">${body}</div></div>`;
+  return `<div class="camp-station camp-station--${esc(station)} redesign-station"><header class="redesign-summary">
     <div class="redesign-emblem">${icon?`<img src="${esc(icon)}" alt="" width="44" height="44">`:''}</div>
     <div><h3>${esc(name)}</h3><p>${esc(copy)}</p></div><dl>${counts.map(([label,value,key])=>`<div><dt>${esc(label)}</dt><dd${key?` data-camp-count="${esc(key)}"`:''}>${esc(value)}</dd></div>`).join('')}</dl>
-    </header><div class="camp-station-body">${body}</div></div>`;
-  return `<div class="camp-station camp-station--${esc(station)}"><header class="camp-banner">
-    <div class="camp-banner-main"><div class="camp-banner-emblem">${icon ? `<img src="${esc(icon)}" alt="" width="42" height="42">` : ''}</div>
-    <div><span class="camp-kicker">Camp journal <span aria-hidden="true">/</span> ${esc(chapter)}</span><h3>${esc(name)}</h3><p>${esc(copy)}</p></div></div>
-    <dl class="camp-ledger">${counts.map(([label,value,key])=>`<div><dt>${esc(label)}</dt><dd${key ? ` data-camp-count="${esc(key)}"` : ''}>${esc(value)}</dd></div>` ).join('')}</dl>
     </header><div class="camp-station-body">${body}</div></div>`;
 }
 function campDeskHeading(code, name, note='') {
@@ -2247,7 +2195,7 @@ function revealStationPreview(id, content, chosen, selector) {
   html(id,content);
   for (const button of modal.querySelectorAll(selector)) button.setAttribute('aria-pressed',String(button===chosen));
   const layout=chosen.closest('[data-inspection-layout]');
-  if(hudPreview&&layout){
+  if(layout){
     layout.dataset.inspecting='true';
     if(window.matchMedia('(max-width:760px)').matches){
       $('modal-body').dataset.inspectScroll=String($('modal-body').scrollTop);
@@ -2264,8 +2212,8 @@ function shopRackPreview(key) {
   const price=shopPrice(key), fit=state.characters.filter(c=>!c.mapId&&canEquipGear(c.job,key,c.level));
   const recipient=selectedCharacters().find(c=>fit.includes(c))??fit[0]??selectedCharacters()[0]??state.characters[0];
   const worn=recipient?.gear?.[preferredSlotForCharacter(recipient,item)], wornBase=worn&&GEAR_ITEMS[worn.itemId];
-  const compare=hudPreview?`<section class="inspect-worn"><strong>Equipped by ${esc(recipient?.name??'your adventurer')}</strong><p>${wornBase?esc(gearInstanceTitle(worn)):'Nothing in this slot'}</p>${wornBase?`<p>${esc(gearBaseDetails(wornBase))}</p><p>${esc(gearAffixText(worn))}</p>`:''}</section>`:'';
-  const purchase=hudPreview?`<button type="button" class="primary redesign-buy" data-shop-buy="${esc(key)}" ${fit.length&&state.inventory.zeny>=price?'':'disabled'}>Buy · ${shopPriceLabel(key)}</button>`:'';
+  const compare=`<section class="inspect-worn"><strong>Equipped by ${esc(recipient?.name??'your adventurer')}</strong><p>${wornBase?esc(gearInstanceTitle(worn)):'Nothing in this slot'}</p>${wornBase?`<p>${esc(gearBaseDetails(wornBase))}</p><p>${esc(gearAffixText(worn))}</p>`:''}</section>`;
+  const purchase=`<button type="button" class="primary redesign-buy" data-shop-buy="${esc(key)}" ${fit.length&&state.inventory.zeny>=price?'':'disabled'}>Buy · ${shopPriceLabel(key)}</button>`;
   return stationPreview(item.name,gearIconPath(item),[
     gearBaseDetails(item).replace(/ · Buy [^·]+(?= · |$)/,''),
     `Price: ${number(price)} Zeny · ${fit.length ? `Fits at camp: ${fit.map(c=>c.name).join(', ')}` : 'No eligible adventurer at camp.'}`,
@@ -2390,7 +2338,7 @@ function tradeInDesk() {
   if (tradeSlot && !slots.some(([slot]) => slot === tradeSlot)) tradeSlot = '';
   return `<section class="camp-panel shop-sellback" aria-label="Sell unworn gear">
     ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag. Higher-priced ordinary gear sells for less than half its shop price. Equipped items cannot be sold.`)}
-    ${hudPreview?'<p class="tiny muted">Select one or more items, then review the sale. Protected gear stays in the bag.</p>':`<div class="camp-trade-modes" role="group" aria-label="Sale mode"><button type="button" data-trade-mode="single" aria-pressed="${!tradeBulk}">Single item</button><button type="button" data-trade-mode="bulk" aria-pressed="${tradeBulk}">Bulk sell</button></div>`}
+    <p class="tiny muted">Select one or more items, then review the sale. Protected gear stays in the bag.</p>
     ${bagPickupLimitReason(state)?`<p role="status">${BAG_CAPACITY_MESSAGE}</p>`:''}
     <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
     <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
@@ -2426,7 +2374,7 @@ function travelSupplies(c) {
     const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
     const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:potionCarryRoom(c,id,expandedCarry());
     const buff=recovery?null:supplyBuff(c,product.effect);
-    const canRestock=recovery||hudPreview&&expandedTravelPacks;
+    const canRestock=recovery||expandedTravelPacks;
     const restockReason=restockBlockReason(c);
     return `<article class="provision-row" data-provision-row="${id}" tabindex="-1">${provisionIcon(product)}
       <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
@@ -2453,13 +2401,12 @@ function shop() {
     const key = Object.keys(GEAR_ITEMS).find(id => GEAR_ITEMS[id] === item); // shop keys are item ids
     const fits = eligible.filter(c => canEquipGear(c.job, key, c.level));
     const owned = (state.inventory.gearItems || []).filter(instance => instance.itemId === key).length;
-    const price = shopPrice(key), canBuy = fits.length && state.inventory.zeny >= price;
     return `<article class="shop-item item-preview-shop camp-rack-item ${fits.length ? '' : 'locked'}">
       <button class="station-item-select" type="button" data-rack-inspect="${esc(key)}" aria-pressed="${key===rackItem}" title="${esc(item.name)}">
         ${gearIconPath(item) ? `<img src="${esc(gearIconPath(item))}" alt="" width="30" height="30" loading="lazy">` : ''}
         <span><strong>${esc(item.name)}</strong><small>${owned} stored · ${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
       </button>
-      ${hudPreview?`<span class="rack-price">${shopPriceLabel(key)}</span>`:`<button data-shop-buy="${esc(key)}" ${canBuy ? '' : 'disabled'}>Buy · ${shopPriceLabel(key)}</button>`}
+      <span class="rack-price">${shopPriceLabel(key)}</span>
     </article>`;
   };
   if (!groups.some(group=>group.items.includes(GEAR_ITEMS[rackItem]))) rackItem='';
@@ -2472,14 +2419,10 @@ function shop() {
   const previewBuy=(merchantCounter==='supplies'?`<section class="camp-panel">${supplyCounter()}</section>`:
     `<div class="redesign-split" data-inspection-layout><section class="camp-panel redesign-browser" aria-label="Equipment for sale">${tabs}${grid||'<p>No equipment matches this rack.</p>'}</section>
     <aside class="redesign-inspector" aria-label="Equipment comparison"><button type="button" class="redesign-inspect-back" data-inspect-back>‹ Back to equipment</button><div id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</div></aside></div>`);
-  const buyCounter=hudPreview?previewBuy:`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
-      ${campDeskHeading('01', 'Equipment racks', 'Camp stock stops at Base Lv. 80. Earn higher gear in combat.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || (shopFitOnly ? '<p>No gear in this slot fits an adventurer at camp.</p>' : '<p>No stock in this slot.</p>')}</section>
-      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${supplyCounter()}</section>
-      </aside></div>`;
-  if(hudPreview&&merchantMode==='sell')tradeBulk=true;
-  const counter = (hudPreview?`<div class="merchant-controls">${modes}${merchantMode==='buy'?previewTabs:''}</div>`:modes) +
-    (merchantMode === 'sell' ? tradeInDesk() : buyCounter) + modalError;
-  showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
+  if(merchantMode==='sell')tradeBulk=true;
+  const counter = `<div class="merchant-controls">${modes}${merchantMode==='buy'?previewTabs:''}</div>` +
+    (merchantMode === 'sell' ? tradeInDesk() : previewBuy) + modalError;
+  showModal('Camp merchant',campJournal('merchant','Provisioner’s Counter',
     'Buy gear for your adventurers, restock potions, or trade in unworn equipment. Bosses and elites are the main source of late gear; normal enemies rarely drop it.',
     gearIconPath(GEAR_ITEMS.sword),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
     'CAMP STATION · MERCHANT', {hub:'merchant'});
@@ -3942,7 +3885,7 @@ function worldOverview(view = 'fields') {
       <div class="world-map-units"><p class="world-empty">No adventurers here</p></div>
     </section>`
   ).join('') + units : units;
-  showModal('World overview',`${hudPreview?`<p class="world-location">Current map <strong>${esc(MAPS[renderer.mapId].name)}</strong></p>`:`<header class="journal-monitor-intro redesign-world-banner" style="--world-cover:url(${mapPreview(renderer.mapId)})"><div><span class="journal-eyebrow">EXPEDITION WATCH</span><h3>Live orders &amp; field reports</h3></div><p>Viewing <strong>${esc(MAPS[renderer.mapId].name)}</strong></p></header>`}<div class="monitor-summary">
+  showModal('World overview',`<p class="world-location">Current map <strong>${esc(MAPS[renderer.mapId].name)}</strong></p><div class="monitor-summary">
       <div><small>Deployed</small><strong id="monitor-deployed"></strong></div>
       <div><small>Active Fields</small><strong id="monitor-active"></strong></div>
       <div><small>Needs Attention</small><strong id="monitor-alerts"></strong></div>
@@ -4044,7 +3987,7 @@ function updateFieldGuideResults() {
 }
 
 function playerHelp({progression=false} = {}) {
-  showModal('Start Here', playerHelpMarkup({progression})+(hudPreview?'<p><button data-hud-rules>Stacking &amp; stat caps reference</button></p>':''), 'ADVENTURER HANDBOOK', {hub:'help'});
+  showModal('Start Here', playerHelpMarkup({progression})+'<p><button data-hud-rules>Stacking &amp; stat caps reference</button></p>', 'ADVENTURER HANDBOOK', {hub:'help'});
   if(progression)modal.querySelector('[data-help-progression] > summary')?.focus();
 }
 function fieldGuide() {
@@ -4086,47 +4029,25 @@ function bountyBoard({ refresh = false } = {}) {
 
   const rank=id=>{const entry=held.get(id);return !entry?2:entry.kills>=bountyGoal(entry)?0:1;};
   const entries=Object.entries(BOUNTIES);
-  if(hudPreview)entries.sort(([a],[b])=>rank(a)-rank(b));
+  entries.sort(([a],[b])=>rank(a)-rank(b));
   const rows = entries.map(([id, bounty]) => {
     const contract = held.get(id);
     const goal = contract ? bountyGoal(contract) : bounty.count;
     const claimable = contract && contract.kills >= goal;
-    const pct = contract ? Math.min(100, Math.round(contract.kills / goal * 100)) : 0;
     const statusBadge = claimable
       ? '<span class="bounty-status-badge is-ready">Ready to claim</span>'
       : contract
         ? '<span class="bounty-status-badge is-active">Active hunt</span>'
         : '<span class="bounty-status-badge">Open contract</span>';
-    const progressMarkup = contract
-      ? `<div class="bounty-progress-block"><div class="bounty-progress-meta"><span>Hunt progress</span><strong data-bounty-progress="${id}">${number(contract.kills)} / ${number(goal)}</strong></div><div class="progress"><i style="width:${pct}%"></i></div></div>`
-      : '';
     const controls = contract
       ? `<button class="${claimable ? 'primary' : ''}" data-bounty="claim" data-id="${id}" ${claimable ? '' : 'disabled'}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
       : `<button data-bounty="accept" data-id="${id}" ${full ? 'disabled' : ''}>Accept hunt</button>`;
-    if(hudPreview)return `<article class="redesign-bounty">
+    return `<article class="redesign-bounty">
       <div class="bounty-pedestal"><img class="bounty-mob-sprite" src="${sprites.monsterPortrait(bounty.target)}" alt=""></div>
       <div><h3>${esc(bounty.name)}</h3><p>${esc(MAPS[bounty.map].name)} · ${esc(MONSTERS[bounty.target].name)}</p></div>
       <div>${statusBadge}<small>${contract?number(contract.kills):0} / ${number(goal)} defeated</small></div>
       <div><strong>${number(contract?bountyZeny(contract):bounty.zeny)} Zeny</strong></div>
       <div class="detail-actions">${controls}</div></article>`;
-    return `<section class="bounty-entry bounty-card ${claimable ? 'is-claimable' : contract ? 'is-active' : ''}">
-      <div class="bounty-card-ribbon"><span class="eyebrow">${esc(MAPS[bounty.map].name)}</span>${statusBadge}</div>
-      <div class="bounty-card-main">
-        <div class="bounty-pedestal">
-          <img class="bounty-map-bg" src="${mapPreview(bounty.map)}" alt="" loading="lazy">
-          <img class="bounty-mob-sprite" src="${sprites.monsterPortrait(bounty.target)}" alt="">
-        </div>
-        <div class="bounty-card-copy">
-          <h3>${esc(bounty.name)}</h3>
-          <p>Defeat ${number(goal)} × ${esc(MONSTERS[bounty.target].name)}</p>
-        </div>
-      </div>
-      <div class="bounty-rewards">
-        <span class="bounty-reward-chip is-zeny">${number(contract ? bountyZeny(contract) : bounty.zeny)} Zeny</span>
-      </div>
-      ${progressMarkup}
-      <div class="detail-actions">${controls}</div>
-    </section>`;
   }).join('');
   if (refresh) {
     html('bounty-board', rows);
@@ -4138,7 +4059,7 @@ function bountyBoard({ refresh = false } = {}) {
   const readyCount=(state.bounties||[]).filter(entry=>entry.kills >= bountyGoal(entry)).length;
   const body=`<section class="camp-panel camp-contracts">${campDeskHeading('01','Posted Hunts','Kills of the listed monster on the listed map count from any deployed team, even offline.')}
     <div id="bounty-slots-summary" class="bounty-slots-pill">${slotPill}</div><div id="bounty-board" class="bounty-grid">${rows}</div></section>${modalError}`;
-  showModal('Bounty board',campJournal('bounties','04 / CONTRACTS','Contract Board',
+  showModal('Bounty board',campJournal('bounties','Contract Board',
     'Accept a posted hunt, follow its progress, and claim the listed reward when the contract is complete.',
     relicPreviewIcon('training'),[['Active contracts',`${held.size} / ${MAX_CONTRACTS}`],['Ready to claim',number(readyCount),'claimable'],['Posted hunts',number(Object.keys(BOUNTIES).length)]],body),
     'CAMP STATION · HUNTING CONTRACTS', {hub:'bounties'});
@@ -4185,40 +4106,6 @@ function showInsignias(){
  update();
 }
 function storage(destination='forge') {
-  const hasBlacksmith = Object.keys(FORGE).some(id => forgePrice(state, id) < FORGE[id].zeny);
-  const totalMaterials = Object.values(state.inventory.materials).reduce((sum, n) => sum + n, 0);
-  const totalRelics = Object.entries(state.inventory.equipment).filter(([id]) => id !== 'training').reduce((sum, [, n]) => sum + n, 0);
-
-  let craftableRecipes = 0;
-  const iconBase = '/assets/camp-icons';
-  const stationHeading = (station, title, note) => `<header class="camp-desk-heading forge-station-heading forge-station-heading--${station}">
-    <span class="forge-station-mark"><img src="${iconBase}/${station}.svg" alt="" width="34" height="34"></span>
-    <div><h3>${title}</h3><p>${note}</p></div></header>`;
-  const recipes = `<div class="forge-recipe-grid">${Object.entries(FORGE).map(([id, recipe]) => {
-    const price = forgePrice(state, id), ingredients = Object.entries(recipe.materials);
-    const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
-    if (ready) craftableRecipes++;
-    const shortfalls=ingredients.filter(([key,qty])=>(state.inventory.materials[key]||0)<qty).map(([key,qty])=>`${number(qty-(state.inventory.materials[key]||0))} ${key}`);
-    const needed=[state.inventory.zeny < price ? `${number(price-state.inventory.zeny)} Zeny` : '',...shortfalls].filter(Boolean);
-    const chips = ingredients.map(([key, qty]) => {
-      const have = state.inventory.materials[key] || 0, icon = supplyIconPath(key);
-      const sources = Object.values(MAPS).filter(map => !map.boss && (map.species || []).some(kind => MONSTERS[kind]?.material === key)).map(map => map.name);
-      const hint = sources.length ? `Found in: ${sources.slice(0,3).join(', ')}${sources.length>3 ? ` and ${sources.length-3} more fields` : ''}.` : 'See the monster collection for sources.';
-      return `<div class="forge-ing-chip ${have >= qty ? 'is-met' : ''}">${itemPreview(key,icon,`${number(have)}/${number(qty)} required`,[hint,have >= qty ? 'Requirement met.' : `Need ${number(qty-have)} more.`])}</div>`;
-    }).join('');
-    return `<article data-recipe-name="${esc(EQUIPMENT[id].name)}" class="forge-recipe-card ${ready ? 'is-craftable' : ''}">
-      <div class="forge-recipe-head">
-        ${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(state.inventory.equipment[id] || 0)} stored`,[EQUIPMENT[id].description,ready ? 'Ready to forge.' : `Still needed: ${needed.join(' · ')}.`])}
-        <span class="forge-price-pill">${number(price)} Zeny</span>
-      </div>
-      <div class="forge-ingredients">${chips}</div>
-      <div class="forge-recipe-footer">
-        <div class="forge-recipe-status"><strong>${ready ? 'Ready to forge' : 'Missing requirements'}</strong>${ready ? '' : `<small>Need: ${esc(needed.join(' · '))}</small>`}</div>
-        <button class="${ready ? 'primary' : ''}" data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button>
-      </div>
-    </article>`;
-  }).join('')}</div>`;
-
   // Token exchange board. Each field prices its own tokens from its band, so a
   // meadow token and an Abyss Lake token are no longer interchangeable, and the
   // row explains what is still needed instead of showing disabled buttons.
@@ -4283,47 +4170,16 @@ function storage(destination='forge') {
     `<article class="vault-relic-card">${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(count)} stored`,[EQUIPMENT[id].description,id === 'training' ? 'Starter weapon.' : `Refines with ${EQUIPMENT[id].refineMaterial || 'materials listed at camp'}.`])}</article>`
   ).join('')}</div>`;
 
-  if(hudPreview){
-    if(destination==='materials'){
-      showModal('Materials & relics',`<div class="redesign-pair"><section class="camp-panel"><h3>Field materials</h3>${materialsMarkup}</section><section class="camp-panel"><h3>Insignias &amp; relics</h3>${relicsMarkup}</section></div>`,'BAG · SHARED INVENTORY',{hub:'materials'});
-      return;
-    }
-    const rewards=destination==='rewards';
-    if(rewards){
-      showModal('MVP rewards',`<section class="camp-panel"><h3>Rewarded clears</h3><p class="tiny muted">A reward becoming available is not a claim. Defeat the boss again to earn it.</p><div class="redesign-ledger">${mvpRows}</div></section>
-        <section class="camp-panel"><h3>Field tokens</h3>${tokenRows}${untouchedNote}</section>${modalError}`,'QUESTS · MVP REWARDS',{hub:'rewards'});return;
-    }
-    showInsignias();
+  if(destination==='materials'){
+    showModal('Materials & relics',`<div class="redesign-pair"><section class="camp-panel"><h3>Field materials</h3>${materialsMarkup}</section><section class="camp-panel"><h3>Insignias &amp; relics</h3>${relicsMarkup}</section></div>`,'BAG · SHARED INVENTORY',{hub:'materials'});
     return;
   }
-  const workbench=`<nav class="forge-jump" aria-label="Forge and Vault sections">
-    <button type="button" data-forge-jump="forge-workbench">Forge recipes</button>
-    <button type="button" data-forge-jump="forge-vault">Vault storage</button>
-    <button type="button" data-forge-jump="forge-rewards">Reward ledger</button>
-    </nav>
-    <div class="camp-desk camp-desk--forge"><section id="forge-workbench" class="camp-panel forge-workbench" aria-label="Forge recipes" tabindex="-1">
-      ${stationHeading('forge', 'Forge recipes', 'Spend materials and Zeny to craft insignias.')}
-      <div class="forge-bench-note"><strong>${craftableRecipes} of ${Object.keys(FORGE).length} ready</strong><span>${hasBlacksmith ? 'Camp smith discount active (−50%).' : 'A Blacksmith or Whitesmith at camp halves the Zeny fee.'}</span></div>
-      ${recipes}</section>
-      <aside id="forge-vault" class="camp-panel forge-vault" aria-label="Vault storage" tabindex="-1">${stationHeading('vault', 'Vault storage', 'Materials and relics shared by your adventurers.')}
-        <h4>Gathered Field Materials</h4>${materialsMarkup}<h4>Insignias &amp; MVP Relics</h4>${relicsMarkup}</aside></div>
-    <section id="forge-rewards" class="camp-panel camp-archive" aria-label="Reward ledger" tabindex="-1">${campDeskHeading('03', 'Reward Ledger')}
-      <h4>Field Miniboss Tokens · Experimental</h4><p class="tiny muted">Tokens are field-bound. Retired minibosses keep their fields’ tokens through the field MVP encounter.</p>${tokenRows}${untouchedNote}
-      <h4>Field MVP Clears · Experimental</h4><p class="tiny muted">Each MVP pays one reward per cleared window and a one-time first-clear bonus. These encounters are not enabled in normal play yet.</p>${mvpRows}
-      <h4>Monster Cards</h4>${cardRows()}</section>${modalError}`;
-  showModal('Forge & Vault',campJournal('forge','03 / SMITHY','Prontera Smithy',
-    'Craft at the Forge. Check your shared supplies in the Vault.',
-    `${iconBase}/forge.svg`,[['Personal purse',`${number(state.inventory.zeny)}z`],['Smithy fee',hasBlacksmith?'−50%':'Standard'],['Field materials',number(totalMaterials)],['Stored relics',number(totalRelics)]],workbench),
-    'CAMP STATION · FORGE & VAULT', {hub:'storage'});
-  const jump = modal.querySelector('.forge-jump');
-  jump.addEventListener('click', event => {
-    const destination = event.target.closest('[data-forge-jump]')?.dataset.forgeJump;
-    const target = destination && $(destination);
-    if (!target) return;
-    const body = $('modal-body');
-    target.focus({preventScroll:true});
-    body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 6;
-  });
+  if(destination==='rewards'){
+    showModal('MVP rewards',`<section class="camp-panel"><h3>Rewarded clears</h3><p class="tiny muted">A reward becoming available is not a claim. Defeat the boss again to earn it.</p><div class="redesign-ledger">${mvpRows}</div></section>
+      <section class="camp-panel"><h3>Field tokens</h3>${tokenRows}${untouchedNote}</section>${modalError}`,'QUESTS · MVP REWARDS',{hub:'rewards'});
+    return;
+  }
+  showInsignias();
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
@@ -4404,7 +4260,7 @@ function gearInstanceRow(instance,context,mode='bag') {
   const cards=(instance.cards||[]).map((id,index)=>cardSocketLabel(id,instance.cardStars?.[index] || 0));
   const sockets=item.slots?`Sockets ${cards.length}/${item.slots}${cards.length?` · ${cards.join(', ')}`:''}`:'No sockets';
   const affixes=gearAffixText(instance);
-  if(mode==='forge'&&hudPreview)return `<button type="button" class="insignia-choice" data-forge-pick="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}">${icon?`<img src="${esc(icon)}" alt="" width="32" height="32">`:''}<span><strong>${esc(item.name)}${instance.refine?` +${instance.refine}`:''}</strong><small>${esc(context+gearRowCopy(instance))}</small></span><span>${instance.enchant?.pending?'Roll ready':instance.enchant?.applied?'Enchanted':''}</span></button>`;
+  if(mode==='forge')return `<button type="button" class="insignia-choice" data-forge-pick="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}">${icon?`<img src="${esc(icon)}" alt="" width="32" height="32">`:''}<span><strong>${esc(item.name)}${instance.refine?` +${instance.refine}`:''}</strong><small>${esc(context+gearRowCopy(instance))}</small></span><span>${instance.enchant?.pending?'Roll ready':instance.enchant?.applied?'Enchanted':''}</span></button>`;
   const marker=mode==='forge'?'data-forge-pick':'data-bag-inspect';
   return `<button class="station-item-select gear-instance-row" type="button" ${marker}="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}">
     ${icon?`<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">`:''}
@@ -4417,7 +4273,7 @@ function availableForgeItems(c){
   return [...new Map(available.map(it=>[it.uid,it])).values()];
 }
 function forgePickerResults(c,choices=availableForgeItems(c)){
-  if(hudPreview&&forgeSection==='enchant')choices=choices.filter(it=>forgeEnchantPreview(c,GEAR_ITEMS[it.itemId],it));
+  if(forgeSection==='enchant')choices=choices.filter(it=>forgeEnchantPreview(c,GEAR_ITEMS[it.itemId],it));
   const worn=new Set(Object.values(c?.gear||{}).map(it=>it?.uid));
   const terms=forgeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches=choices.filter(it=>{
@@ -4435,33 +4291,6 @@ function forgePicker(c,choices) {
   return `<section class="gear-forge-picker" aria-labelledby="forge-picker-label"><h4 id="forge-picker-label">Equipment to inspect</h4>
     <label class="forge-picker-search">Find gear<input type="search" id="forge-picker-query" placeholder="Name, bonus, rank or card" value="${esc(forgeQuery)}"></label>
     <div id="forge-picker-results">${forgePickerResults(c,choices)}</div></section>`;
-}
-function forgeEnchantPreviewPanel(c, item, instance) {
-  const preview=forgeEnchantPreview(c,item,instance);
-  if(!preview)return '';
-  const statLabel=key=>SET_STAT_LABELS[key]||({healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage'}[key]??key);
-  const results=roll=>roll?`<ul>${roll.lines.map(line=>`<li>${esc(statLabel(line.stat))} +${line.value}</li>`).join('')}${roll.label?`<li>${esc(roll.label)} · ${esc(Object.entries(roll.effects).map(([key,n])=>`${statLabel(key)} +${n}${key.endsWith('Pct')?'%':''}`).join(' · '))}</li>`:'<li>No special enchant</li>'}</ul>`:'<p>No enchants applied.</p>';
-  const dust=state.inventory.materials?.[ENCHANT_MATERIAL]??0;
-  const button=(action,label,enabled)=>`<button type="button" data-forge-enchant-action="${action}" data-uid="${esc(instance.uid)}" ${enabled?'':'disabled'}>${esc(label)}</button>`;
-  const enabled=!!c&&!c.mapId&&c.status!=='down'&&cloudReady()&&!soloActive;
-  const canShow=gearEnchantV1&&!preview.legacy;
-  const actions=!canShow?'':preview.proposed
-    ?button('accept','Apply new roll',enabled)+button('keep','Keep current roll',enabled)
-    :!gearEnchantCost?'<p>New rolls are paused.</p>':`<p>${number(dust)} Dust owned · Paid rolls are not refunded.</p>${button('roll',`Roll for ${number(gearEnchantCost)} Dust`,enabled&&dust>=gearEnchantCost)}`;
-  return `<details class="gear-set" data-forge-enchant-preview ${hudPreview&&forgeSection==='enchant'?'open':''}>
-    <summary>Enchanting preview</summary>
-    <p>Three normal attributes. Each roll has a ${preview.chancePercent}% chance to add a fourth line.</p>
-    <p>Guaranteed special within ${preview.untilGuarantee} paid roll${preview.untilGuarantee===1?'':'s'} on this item. The type and rank are random.</p>
-    <ul>${preview.normal.map(option=>`<li>${esc(statLabel(option.stat))}: +${option.range[0]} to +${option.range[1]}</li>`).join('')}</ul>
-    <p>Eligible specials (Ranks 1–4): ${esc(preview.specials.map(option=>option.name).join(', '))}</p>
-    ${preview.legacy?'<p>This item has existing bonuses. Its bonuses are unchanged.</p>':''}
-    <h5>Current roll</h5>${results(preview.applied)}
-    ${preview.proposed?`<h5>New roll</h5>${results(preview.proposed)}` : ''}
-    ${preview.losesSpecial?'<p>Applying this roll removes the current fourth line. Choose Keep current roll to keep it.</p>':''}
-    ${preview.proposed?'<p>Rerolling only changes enchants. Refinement, socketed cards, and set effects stay as they are.</p>':''}
-    ${actions}
-    ${preview.sets.length?`<h5>Equipment sets</h5><ul>${preview.sets.map(({set,active})=>`<li>${esc(set.name)} · ${active?'Active':'Not active'} · ${esc(setBonusText(set))} · ${esc(set.items.map(gearSetPieceName).join(' + '))}</li>`).join('')}</ul><p>Rerolling does not change set effects.</p>`:''}
-  </details>`;
 }
 function dedicatedEnchant(c,instance){
  const base=instance&&GEAR_ITEMS[instance.itemId];
@@ -4484,7 +4313,6 @@ function dedicatedEnchant(c,instance){
 }
 function forgePanel(c, canWork, choices) {
   const selected=choices.find(item=>item.uid===bagInspectUid);
-  const pendingDustKills=fieldEnchantDust?pendingFieldEnchantKills(state):0;
   const base=selected&&GEAR_ITEMS[selected.itemId];
   const cost=base?.refineable&&refineCost(base,selected.refine);
   const ores=cost&&(state.inventory.items[cost.material]||0);
@@ -4510,9 +4338,6 @@ function forgePanel(c, canWork, choices) {
       ${cost?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div>${base.kind==='Katar'?`<div><dt>Katar physical ATK bonus</dt><dd>${katarPowerText(base,selected.refine)} → ${katarPowerText(base,targetRank)}</dd></div>`:''}</dl>
         <small>${hint}</small><button type="button" class="primary" data-refine-at-forge="${esc(selected.uid)}" ${canWork&&available&&!lock?'':'disabled'}>Refine to +${targetRank}</button>`
         :base?(base.refineable&&selected.refine>=20?'<small>Maximum refinement (+20).</small>':'<small>This item cannot be refined.</small>'):'<small>Select a stored or equipped item to see its cost and odds.</small>'}
-      ${!hudPreview&&fieldEnchantDust?`<p>${number(state.inventory.materials?.[ENCHANT_MATERIAL]??0)} Dust owned · ${number(pendingDustKills)} monster defeats ready to check for Dust</p>
-        <button type="button" data-forge-enchant-action="claim-field" ${cloudReady()&&!soloActive&&pendingDustKills>0?'':'disabled'}>Collect field Dust</button>`:''}
-      ${hudPreview?'':forgeEnchantPreviewPanel(c,base,selected)}
       <p class="camp-forge-result" data-forge-result="${outcome}" role="status">${esc(forgeResult?.message||'')}</p>
     </div></section>`;
 }
@@ -4586,7 +4411,7 @@ function bag() {
     const icon = supplyIconPath(name);
     return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`;
   }).join('');
-  if(hudPreview&&bagStation==='refining'){
+  if(bagStation==='refining'){
     const name={refine:'Refine',enchant:'Enchant',exchange:'Exchange'}[forgeSection]||'Refine';
     let content;
     if(forgeSection==='exchange'){
@@ -4606,35 +4431,34 @@ function bag() {
   }
   const potions = bagStation==='travel' ? travelSupplies(activeChar) : '';
   const worn=wornItems.map(instance=>gearInstanceRow(instance,`Equipped by ${activeChar.name}`)).join('');
-  const modes=hudPreview?[['equipment','Equipment'],['travel','Supplies'],['cards','Owned cards']]:[['equipment','Equipment'],['refining','Refining'],['travel','Travel Supply'],['cards','Owned Cards']];
+  const modes=[['equipment','Equipment'],['travel','Supplies'],['cards','Owned cards']];
   const modeLabel=modes.find(([key])=>key===bagStation)?.[1] || 'Equipment';
-  const modeTabs=`<nav class="bag-slot-filters" aria-label="Personal Bag sections">${modes.map(([key,label])=>`<button type="button" class="bag-filter-pill ${bagStation===key?'is-on':''}" data-bag-station="${key}" aria-pressed="${bagStation===key}">${label}</button>`).join('')}</nav>`;
-  const packed=`
-    ${['refining','travel'].includes(bagStation)?charPicker:''}
-    ${hudPreview?(bagStation==='cards'?'<nav class="redesign-subnav"><button type="button" aria-pressed="true" disabled>Owned cards</button><button type="button" data-codex-mode="album">Album &amp; Decks</button></nav>':''):modeTabs}
-    <div class="bag-grid">
-      ${bagStation==='travel'?`<section class="bag-section bag-section-wide camp-panel bag-travel-supplies">${hudPreview?'':campDeskHeading('01','Travel Supply','Shared stock · Personal carry')}${potions}</section>`:`
-      <section class="bag-section bag-section-wide camp-panel" ${hudPreview&&bagStation==='refining'&&forgeSection==='exchange'?'hidden':''}>
+  const bagCards=bagStation==='cards';
+  const bagNav=bagCards?'<nav class="redesign-subnav"><button type="button" aria-pressed="true" disabled>Owned cards</button><button type="button" data-codex-mode="album">Album &amp; Decks</button></nav>':'';
+  const bagFilters=bagStation==='equipment'?`<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>`:'';
+  const bagItems=bagCards
+    ? `<p class="tiny muted">Upgrade loose cards from 0★ to 3★ using same-card duplicates. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}`
+    : `<div class="redesign-split" data-inspection-layout><div class="redesign-browser">
+        <div class="bag-compare-bar"><p class="tiny muted">${number(variants.length)} variants · ${number(candidates.length)} copies. Select a tile to inspect or equip.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>
+        <div class="equipment-tile-grid">${gearInstances}</div>${paged.controls}</div>
+      <aside class="redesign-inspector" aria-label="Selected owned item"><button type="button" class="redesign-inspect-back" data-inspect-back>‹ Back to bag</button><div id="bag-item-preview" class="station-item-preview bag-equip-preview">${bagItemPreview(activeChar,bagInspectUid)}</div></aside></div>`;
+  const wornMarkup=bagStation==='equipment'&&worn?`<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>`:'';
+  const storedMarkup=bagStation==='equipment'&&(storedGear||refinedGear)?`<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}`:'';
+  const bagSection=bagStation==='travel'
+    ? `<section class="bag-section bag-section-wide camp-panel bag-travel-supplies">${potions}</section>`
+    : `<section class="bag-section bag-section-wide camp-panel">
         <div class="bag-section-head">
-          ${campDeskHeading('01',modeLabel,bagStation==='refining' ? 'Refine equipped or stored gear at camp' : `Personal Bag · ${number(ownedEquipmentCount(state))} / ${number(EQUIPMENT_COUNT_LIMIT)} owned (bag + equipped)`)}
+          ${campDeskHeading('01',modeLabel,`Personal Bag · ${number(ownedEquipmentCount(state))} / ${number(EQUIPMENT_COUNT_LIMIT)} owned (bag + equipped)`)}
           <div class="bag-head-btns">
             <button type="button" class="bag-open-equipment" data-bag-equipment ${selectedUnits.length !== 1 && !activeChar ? 'disabled' : ''}>Manage ${esc(activeChar?.name || 'selected adventurer')}’s gear</button>
             <button type="button" data-modal-action="shop">Camp Merchant ↗</button>
           </div>
         </div>
-        ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
-        ${bagStation==='cards' ? `<p class="tiny muted">Upgrade loose cards from 0★ to 3★ using same-card duplicates. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>${relicRefinement(activeChar)}` : `
-          ${hudPreview?`<div class="redesign-split" data-inspection-layout><div class="redesign-browser">
-          ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">${number(variants.length)} variants · ${number(candidates.length)} copies. Select a tile to inspect or equip.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="equipment-tile-grid">${gearInstances}</div>${paged.controls}</div>
-            <aside class="redesign-inspector" aria-label="Selected owned item"><button type="button" class="redesign-inspect-back" data-inspect-back>‹ Back to bag</button><div id="bag-item-preview" class="station-item-preview bag-equip-preview">${bagItemPreview(activeChar,bagInspectUid)}</div></aside></div>`:`<aside id="bag-item-preview" class="station-item-preview${bagStation==='equipment'?' bag-equip-preview':''}">${bagItemPreview(activeChar,bagInspectUid)}</aside>
-          ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">${number(variants.length)} variants · ${number(candidates.length)} copies. Select a tile to inspect or equip.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="equipment-tile-grid">${gearInstances}</div>${paged.controls}`}
-          ${bagStation==='equipment' && worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
-          ${bagStation==='equipment' && (storedGear || refinedGear) ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}`}
-      </section>`}
-      ${bagStation==='refining'&&(!hudPreview||forgeSection==='exchange') ? `<section class="bag-section bag-section-wide camp-panel">${campDeskHeading('02','Refinement Materials')}<div class="camp-forge-ores">${refineOres}</div><div class="forge-material-groups"><section aria-label="Advanced ore exchange"><h4>Advanced ore exchange</h4>${refineExchanges}</section><section aria-label="Field crafting materials"><h4>Field crafting materials</h4><div class="forge-field-materials">${materials}</div></section></div></section>` : ''}
-    </div>${modalError}`;
-  const hub=hudPreview&&bagStation==='travel'?'supplies':hudPreview&&bagStation==='cards'?'cards':'bag';
-  showModal(hub==='supplies'?'Travel supplies':hub==='cards'?'Cards':'Personal Bag',campJournal('bag','02 / QUARTERMASTER','Personal Bag','Inspect shared inventory and compare equipment for an adventurer.',
+        ${bagFilters}${bagItems}${wornMarkup}${storedMarkup}
+      </section>`;
+  const packed=`${bagStation==='travel'?charPicker:''}${bagNav}<div class="bag-grid">${bagSection}</div>${modalError}`;
+  const hub=bagStation==='travel'?'supplies':bagStation==='cards'?'cards':'bag';
+  showModal(hub==='supplies'?'Travel supplies':hub==='cards'?'Cards':'Personal Bag',campJournal('bag','Personal Bag','Inspect shared inventory and compare equipment for an adventurer.',
     gearIconPath(GEAR_ITEMS.cotton_shirt),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
     'BAG · SHARED INVENTORY', {hub});
 
@@ -4971,7 +4795,7 @@ async function finishLeave({confirmed,localSaved}) {
   cloudSaveGuard.enable(false);
   clearBrowserSession();
   const login=new URL(location.href);
-  for(const key of ['skip-login','test','auth-preview','update-preview','tavern-preview','combat-sample','hud-preview','hud-demo','hud-sample','hud-landing'])login.searchParams.delete(key);
+  for(const key of ['skip-login','test','auth-preview','update-preview','tavern-preview','combat-sample','hud-demo','hud-sample','hud-landing'])login.searchParams.delete(key);
   login.searchParams.set('login','1');
   location.replace(login.href);
 }
@@ -5450,8 +5274,8 @@ document.addEventListener('click', event => {
     if (target !== 'merchant') resetBulkSale();
     const bagPageFor=station=>{bagStation=station;bagPage=0;bag();};
     const routes = { more:showHudMore, merchant: shop,
-      bag:hudPreview?()=>bagPageFor('equipment'):bag,supplies:()=>bagPageFor('travel'),cards:()=>bagPageFor('cards'),
-      materials:()=>storage('materials'),storage:hudPreview?showInsignias:storage,
+      bag:()=>bagPageFor('equipment'),supplies:()=>bagPageFor('travel'),cards:()=>bagPageFor('cards'),
+      materials:()=>storage('materials'),storage:showInsignias,
       refine:()=>openCampWorkbench('refine'),enchant:()=>openCampWorkbench('enchant'),exchange:()=>openCampWorkbench('exchange'),
       expeditions:()=>guildPanel({expeditions:true}),rewards:()=>storage('rewards'),bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
     routes[target]?.();
@@ -5792,7 +5616,7 @@ document.addEventListener('click', event => {
   }
 
   const ownedCardsLink=event.target.closest('[data-hud-owned-cards]');
-  if(ownedCardsLink&&hudPreview){bagStation='cards';bag();return;}
+  if(ownedCardsLink){bagStation='cards';bag();return;}
   if(event.target.closest('[data-hud-rules]')){codexMode='caps';collectionBook(true);return;}
   if(event.target.closest('[data-codex-achievements]')){codexMode='discover';codexSection='trophies';collectionBook(true);return;}
   const codexModeBtn = event.target.closest('[data-codex-mode]');
@@ -5843,7 +5667,7 @@ document.addEventListener('click', event => {
     merchantCounter=shopCounter.dataset.merchantCounter==='supplies'?'supplies':'equipment';
     shop();
     modal.querySelector('[data-merchant-counter][aria-pressed="true"]')?.focus({preventScroll:true});
-    animateHubSection($('modal-body'),{stationary:hudPreview});return;
+    animateHubSection($('modal-body'),{stationary:true});return;
   }
   const rackInspect=event.target.closest('[data-rack-inspect]');
   if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
@@ -5886,7 +5710,7 @@ document.addEventListener('click', event => {
     if(bagStation!=='refining') stopForgeCue();
     bag();
     modal.querySelector('[data-bag-station][aria-pressed="true"]')?.focus({preventScroll:true});
-    animateHubSection($('modal-body'),{stationary:hudPreview}); return;
+    animateHubSection($('modal-body'),{stationary:true}); return;
   }
   const shopFitButton = event.target.closest('[data-shop-fit-filter]');
   if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
@@ -6069,7 +5893,7 @@ document.addEventListener('click', event => {
   const shopBuy = event.target.closest('[data-shop-buy]');
   if (shopBuy) {
     const key = shopBuy.dataset.shopBuy;
-    if (issue({ type: 'gear-buy', item: key })) { const scroll=$('modal-body').scrollTop;shop();if(hudPreview){const layout=modal.querySelector('[data-inspection-layout]');if(layout)layout.dataset.inspecting='true';$('modal-body').scrollTop=scroll;modal.querySelector('[data-shop-buy]')?.focus({preventScroll:true});} toast(`${GEAR_ITEMS[key].name} added to shared storage.`); }
+    if (issue({ type: 'gear-buy', item: key })) { const scroll=$('modal-body').scrollTop;shop();const layout=modal.querySelector('[data-inspection-layout]');if(layout)layout.dataset.inspecting='true';$('modal-body').scrollTop=scroll;modal.querySelector('[data-shop-buy]')?.focus({preventScroll:true});toast(`${GEAR_ITEMS[key].name} added to shared storage.`); }
   }
   const minibossExchange = event.target.closest('[data-miniboss-exchange]');
   if (minibossExchange && issue({type:'miniboss-exchange', mapId:minibossExchange.dataset.minibossExchange, item:minibossExchange.dataset.item}, {quiet:true})) { storage(currentHubTab==='rewards'?'rewards':'forge'); toast('Miniboss tokens exchanged.'); return; }
@@ -7055,7 +6879,7 @@ const tavernGuestPreview = (previewHost || (testLoginHost() && navigator.webdriv
   loginParams.get('tavern-preview') === '1';
 function canEnterTavern() {
   const test=currentSession?.mode==='test';
-  const redesignDemo=hudPreview&&currentSession?.profileId==='interface-workshop-demo'&&
+  const redesignDemo=currentSession?.profileId==='interface-workshop-demo'&&
     loginParams.get('hud-demo')==='1'&&(previewHost||testLoginHost());
   return currentSession?.mode==='cloud'||(test&&(tavernGuestPreview||redesignDemo));
 }
@@ -7088,7 +6912,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   negotiatedSaveCodec = null;
   skillRefundReaderReady=false;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
-  if(hudPreview&&session.mode==='test'&&['interface-workshop-demo','dec10-ui-polish-demo'].includes(session.profileId))expandedTravelPacks=true;
+  if(session.mode==='test'&&['interface-workshop-demo','dec10-ui-polish-demo'].includes(session.profileId))expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
@@ -7380,7 +7204,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
 
 async function start() {
   // The PR link opens a disposable local profile on preview hosts, never an account slot.
-  if(hudPreview && loginParams.get('hud-demo')==='1' && (previewHost || testLoginHost())){
+  if(loginParams.get('hud-demo')==='1' && (previewHost || testLoginHost())){
     if(loginParams.get('hud-sample')==='polish'){
       const sample={...testSession(),profileId:'dec10-ui-polish-demo',previewMap:'meadow'};
       const {saveKey}=saveKeysFor(sample.profileId,sample.slot);
