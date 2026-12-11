@@ -1,6 +1,6 @@
 # Skill fidelity continuation playbook
 
-Status: **first prioritized pass, not a complete review**. Requested priority: Guillotine Cross, Ranger, Monk, Priest and Ninja, including their predecessor and successor lines. Do not describe all five as finished. See `SKILL-FIDELITY-AUDIT.md` for the preliminary 421-skill rank inventory and unresolved mappings.
+Status: **first prioritized pass, not a complete review**. See `SKILL-ALLOCATION-AUDIT.md` for the complete current roster/build point-budget regression and the important incremental-versus-bulk allocation discrepancy. Requested priority: Guillotine Cross, Ranger, Monk, Priest and Ninja, including their predecessor and successor lines. Do not describe all five as finished. See `SKILL-FIDELITY-AUDIT.md` for the preliminary 421-skill rank inventory and unresolved mappings.
 
 ## Decisions to preserve across agents
 
@@ -19,7 +19,7 @@ Sources: [iRO Rolling Cutter](https://irowiki.org/wiki/Rolling_Cutter), [iRO Cro
 
 - Replaced 9 s / 28 base SP Rolling Cutter with 0.2 s / 5 SP and a katar requirement. Removed its Tactics-only bleeding status. Cross Ripper: 7 s / 26 base SP becomes 0.2 s / 20–36 SP. The usual Tactics offensive SP discount is bypassed for these two; card effects still apply. Shared action delay is 0.2 s for Cutter and 0.5–0.3 s for Ripper. Existing Tactics damage coefficients and the 14% multiplier per count are retained; faster casting can substantially increase DPS.
 - Counters now survive Ripper, last 10 s and are invalidated by position change or another successful skill except Dark Illusion. **Known limitations:** only landed Cutter casts generate a counter; the full RO damage formula, rank-dependent area, empty/missed casts, all displacement edge cases and Dark Illusion movement need verification. Counters are transient simulation state, not saved.
-- Fixed priority is unchanged. With Ripper first it casts as soon as one counter exists; with Cutter first it keeps spinning while Cutter is usable. The game does **not** automatically build ten stacks then switch. Test: `tests/renewal-advanced-magic.test.js`, `tests/auto-battle.test.js`.
+- Fixed priority is unchanged. The GX Katar Ripper build now recommends Ripper before Cutter so the build actually uses both; existing players’ manually configured slots are not reordered. With Ripper first it casts as soon as one counter exists; with Cutter first it keeps spinning while Cutter is usable. The game does **not** automatically build ten stacks then switch. Test: `tests/renewal-advanced-magic.test.js`, `tests/auto-battle.test.js`.
 
 ### Ranger — Arrow Storm, partial
 

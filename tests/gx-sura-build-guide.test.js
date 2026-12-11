@@ -39,7 +39,7 @@ test('GX shows real off-hand constraints without turning a dagger into a katar s
   const r= trainGuide(job,'gc-ripper');
   assert.deepEqual(SKILLS.cross_ripper_slasher.renewal.weapon,['katar']);
   assert.equal(SKILLS.cross_ripper_slasher.renewal.spendCutter,true);
-  assert.deepEqual(r.preset.active.slice(0,2),['rolling_cutter','cross_ripper_slasher']);
+  assert.deepEqual(r.preset.active.slice(0,2),['cross_ripper_slasher','rolling_cutter']);
   assert.ok(r.g.training.findIndex(x=>x.id==='rolling_cutter')<r.g.training.findIndex(x=>x.id==='cross_ripper_slasher'));
   assert.match(r.g.approach,/waits for a charge/);
   assert.doesNotMatch(r.g.gearProgression,/Dagger/);

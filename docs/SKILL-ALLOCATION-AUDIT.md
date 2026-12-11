@@ -1,0 +1,62 @@
+# Skill allocation audit (2026-12-11 UTC)
+
+## Coverage and limits
+
+The repository currently has 56 job lines with 185 playable build presets, plus Novice (which has no class build presets). `tests/build-level-progression.test.js` promotes a fresh character to each job, then exercises every preset at every job level from 1 to its cap. It checks legal and deterministic previews, each training action, point conservation, preservation of already trained ranks, caps, save round-trip at cap, and real ongoing auto-training at each job-level gain. It also checks prerequisite and build-goal structure and behavior when expanded skill-rank cloud admission is disabled. This is a synthetic progression audit: it does not prove every possible prior manual investment, refund, save version, combat effect, RO mapping or build preference. Existing broader promotion/refund tests are also needed.
+
+The GX Katar Ripper preset previously listed Rolling Cutter before Cross Ripper Slasher. With the 0.2-second Cutter and fixed Auto Skills priority, that order can repeatedly spin without selecting Ripper. The preset now places Ripper first. Ripper waits for an existing counter, so Cutter opens, and Ripper can be used next. This does not auto-build 10 counters and does not reorder an existing player's custom slots automatically. Training goals remain Cutter before Ripper, because the latter has Cutter as a prerequisite.
+
+## Important: allocation depends on when points are spent
+
+Run `node scripts/audit-build-allocation.mjs` to reproduce the diagnostic. It compares a fresh character spending a selected build's points at every job level against the same initial character applying that build once at job cap. In this snapshot, **44 of 185** builds have at least one different final rank. Both paths can be legal and spend their point budget: lower-rank unlocks and already-spent points constrain incremental progression. This difference affects high-priority class lines as well as other jobs.
+
+Do not silently respec characters or present these two histories as identical. A future change needs an explicit product decision: hold points for future unlocks, preserve incremental decisions, or offer a player-approved rebuild/refund. Validate promotion, cloud reader gates, skill resets, legacy manual investments, fixed auto-skill priority, and job-stage point ownership before changing allocation policy. Damage may shift with a different trained build; do not retune mobs or remove the existing damage ramp without separately recorded measurements and approval.
+
+In the table, `skill incremental/bulk` is the final trained rank for the two fresh-character paths; `0` means untrained. It is not a recommended refund or evidence that one path is necessarily correct.
+
+| Job | Preset | Differences (incremental / bulk) |
+|---|---|---|
+| lordKnight | `knight-spear` | `concentration_knight` 8/10, `head_crush` 5/10, `parry` 7/0 |
+| highPriest | `priest-support` | `assumptio` 9/10, `hp_holy_judgement` 5/0, `hp_mercy` 6/10 |
+| highPriest | `priest-exorcist` | `assumptio` 9/10, `hp_benediction` 8/10, `hp_mercy` 3/0 |
+| highWizard | `wizard-storm` | `hw_stave_crasher` 4/0, `hw_stormcraft` 9/10, `napalm_vulcan` 7/10 |
+| highWizard | `wizard-control` | `hw_gravity_field` 9/10, `hw_stormcraft` 2/0, `mystical_amplification` 9/10 |
+| sniper | `sniper-falcon` | `focused_arrow_strike` 9/10, `sniper_mark` 8/9, `sniper_trap_calibration` 3/1 |
+| sniper | `sniper-traps` | `falcon_assault` 3/0, `focused_arrow_strike` 9/10, `sniper_mark` 8/10 |
+| sniper | `ranger-warg` | `focused_arrow_strike` 9/10, `sniper_mark` 8/9, `sniper_trap_calibration` 3/1 |
+| sniper | `ranger-trapper` | `falcon_assault` 3/0, `focused_arrow_strike` 9/10, `sniper_mark` 8/10 |
+| paladin | `crusader-shield` | `gloria_domini` 3/0, `martyrs_reckoning` 5/9, `sacrifice_paladin` 4/3 |
+| gypsy | `dancer-wanderer` | `gypsy_arrow_vulcan` 3/0, `gypsy_card` 8/10, `gypsy_tarot` 9/10 |
+| champion | `monk-asura` | `champion_asura_mastery` 8/10, `champion_zen` 6/1, `glacier_fist` 8/10, `raging_palm_strike` 8/9 |
+| champion | `sura-gates` | `champion_asura_mastery` 8/10, `champion_zen` 6/1, `glacier_fist` 8/10, `raging_palm_strike` 8/9 |
+| champion | `sura-tank` | `chain_crush_combo` 3/1, `fury` 5/4, `glacier_fist` 7/10 |
+| warlock | `wizard-storm` | `chain_lightning` 9/10, `wl_soul_expansion` 9/10, `wl_summon_lightning_ball` 2/1, `wl_summon_water_ball` 2/1 |
+| warlock | `wizard-control` | `chain_lightning` 9/10, `comet` 9/10, `wl_summon_fire_ball` 2/1, `wl_summon_lightning_ball` 2/1 |
+| warlock | `wl-tetra` | `chain_lightning` 9/10, `comet` 9/10, `wl_summon_lightning_ball` 2/1, `wl_summon_water_ball` 2/1 |
+| warlock | `wl-frost-pair` | `chain_lightning` 9/10, `comet` 9/10, `wl_summon_fire_ball` 2/1, `wl_summon_lightning_ball` 2/1 |
+| shadowChaser | `rogue-bow` | `manhole` 7/8, `th_throw_stone` 2/1 |
+| shadowChaser | `rogue-copy` | `sc_dimensional_door` 13/14, `th_throw_stone` 2/1 |
+| shadowChaser | `rogue-control` | `sc_dimensional_door` 13/14, `th_throw_stone` 2/1 |
+| shadowChaser | `sc-bow` | `manhole` 7/8, `th_throw_stone` 2/1 |
+| shadowChaser | `sc-dagger-menace` | `manhole` 7/8, `th_throw_stone` 2/1 |
+| archBishop | `priest-support` | `ab_oratio` 2/1, `basilica` 2/1, `highness_heal` 9/10, `judex` 9/10 |
+| archBishop | `priest-exorcist` | `ab_oratio` 2/1, `basilica` 2/1, `coluceo_heal` 9/10, `highness_heal` 9/10 |
+| archBishop | `ab-covenant` | `ab_oratio` 2/1, `basilica` 2/1, `highness_heal` 9/10, `judex` 9/10 |
+| archBishop | `ab-duple` | `ab_oratio` 2/1, `adoramus` 6/8, `aspen` 3/1, `basilica` 2/1, `highness_heal` 9/10, `judex` 9/10 |
+| archBishop | `ab-exorcist` | `ab_oratio` 2/1, `basilica` 2/1, `coluceo_heal` 9/10, `highness_heal` 9/10 |
+| gunslinger | `gun-pistol` | `gun_coin` 2/1, `gunslinger_pistol` 8/9 |
+| soulLinker | `soul-linker-spirit` | `sl_eske` 7/10, `sl_kaahi` 3/1, `soul_link` 3/2 |
+| soulLinker | `sl-strike` | `sl_eske` 7/10, `sl_kaahi` 3/1, `soul_link` 3/2 |
+| kagerou | `ninja-magic` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 5/4, `ko_spell_form` 9/10, `ko_swirling_petal` 8/10, `ninja_fire` 2/1, `ninja_ice` 9/10, `ninja_lightning` 3/1, `ninja_sixteenth_night` 9/10, `nj_ice_spear` 6/4 |
+| kagerou | `ninja-physical` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 9/10, `ko_shadow_snare` 9/10, `ninja_ice` 7/10, `ninja_sixteenth_night` 5/4, `nj_shuriken_training` 10/5 |
+| kagerou | `kagerou-ice` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 5/4, `ko_spell_form` 9/10, `ko_swirling_petal` 8/10, `ninja_fire` 2/1, `ninja_ice` 9/10, `ninja_lightning` 3/1, `ninja_sixteenth_night` 9/10, `nj_ice_spear` 6/4 |
+| kagerou | `kagerou-blade` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 9/10, `ko_shadow_snare` 9/10, `ninja_ice` 7/10, `ninja_sixteenth_night` 5/4, `nj_shuriken_training` 10/5 |
+| oboro | `ninja-magic` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 5/9, `ko_spell_form` 9/10, `ko_swirling_petal` 9/10, `ninja_fire` 3/1, `ninja_lightning` 3/1, `ninja_sixteenth_night` 9/10, `nj_ice_spear` 8/4, `nj_wind_blade` 6/5, `oboro_dance` 9/10 |
+| oboro | `ninja-physical` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 9/10, `ko_shadow_snare` 9/10, `ninja_shuriken` 9/5, `ninja_sixteenth_night` 5/9, `nj_shuriken_training` 10/5, `oboro_dance` 8/10 |
+| oboro | `oboro-illusion` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 5/9, `ko_spell_form` 9/10, `ko_swirling_petal` 9/10, `ninja_fire` 3/1, `ninja_lightning` 3/1, `ninja_sixteenth_night` 9/10, `nj_ice_spear` 8/4, `nj_wind_blade` 6/5, `oboro_dance` 9/10 |
+| oboro | `oboro-blade` | `ko_kunai_explosion` 9/10, `ko_kunai_splash` 9/10, `ko_shadow_snare` 9/10, `ninja_shuriken` 9/5, `ninja_sixteenth_night` 5/9, `nj_shuriken_training` 10/5, `oboro_dance` 8/10 |
+| rebellion | `gunslinger-rifle` | `rl_anti_material_blast` 9/10, `rl_dragon_tail` 8/5, `rl_field_guard` 9/10, `rl_mass_spiral` 9/10 |
+| rebellion | `gunslinger-gatling` | `rl_anti_material_blast` 9/10, `rl_dragon_tail` 8/5, `rl_field_guard` 9/10, `rl_mass_spiral` 9/10 |
+| rebellion | `gunslinger-grenade` | `rl_anti_material_blast` 7/5, `rl_field_guard` 9/10, `rl_mass_spiral` 9/10 |
+| rebellion | `reb-desperado` | `rl_anti_material_blast` 7/5, `rl_field_guard` 9/10, `rl_mass_spiral` 9/10 |
+| rebellion | `reb-rifle` | `rl_anti_material_blast` 9/10, `rl_dragon_tail` 8/5, `rl_field_guard` 9/10, `rl_mass_spiral` 9/10 |

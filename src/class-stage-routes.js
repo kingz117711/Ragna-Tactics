@@ -108,9 +108,9 @@ const routes={
   get 'gc-wound'(){return this.counter;},
   ripper:{
    name:'Guillotine Cross Katar Ripper',fullBudget:true,ancestralFallback:true,gear:'Katar',gearWeaponKind:'Katar',
-   rotationSkills:['rolling_cutter','cross_ripper_slasher','sonic_blow','gx_poisoning_weapon'],
+   rotationSkills:['cross_ripper_slasher','rolling_cutter','sonic_blow','gx_poisoning_weapon'],
    goals:[['rolling_cutter',5],['cross_ripper_slasher',5],['gx_poisoning_weapon',10],['gx_poison_smoke',10],['gx_weapon_blocking',10],['gx_counter_slash',7],['gc_dark_claw',5],['cross_impact',5],['gc_hallucination_walk',5],['dark_illusion',5]],
-   approach:'Land Rolling Cutter with a katar to build charges. Cross Ripper Slasher waits for a charge and deals more damage as counters build; counters last 10 seconds and are lost on movement or other skills. Neither skill works with daggers. Prepare Poisonous Smoke on the manual bar for packs.'
+   approach:'Put Cross Ripper Slasher first in Auto Skills so it waits for a charge, then Rolling Cutter opens the combo. It deals more damage as counters build; counters last 10 seconds and are lost on movement or other skills. Neither skill works with daggers. Prepare Poisonous Smoke on the manual bar for packs.'
   },
   venom:{
    name:'Guillotine Cross Dual-Dagger Venom',fullBudget:true,ancestralFallback:true,gear:'Main-hand dagger and off-hand dagger (no shield)',gearWeaponKind:'Dagger',dualDaggers:true,
