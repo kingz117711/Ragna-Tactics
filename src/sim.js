@@ -4000,6 +4000,28 @@ function catalogHealThreshold(c,st,id,manual){
   return autoCatalogHealThreshold({manual,legacyPriority,configured:effectiveTactics(c).healAt});
 }
 
+// A skill the rotation would fire right now from where the character already
+// stands. `isRangedOpener` only recognises skills with an authored `def.reach`,
+// which the compiled range registry does not set (it writes `def.range`), so
+// most of the catalog - Fire Bolt, Bash, Double Strafe - never qualified as an
+// opener and had to be walked into dagger range before it could be used.
+//
+// This is the decision the auto-battle actually wants: "can I hit the thing I
+// am targeting from here, with a skill that is off cooldown?" Distance still
+// has to be legal, because a skill is not a licence to shoot through a wall.
+function readySkillInRange(s, c, st, target) {
+  if (!target || target.hp <= 0 || target.mapId !== c.mapId) return null;
+  if (!sameFloorRoom(c.mapId, c, target) || !clearFloorLine(c.mapId, c, target)) return null;
+  const ready = nextReadyRotationSkill(s, c, st, target);
+  if (!ready) return null;
+  const reach = skillReach(st, ready.def, c);
+  return reach != null && distance(c, target) <= reach ? ready : null;
+}
+// A unit that is already standing still and firing should keep firing. Backing
+// off the instant its weapon cooldown reaches zero meant every ranged class
+// spent most of a fight walking away instead of shooting, then walked straight
+// back in to shoot again - the "hits once, then wanders off" report.
+const holdsGround = c => c.kiteSince > 0 && c.lastAttackAt > c.kiteSince;
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if(autoSkillWouldMove(c,def,target,manual))return false;
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
@@ -4787,7 +4809,15 @@ function useSkill(s, c, target, manual = false) {
   const st = stats(c);
   if (c.cast || c.cooldown > 0) return false;
   const hasRotation = !c.element && rotationSkills(c).length > 0;
-  const ready = hasRotation ? nextReadyRotationSkill(s, c, st, target, manual) : null;
+  let ready = hasRotation ? nextReadyRotationSkill(s, c, st, target, manual) : null;
+  // A skill can be off cooldown yet still out of reach from where the unit
+  // stands; the engine would accept the cast and then silently drop the hit.
+  // Treat that as "nothing ready" so the caller keeps closing instead of
+  // burning the rotation slot on a cast that cannot land.
+  if (ready && target) {
+    const reach = skillReach(st, ready.def, c);
+    if (reach != null && distance(c, target) > reach + 1e-6) ready = null;
+  }
   if(ready?.id==='aimed_bolt'&&target){
     if(!clearFloorLine(c.mapId,c,target))return false;
     c.cast={kind:'ranger-aimed-bolt',skill:ready.def.name,targetId:target.id,remaining:1,total:1};
@@ -5070,6 +5100,7 @@ function tickCharacter(s, c, dt) {
   }
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {
+    c.kiteSince = 0; c.lastAttackAt = 0;
     c.targetId = null; c.status = c.order === 'hold' ? 'holding' : 'searching'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle';
     if (!stationary && c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
     else if (!stationary && c.order === 'farm' && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
@@ -5090,13 +5121,15 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  // Explicit ranged attacks can open at their own range. Do not approach
-  // to dagger range first, or turn self-centred skills into ranged damage.
-  if (!resurrectionPending && tactics.autoSkill && d > st.range && !c.element &&
-      c.cooldown <= 0 && c.attackFlash <= 1e-6 && sameFloorRoom(c.mapId,c,target) && clearFloorLine(c.mapId,c,target)) {
-    const ready = nextReadyRotationSkill(s,c,st,target);
-    const def = ready?.def;
-    if (isRangedOpener(def,stationary)) {
+  const los = clearFloorLine(c.mapId,c,target);
+  const canCast = !resurrectionPending && tactics.autoSkill && !c.element && c.cooldown <= 0 &&
+    c.attackFlash <= 1e-6 && sameFloorRoom(c.mapId,c,target) && los;
+  // A ready skill that already reaches the target ends the decision here. This
+  // is what makes auto-skill work alongside auto-attack: the character fires
+  // from where it stands instead of first walking into weapon range.
+  if (canCast && d > st.range - 0.05) {
+    const ready = readySkillInRange(s,c,st,target);
+    if (ready) {
       face(c,target);
       if (useSkill(s,c,target)) { c.status='fighting'; return; }
     }
@@ -5104,19 +5137,27 @@ function tickCharacter(s, c, dt) {
       face(c,target);c.status='fighting';return;
     }
   }
-  if (!stationary && !attackNow && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  if (!stationary && !attackNow && d < desired - 0.8 && role !== 'frontline') {
+  // Keep the spacing a ranged unit has already earned. Without this, a unit
+  // backs away every time its weapon timer frees up, then walks back in to fire
+  // again: 81% of a Sniper's fight was spent retreating.
+  const keepSpacing = holdsGround(c) && role !== 'frontline';
+  if (!stationary && !attackNow && !keepSpacing && (d > closeTo || !los) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if (!stationary && !attackNow && !keepSpacing && d < desired - 0.8 && role !== 'frontline') {
     // Blitz Beat's current splash is centered on the Hunter. If it is
     // already legal, finish the cast before bow spacing leaves that splash.
     if(!resurrectionPending&&tactics.autoSkill&&d<=SKILLS.blitz_beat.radius&&!c.element&&c.cooldown<=0&&
-      sameFloorRoom(c.mapId,c,target)&&clearFloorLine(c.mapId,c,target)&&
+      sameFloorRoom(c.mapId,c,target)&&los&&
       nextReadyRotationSkill(s,c,st,target)?.id==='blitz_beat'){
       face(c,target);
       if(useSkill(s,c,target)){c.status='fighting';return;}
     }
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
-    const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
+    // One deliberate step out of weapon range, not 0.1 units of drift a frame:
+    // the drift is what read as "hits once, then slowly walks off".
+    const gap = Math.min(desired - d, 1.6);
+    const retreatPoint = { x: c.x + dx / length * gap, y: c.y + dy / length * gap };
     const before = { x: c.x, y: c.y };
+    if (!c.kiteSince) c.kiteSince = s.time;
     c.status = 'moving'; move(c, retreatPoint, st.speed * 0.7, dt);
     // Pinned against the map edge the unit cannot kite any further — fall
     // through and resolve the attack instead of freezing forever.
@@ -5135,6 +5176,9 @@ function tickCharacter(s, c, dt) {
     c.attackTimer = interval - carry;
     c.basicCadenceTargetId = target.id;
     c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
+    // Remember that this unit is genuinely firing, so the spacing rule above
+    // keeps its ground instead of backing off again on the next frame.
+    c.lastAttackAt = s.time;
     const cardCrit=st.crit+normalCritByRace(st.ordinary,MONSTER_CARD_TRAITS[target.kind]?.race);
     const critical = cardCrit > 0 && random(s) < cardCrit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
