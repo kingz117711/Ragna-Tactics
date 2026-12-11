@@ -2924,3 +2924,11 @@ body.maps-collapsed .sidebar {
 .selected-monster-status .selected-monster-vitals small { font-size:10px; line-height:1.2; }
 .selected-monster-status .selected-monster-vitals progress { height:5px; margin:3px 0; }
 .selected-monster-drops > button { padding:3px 5px; font-size:10px; }
+
+/* The drop list has its own translucent surface, not the opaque map dialog. */
+.selected-monster-drops [data-monster-drops] {
+  background:color-mix(in srgb,var(--surface-glass-strong) 58%,transparent);
+  backdrop-filter:blur(3px);
+  box-shadow:none;
+}
+.selected-monster-drops :is(.map-intel-species-rewards li,.map-intel-items li) { background:transparent; }

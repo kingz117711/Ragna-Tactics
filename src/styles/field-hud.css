@@ -439,3 +439,54 @@
   .restock-step { min-width:30px; padding-inline:3px; }
 }
 @media(max-width:330px) { .restock-slots { grid-template-columns:minmax(0,1fr); } }
+
+/* Compact icon-led basket: no stretched empty cards or duplicate dropdowns. */
+:root[data-theme] #item-restock-dialog[open] { width:min(820px,calc(100vw - 26px)); }
+#potion-restock-form .restock-slots { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:8px; }
+#potion-restock-form .restock-slot { align-self:start; align-content:start; gap:5px; padding:7px 9px 8px; }
+#potion-restock-form .restock-slot-supply { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); }
+#potion-restock-form .restock-icon-choices { flex-wrap:wrap; gap:4px; }
+#potion-restock-form .restock-icon-choices button { min-width:34px; min-height:34px; padding:4px; justify-content:center; }
+#potion-restock-form .restock-icon-choices button span { display:none; }
+#potion-restock-form .restock-selected-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--clear-note); }
+#potion-restock-form .restock-slot[data-restock-skipped] { opacity:1; }
+#potion-restock-form .restock-slot[data-restock-skipped] :is(.restock-stepper,.restock-quickset,.restock-fill) { display:none; }
+#potion-restock-form .restock-slot-note:empty { display:none; }
+#potion-restock-form .restock-target { margin:0; }
+#potion-restock-form .restock-target input { height:30px; }
+#potion-restock-form .restock-step { min-height:30px; }
+#potion-restock-form .restock-quickset .restock-step { min-height:25px; }
+@media(max-width:620px) {
+  #potion-restock-form .restock-slots { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:330px) {
+  #potion-restock-form .restock-slots { grid-template-columns:minmax(0,1fr); }
+}
+/* One aligned row per supply family avoids gaps when only some are selected. */
+#potion-restock-form .restock-slots { grid-template-columns:minmax(0,1fr); }
+#potion-restock-form .restock-slot {
+  grid-template-columns:minmax(190px,1.1fr) minmax(105px,.8fr) minmax(140px,1fr) minmax(150px,1fr);
+  align-items:center; column-gap:8px;
+}
+#potion-restock-form .restock-fill { grid-column:3 / 5; }
+@media(max-width:700px) {
+  #potion-restock-form .restock-slots { grid-template-columns:minmax(0,1fr); }
+  #potion-restock-form .restock-slot { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  #potion-restock-form .restock-fill { grid-column:1 / -1; }
+}
+#potion-restock-form .restock-icon-choices { grid-column:1; grid-row:1; }
+#potion-restock-form .restock-selected-name { grid-column:2; grid-row:1; }
+#potion-restock-form .restock-stepper { grid-column:3; grid-row:1; }
+#potion-restock-form .restock-quickset { grid-column:4; grid-row:1; }
+#potion-restock-form .restock-fill { grid-column:3 / 5; grid-row:2; }
+#potion-restock-form fieldset label.restock-target { display:flex; flex-direction:row; align-items:center; gap:4px; }
+#potion-restock-form .restock-target .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(max-width:700px) {
+  #potion-restock-form .restock-stepper { grid-column:1; grid-row:2; }
+  #potion-restock-form .restock-quickset { grid-column:2; grid-row:2; }
+  #potion-restock-form .restock-fill { grid-column:1 / -1; grid-row:3; }
+}
+#potion-restock-form .restock-target input { appearance:textfield; -moz-appearance:textfield; }
+#potion-restock-form .restock-target input::-webkit-inner-spin-button,
+#potion-restock-form .restock-target input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+@media(max-width:700px) { #potion-restock-form .restock-target small { display:none; } }

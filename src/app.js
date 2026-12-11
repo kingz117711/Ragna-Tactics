@@ -3377,7 +3377,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
       `<button type="button" class="restock-step" data-restock-set="${i}" data-value="${n}" aria-label="Carry ${n} ${esc(SUPPLY_CATALOG[item||options[0]].name)}">${n}</button>`).join('');
     return `<fieldset class="restock-slot"${item?'':' data-restock-skipped'} data-restock-slot="${i}">
       <legend>${RESTOCK_SLOT_LABELS[effect]}</legend>
-      <label class="restock-slot-supply"><span class="sr-only">Supply</span><select name="potion${i}" ${waiting?'disabled':''}>
+      <label class="restock-slot-supply"><span>Supply</span><select name="potion${i}" tabindex="-1" aria-hidden="true" ${waiting?'disabled':''}>
         <option value="" ${item?'':'selected'}>Keep as is</option>
         ${options.map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}
       </select></label>
@@ -3385,6 +3385,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
         <button type="button" data-restock-choice="${i}" data-item="" aria-pressed="${!item}" ${waiting?'disabled':''}>Keep</button>
         ${options.map(id=>`<button type="button" data-restock-choice="${i}" data-item="${id}" aria-label="${esc(SUPPLY_CATALOG[id].name)}" title="${esc(SUPPLY_CATALOG[id].name)}" aria-pressed="${id===item}" ${waiting?'disabled':''}>${provisionIcon(SUPPLY_CATALOG[id])}<span>${esc(SUPPLY_CATALOG[id].name)}</span></button>`).join('')}
       </div>
+      <small class="restock-selected-name" data-restock-selected="${i}">${esc(SUPPLY_CATALOG[item]?.name || 'Keep as is')}</small>
       <div class="restock-stepper">
         <button type="button" class="restock-step" data-restock-nudge="${i}" data-value="-10" ${waiting||!item?'disabled':''} aria-label="Ten fewer">−10</button>
         <label class="restock-target"><span class="sr-only">${!expandedTravelPacks&&effect!=='hp'&&effect!=='sp'?'Shared stock target':'Carry target'}</span>
@@ -3424,6 +3425,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
       form.elements['target'+i].disabled=waiting||!lines[i].item;
       form.elements['target'+i].max=limit(lines[i].item);
       for(const choice of form.querySelectorAll(`[data-restock-choice="${i}"]`)) choice.setAttribute('aria-pressed',String(choice.dataset.item===lines[i].item));
+      form.querySelector(`[data-restock-selected="${i}"]`).textContent=SUPPLY_CATALOG[lines[i].item]?.name || 'Keep as is';
       const maxSpan=form.querySelector(`[data-restock-max="${i}"]`);
       if(maxSpan)maxSpan.textContent=number(limit(lines[i].item));
       const fillButton=form.querySelector(`[data-restock-set="${i}"].restock-step-full`);
