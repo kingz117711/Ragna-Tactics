@@ -1046,8 +1046,8 @@ test('Kaina discounts Soul Linker spells but not a teammate’s attack stat',()=
   const sp=c.sp;assert.equal(cast('sl_eske',{targetId:mobs[0].id}),null);finish();
   return Math.round(sp-c.sp);
  };
- assert.equal(cost(true),10);
- assert.equal(cost(false),14);
+ assert.equal(cost(true),4);
+ assert.equal(cost(false),6);
 });
 
 test('Encore spends one charge on a successfully performed support song, not an attack',()=>{
@@ -1370,4 +1370,20 @@ test('Renovatio plays its shared client cue once without replaying on healing pu
    assert.ok(!s.effects.some(e=>combatAudioCue(e,'meadow')==='ab_renovatio'));
  }
  assert.ok(ally.hp>before);
+});
+
+test('ordinary Heal uses INT, not DEX, at the same base level and rank',()=>{
+ function actual(attributes){
+  const {c,ally,s,cast,finish}=setup('priest',{heal:3},{party:true});
+  s.maps.meadow.monsters=[];
+  c.attributes=attributes;
+  ally.hp=1;
+  const before=ally.hp;
+  assert.equal(cast('heal',{allyId:ally.id}),null);
+  finish();
+  return ally.hp-before;
+ }
+ const blank=actual({}),dex=actual({dex:45}),int=actual({int:45});
+ assert.equal(dex,blank);
+ assert.ok(int>=blank+60);
 });

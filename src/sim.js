@@ -1,3 +1,4 @@
+import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
 import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
 import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
 import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
@@ -203,25 +204,86 @@ export function currentJobSkillResetQuote(c) {
   if(refunded!==rows.reduce((sum,row)=>sum+row.rank,0))return null;
   return {rows,kept,carry,refunded,key:JSON.stringify([c.id,c.job,c.jobLevel,carry,rows,kept])};
 }
-// Target mix per combat style. Auto-allocation spends points toward these ratios, in order of weight.
-const STAT_FOCUS = {
-  frontline: { str: 5, vit: 2, agi: 2, dex: 1, luk: 1 },
-  tank: { vit: 5, str: 3, agi: 1, dex: 1 },
-  ranged: { dex: 4, agi: 3, str: 1, vit: 1, luk: 1 },
-  control: { dex: 4, agi: 2, str: 1, vit: 1 },
-  caster: { int: 4, dex: 3, vit: 1 },
-  support: { int: 3, vit: 2, dex: 2, str: 1 },
-  hybrid: { str: 2, agi: 2, vit: 2, int: 2, dex: 2 },
-};
-// Builds whose damage comes from spells, so they lean on INT rather than DEX/STR.
-const CASTER_BUILDS = new Set(['mage-bolts', 'mage-control', 'wizard-storm', 'wizard-control', 'sage-elemental', 'priest-exorcist', 'acolyte-striker', 'soul-linker-spirit', 'ninja-magic']);
+// A skill's cast range does not decide what scales its damage. Bows and
+// firearms use DEX status ATK, but swords, axes and thrown Huuma use STR.
+const STAT_FOCUS = Object.freeze({
+  melee: {str:12,agi:4,vit:2,dex:1},
+  fastMelee: {str:11,agi:6,luk:3,vit:1},
+  criticalMelee: {str:9,agi:7,luk:6},
+  venomBasics: {agi:9,str:8,luk:5},
+  battlePriest: {agi:9,str:8,int:3,luk:2},
+  enchantBlade: {str:11,agi:6,int:3,vit:1},
+  tank: {vit:7,str:4,agi:2,dex:1},
+  ranged: {dex:13,agi:5,luk:2},
+  rangerStorm: {dex:8,agi:6,vit:3,luk:2},
+  rangedProc: {dex:12,luk:6,agi:3},
+  rangedControl: {dex:13,int:4,agi:3,vit:1},
+  rangedBulwark: {dex:12,vit:5,agi:3},
+  caster: {int:12,dex:4,vit:2},
+  support: {int:12,vit:4,dex:3},
+  acolyteHealer: {int:7,vit:4,dex:3},
+  acolyteStriker: {int:7,dex:4,vit:2},
+  spiritBurst: {str:10,int:6,vit:3},
+  meleeArtillery: {str:11,vit:5,int:3,dex:1},
+  cartCannon: {str:12,dex:4,int:3,vit:2},
+  dragonBreath: {str:11,vit:6,int:2,dex:1},
+  holyVanguard: {str:11,int:5,vit:3,dex:1},
+  spellblade: {int:11,agi:5,str:3,dex:2,vit:1},
+  novice: {str:5,agi:3,vit:2,dex:1},
+});
+const CASTER_BUILDS = new Set(['mage-bolts','mage-control','wizard-storm','wizard-control','sage-elemental','priest-exorcist','acolyte-striker','soul-linker-spirit','ninja-magic','minstrel-echo']);
+const RANGED_PROC_BUILDS = new Set(['sniper-falcon','ranger-warg','reb-desperado']);
+const RANGED_CONTROL_BUILDS = new Set(['archer-trapper','sniper-traps','ranger-trapper','gunslinger-grenade']);
+const SPIRIT_BURST_BUILDS = new Set(['monk-asura','sura-asura']);
+const MELEE_ARTILLERY_BUILDS = new Set(['mechanic-mado','mech-mado']);
+const ASSASSIN_JOBS = new Set(['assassin','assassinCross','guillotineCross']);
+
+// Shared with both Stats entry points so the shown build and priority are
+// exactly the ones used in the allocation, even for the explicit Crit card.
+export function statAllocationFocus(c) {
+  const build = selectedBuild(c.job, c.buildId), job=JOBS[c.job];
+  let key='melee', buildName=build?.name;
+  const explicitCombat=!!build&&build.id===c.buildId;
+  const compatibleCritCard=c.job==='assassin'&&(!explicitCombat||c.buildId==='assassin-katar');
+  const critCard=compatibleCritCard?legacyTrainingPreset(c.job,c.skillTrainingPreset??c.buildId):null;
+  const style=build?.statStyle||build?.style;
+  const id=build?.id;
+  const weaponKind=build?.gearWeaponKind;
+  if(critCard?.id==='assassin-crit'){
+    key='criticalMelee';
+    buildName=critCard.name;
+  }else if(c.job==='novice')key='novice';
+  else if(c.job==='assassin'&&id==='assassin-katar')key='criticalMelee';
+  else if(SPIRIT_BURST_BUILDS.has(id)&&['champion','sura','monk'].includes(c.job))key='spiritBurst';
+  else if(c.job==='guillotineCross'&&['gc-sustain','assassin-poison'].includes(id))key='venomBasics';
+  else if(c.job==='guillotineCross'&&['gc-ripper','assassin-katar'].includes(id))key='criticalMelee';
+  else if(id==='sorc-fist')key='spellblade';
+  else if(['ab-duple','priest-mace-battle'].includes(id))key='battlePriest';
+  else if(c.job==='acolyte')key=id==='acolyte-striker'?'acolyteStriker':'acolyteHealer';
+  else if(id==='rk-blade')key='enchantBlade';
+  // Soul Reaper's Curse preset shares SP and debuffs; its offensive gear tag
+  // must not erase the INT/VIT role selected by the player.
+  else if(c.job==='soulReaper'&&['sr-curse','soul-linker-support'].includes(id))key='support';
+  // Grand Cross uses ATK in Tactics; Gloria Domini instead uses MATK.
+  else if(id==='crusader-spear'&&c.job==='crusader')key='holyVanguard';
+  else if(build?.gearRole==='Support'||style==='support')key='support';
+  else if(CASTER_BUILDS.has(id)||style==='caster'||build?.gearRole==='Magic')key='caster';
+  else if(style==='tank'||build?.gearRole==='Tank')key='tank';
+  else if(MELEE_ARTILLERY_BUILDS.has(id))key='meleeArtillery';
+  else if(id==='knight-dragon'&&c.job==='runeKnight')key='dragonBreath';
+  else if(['genetic-cart','genetic-cannon'].includes(id))key='cartCannon';
+  // Endgame Arrow Storm needs enough speed and HP to keep firing in a pack.
+  else if(c.job==='ranger'&&['ranger-arrowstorm','sniper-auto'].includes(id))key='rangerStorm';
+  else if(RANGED_WEAPON_KINDS.has(weaponKind)||
+    (!weaponKind&&(RANGED_FAMILIES.has(job?.family||c.job)||id==='rogue-bow'||id==='sc-bow'))){
+    key=id==='gun-shotgun'?'rangedBulwark':RANGED_PROC_BUILDS.has(id)?'rangedProc':RANGED_CONTROL_BUILDS.has(id)?'rangedControl':'ranged';
+  }else if(ASSASSIN_JOBS.has(c.job)||job?.family==='thief'||weaponKind==='Huuma Shuriken')key='fastMelee';
+  return {key,buildName,priorities:Object.keys(STAT_FOCUS[key])};
+}
 // The stat points that the selected combat build would spend, as an {attribute: raises} map a
 // player can commit with the allocate command. Each raise uses the same cost curve as manual training.
 export function autoAllocationPlan(c, budget = availablePoints(c)) {
-  const build = selectedBuild(c.job, c.buildId);
-  const style = build?.statStyle || build?.style || 'hybrid';
-  const key = CASTER_BUILDS.has(build?.id) ? 'caster' : STAT_FOCUS[style] ? style : 'hybrid';
-  const weights = STAT_FOCUS[key];
+  const weights = STAT_FOCUS[statAllocationFocus(c).key];
   const draft = { ...(c.attributes || {}) }, plan = {};
   let remaining = Math.max(0, budget);
   for (;;) {
@@ -231,7 +293,9 @@ export function autoAllocationPlan(c, budget = availablePoints(c)) {
       if (current >= attributeCapForLevel(c.level)) continue;
       const cost = statRaiseCost(1 + current);
       if (cost > remaining) continue;
-      const score = current / weight;
+      // Project the next raise rather than treating an untouched off-stat
+      // as urgent. Ties keep the advertised priority (object insertion order).
+      const score = (current + 1) / weight;
       if (!best || score < best.score - 1e-9) best = { id, score, cost };
     }
     if (!best) break;
@@ -475,7 +539,7 @@ export function stats(c, {legacyVitals=false}={}) {
   const footwearId=typeof footwear==='string'?footwear:footwear?.itemId;
   const footwearWalkPct=footwearId&&canEquipGear(c.job,footwearId,c.level)?footwearWalkingBonus(itemOfInstance(footwear)):0;
   return { ...job, speed: job.speed * 1.3 * (1+footwearWalkPct/100+swingHaste+Math.max(merchantMoveBonus(c),supportTimed(c,'whitesmith_cart_boost')?.speed||0)+(supplyBuff(c,'move') ? .25 : 0)+(supportTimed(c,'stalker_chase_walk')?.speed||0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
-    cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
+    cost:learned ? skillSpForJob(learned,learnedRankNow,c.job) : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
     baseCastTime, castTime, castReductionPct, instantCast,
@@ -486,6 +550,7 @@ export function stats(c, {legacyVitals=false}={}) {
     stellarInterval,
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + passive.skill,
+    healStatBonus:totalInt * 2 + passive.skill,
     crit,
     criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+enchantBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
@@ -3221,12 +3286,12 @@ function tryAutoBuffs(s, c) {
   }
   return false;
 }
-function useAutoSkill(s,c,target) {
+function useAutoSkill(s,c,target,spAssist=null) {
   if (tryAutoBuffs(s, c)) return;
   for (const slot of c.techniques?.slots || []) {
     if (slot?.auto && useTechnique(s, c, target, slot.id)) return;
   }
-  useSkill(s, c, target);
+  if(!useSkill(s, c, target)) spAssist?.();
 }
 // An area skill sweeps at most AREA_TARGETS foes; a strike skill hits exactly one.
 // Kept separate from the build rotation so a trained skill reads the same whether
@@ -3235,7 +3300,6 @@ const AREA_TARGETS = 3;
 // Casts per character are tracked by skill id so a rotation can hold several.
 // `SUMMON_LIFETIME` mirrors RO's timed falcon/warg/homunculus companions.
 const SUMMON_LIFETIME = 40;
-const skillCost = (def, rank) => Math.round(def.sp + (def.spPer || 0) * (Math.max(1, rank) - 1));
 const skillCooldownOf = (def, rank) => Math.round((def.cooldown + (def.cdPer || 0) * (Math.max(1, rank) - 1)) * 10) / 10;
 const skillValue = (def, rank) => sourceShapedSupport(def,rank,def.power + (def.powerPer || 0) * (Math.max(1, rank) - 1));
 const skillHits = (def, rank, maxRank) => {
@@ -3818,7 +3882,7 @@ function pulseEpiclesis(s,c,dt){
 // One cast of one skill, whatever its shape. Returns true when something landed.
 const encoreSongs=new Set(['song_of_bravery','apple_of_idun','dance_of_vigour','focus_deadly','magic_strings','marionette_control','windmill_rush','song_of_mana','moonlight_serenade','lover_symphony','echo_song']);
 const effectiveSkillCost=(c,def,rank)=>{
-  const base=skillCost(def,rank);
+  const base=skillSpForJob(def,rank,c.job);
   const discount=['sl_estun','sl_eske','sl_esma'].includes(def.id)?supportTimed(c,'sl_kaina')?.discount||0:0;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore')?.discount||0:0;
   const music=['marionette_control','magic_strings','dance_of_vigour'].includes(def.id)?.02*learnedRank(c,'performer_breath_control'):0;
@@ -3942,7 +4006,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
   const map = s.maps[c.mapId];
   const cost = costOverride ?? effectiveSkillCost(c,def,rank);
-  if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
+  const aid=emergencySpCommit.get(c);
+  const availableSp=aid?.id===def.id?Math.min(st.sp,c.sp+aid.potion.amount):c.sp;
+  if (availableSp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
   if(rangerSkillError(c,def.id))return false;
   if(merchantSkillBlock(c,def.id))return false;
   if(def.id==='cart_boost'){
@@ -4194,7 +4260,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const recipients = wholeParty && !['highness_heal','hp_benediction'].includes(def.id) ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (def.id==='potion_pitcher'?1+.02*learnedRank(c,'al_potion_craft'):1) * (['hp_benediction','high_sanctuary'].includes(def.id)?1+.02*learnedRank(c,'hp_mercy'):1) * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
+      const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(skillValue(def, rank) + c.level * 4 + (def.id==='first_aid'?st.skillBonus:st.healStatBonus) + st.skillPower) * st.healingMultiplier * (def.id==='potion_pitcher'?1+.02*learnedRank(c,'al_potion_craft'):1) * (['hp_benediction','high_sanctuary'].includes(def.id)?1+.02*learnedRank(c,'hp_mercy'):1) * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.id==='first_aid'?null:def.fx);
@@ -4456,6 +4522,11 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   return true;
 }
 function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,sonicDamage=0,damageVolley=null,landedHits=0}={}) {
+  const aid=emergencySpCommit.get(c);
+  if(aid?.id===def.id && c.sp<cost){
+    emergencySpCommit.delete(c);
+    drinkFieldPotion(s,c,aid.st,'sp',aid.potion);
+  }
   c.sp -= cost;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
@@ -4483,11 +4554,11 @@ function rotationSkills(c) {
 }
 // Check both the prediction and the actual instant cast. A Sura who has
 // reserved enough SP for Asura must not lose it when resolving the rotation.
-function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
+function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation,availableSp=c.sp){
   if(manual || !suraAsuraPreset(c,st) || (!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(target)) ||
     def.id==='asura_strike' || !['strike','area','ground'].includes(def.shape) || !rotation.includes('asura_strike'))return false;
   const asuraRank=learnedRank(c,'asura_strike');
-  return asuraRank>0 && c.sp-effectiveSkillCost(c,def,rank) <
+  return asuraRank>0 && availableSp-effectiveSkillCost(c,def,rank) <
     Math.max(st.sp*.28,effectiveSkillCost(c,SKILLS.asura_strike,asuraRank));
 }
 function isRangedOpener(def, stationary = false) {
@@ -4500,16 +4571,16 @@ function isRangedOpener(def, stationary = false) {
       (compiledRanged&&def.id==='grimtooth') ||
       (origin === 'lane' && Number.isFinite(def.renewal?.laneWidth)&&def.renewal.laneWidth>0));
 }
-function nextReadyRotationSkill(s, c, st, target, manual = false) {
+function nextReadyRotationSkill(s, c, st, target, manual = false, {availableSp=c.sp, filter=null} = {}) {
   const rotation=rotationSkills(c);
   for (const id of rotation) {
     const def = SKILLS[id], rank = learnedRank(c, id);
-    if (!def || ['sc_dimensional_door','deep_sleep_lullaby','gx_poison_smoke','so_warmer','so_vacuum','gen_illusion_doping','ranger_warg_dash','ranger_detonator','rg_piety','ab_oratio','performer_encore'].includes(id)||rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
+    if (!def || filter&&!filter(def) || ['sc_dimensional_door','deep_sleep_lullaby','gx_poison_smoke','so_warmer','so_vacuum','gen_illusion_doping','ranger_warg_dash','ranger_detonator','rg_piety','ab_oratio','performer_encore'].includes(id)||rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
     if(def.renewal?.stance&&!autoStanceReady(c,def))continue;
     if(def.renewal?.personal==='falling-stars' && renewalState(c).fallingStars?.until>s.time)continue;
     if(def.renewal?.personal==='soul-collection' && renewalState(c).soul?.until>s.time+2)continue;
     if(def.renewal?.allySp){
-      if(c.sp<effectiveSkillCost(c,def,rank))continue;
+      if(availableSp<effectiveSkillCost(c,def,rank))continue;
       if(partyMembers(s,c).some(v=>v!==c&&active(v)&&v.mapId===c.mapId&&distance(c,v)<=allySkillReach(c,def)&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67))
         return {id,def,rank,cost:effectiveSkillCost(c,def,rank)};
       continue;
@@ -4519,8 +4590,8 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if(def.renewal?.personal && renewalState(c).guard?.type===def.renewal.personal && renewalState(c).guard.until>s.time)continue;
     if(def.renewal?.imbue && renewalState(c).imbue?.until>s.time && renewalState(c).imbue?.hits>0)continue;
     const cost = effectiveSkillCost(c,def,rank);
-    if (wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation)) continue;
-    if (c.sp < cost || merchantSkillBlock(c,id) || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
+    if (wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation,availableSp)) continue;
+    if (availableSp < cost || merchantSkillBlock(c,id) || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
     if(def.id==='gx_poisoning_weapon'){
       if(!(supportTimed(c,id)?.charges>0))return {id,def,rank,cost};
       continue;
@@ -4665,7 +4736,7 @@ function resolveSkill(s, c, target, manual = false) {
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
-        const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(45 + c.level * 5 + st.skillBonus) * st.healingMultiplier));
+        const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(45 + c.level * 5 + st.healStatBonus) * st.healingMultiplier));
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
         ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
@@ -4747,6 +4818,59 @@ function interruptCast(s, c, force = false) {
   effect(s, c.mapId, c.x, c.y, 'Interrupted!', 'danger');
 }
 const offlinePotionUse=new WeakMap();
+function drinkFieldPotion(s,c,st,type,p,unit=1){
+  c[type]=Math.min(st[type],c[type]+p.amount*unit);
+  setCarriedSupply(c,p.id,carriedSupply(c,p.id)-1);
+  const counts=offlinePotionUse.get(s)?.get(c.id);
+  if(counts) counts[type]++;
+  effect(s,c.mapId,c.x,c.y,type==='hp'?'+HP Potion':'+SP Potion','heal');
+}
+// Only the bound, successful cast can debit emergency stock. This short-lived
+// context exists during a synchronous resolution; a windup stores just its
+// skill and target, not a paid potion or an inventory reservation.
+const emergencySpCommit=new WeakMap();
+function plannedSpAttack(s,c,st,target,{opener=false,stationary=false,only=null,canDrink=true}={}){
+  const tactics=effectiveTactics(c);
+  if(!tactics.autoSkill || tactics.spPotionAt<=0 || c.cast || c.cooldown>0 || c.element ||
+     !target || target.hp<=0 || target.mapId!==c.mapId ||
+     !sameFloorRoom(c.mapId,c,target) || !clearFloorLine(c.mapId,c,target))return null;
+  const eligible=def=>isRoutineSpDamageSkill(def)&&(!opener||isRangedOpener(def,stationary));
+  const filter=only ? def=>def.id===only&&eligible(def) : eligible;
+  if(only && !rotationSkills(c).includes(only))return null;
+  // If enough SP naturally returns during a windup, execute the bound skill
+  // normally. At selection time, never drink to skip an affordable attack.
+  const affordable=nextReadyRotationSkill(s,c,st,target,false,{filter});
+  if(affordable)return only?{...affordable,potion:null}:null;
+  if(!canDrink || c.sp>=st.sp)return null;
+  const potion=selectCarriedPotion(c,'sp',st.sp-c.sp,st.sp);
+  if(!potion)return null;
+  const availableSp=Math.min(st.sp,c.sp+potion.amount);
+  const ready=nextReadyRotationSkill(s,c,st,target,false,{availableSp,filter});
+  return ready&&ready.cost>c.sp?{...ready,potion}:null;
+}
+function commitSpAttack(s,c,st,target,ready){
+  if(ready.potion)emergencySpCommit.set(c,{id:ready.id,potion:ready.potion,st});
+  try{
+    return castSkillDef(s,c,st,ready.def,ready.rank,target);
+  }finally{
+    emergencySpCommit.delete(c);
+  }
+}
+function startSpAttack(s,c,st,target,options){
+  const ready=plannedSpAttack(s,c,st,target,options);
+  if(!ready)return false;
+  const aim=ready.id==='aimed_bolt', windup=aim?1:st.castTime;
+  if(windup>0){
+    c.cast={...(aim?{kind:'ranger-aimed-bolt'}:{}),
+      spAssistSkillId:ready.id,remaining:windup,total:windup,targetId:target.id,skill:ready.def.name};
+    c.status='fighting';c.stance='idle';
+    if(aim)effect(s,c.mapId,c.x,c.y,'Aiming','cast');
+    else effect(s,c.mapId,c.x,c.y,'Casting '+ready.def.name,'cast',ready.def.fx,castingCue(c,ready.def,windup));
+    return true;
+  }
+  return commitSpAttack(s,c,st,target,ready);
+}
+
 function tickCharacter(s, c, dt) {
   tickSupplyBuffs(c,dt);
   const renewalStateOnEntry=RENEWAL_BATTLE_STATE.get(c);
@@ -4793,17 +4917,15 @@ function tickCharacter(s, c, dt) {
   if (c.hp < regenCeiling) c.hp = Math.min(regenCeiling, c.hp + st.hpRegen * dt);
   // Auto-use consumes only the selected adventurer's actual field loadout.
   // Choose the lowest recovery that fills the gap; otherwise use the strongest carried.
+  let spPotionUsed=false;
   for(const [type,threshold] of [['hp',tactics.potionAt],['sp',tactics.spPotionAt]]) {
     if(c[type]>=st[type]*threshold)continue;
     const factor=id=>type==='hp'?(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId):1;
     const unit=type==='hp'?vitalityScale(c):1;
     const p=selectCarriedPotion(c,type,(st[type]-c[type])/unit,st[type]/unit,factor);
     if(!p)continue;
-    c[type]=Math.min(st[type],c[type]+p.amount*unit);
-    setCarriedSupply(c,p.id,carriedSupply(c,p.id)-1);
-    const counts=offlinePotionUse.get(s)?.get(c.id);
-    if(counts) counts[type]++;
-    effect(s,c.mapId,c.x,c.y,type==='hp'?'+HP Potion':'+SP Potion','heal');
+    drinkFieldPotion(s,c,st,type,p,unit);
+    if(type==='sp')spPotionUsed=true;
   }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
@@ -4814,6 +4936,16 @@ function tickCharacter(s, c, dt) {
   }
   // Deliberate spell windup suspends an existing Move without changing its
   // destination. A new explicit order can still interrupt it.
+  if(c.cast?.spAssistSkillId){
+    c.cast.remaining=Math.max(0,c.cast.remaining-dt);
+    if(c.cast.remaining>1e-6)return;
+    const {targetId,spAssistSkillId}=c.cast;
+    c.cast=null;
+    const target=s.maps[c.mapId].monsters.find(m=>m.id===targetId&&m.hp>0);
+    const ready=plannedSpAttack(s,c,st,target,{only:spAssistSkillId,canDrink:!spPotionUsed});
+    if(ready)commitSpAttack(s,c,st,target,ready);
+    return;
+  }
   if(c.cast?.kind==='ranger-aimed-bolt'){
     c.cast.remaining=Math.max(0,c.cast.remaining-dt);
     if(c.cast.remaining>1e-6)return;
@@ -4883,7 +5015,8 @@ function tickCharacter(s, c, dt) {
   const stationarySkillReach = rangedOpeners.reduce((max,def)=>Math.max(max,skillReach(st,def,c)),0);
   const inStationarySkillReach = m => distance(c,m)<=stationarySkillReach &&
     sameFloorRoom(c.mapId,c,m) && clearFloorLine(c.mapId,c,m) &&
-    isRangedOpener(nextReadyRotationSkill(s,c,st,m)?.def,true);
+    (isRangedOpener(nextReadyRotationSkill(s,c,st,m)?.def,true) ||
+     !spPotionUsed&&Boolean(plannedSpAttack(s,c,st,m,{opener:true,stationary:true})));
   const allowed = m => m && m.hp > 0 && !m.isFieldMvp && (targetKind === 'all' || m.kind === targetKind) &&
     (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
     (!stationary || inWeaponReach(m) || inStationarySkillReach(m));
@@ -4967,6 +5100,9 @@ function tickCharacter(s, c, dt) {
       face(c,target);
       if (useSkill(s,c,target)) { c.status='fighting'; return; }
     }
+    if(tactics.spPotionAt>0&&!spPotionUsed && startSpAttack(s,c,st,target,{opener:true,stationary})){
+      face(c,target);c.status='fighting';return;
+    }
   }
   if (!stationary && !attackNow && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
   if (!stationary && !attackNow && d < desired - 0.8 && role !== 'frontline') {
@@ -4987,7 +5123,11 @@ function tickCharacter(s, c, dt) {
     if (distance(before, c) > 0.01) return;
   }
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
-  if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
+  if (!resurrectionPending && tactics.autoSkill) {
+    const fundAttack=tactics.spPotionAt>0&&!spPotionUsed
+      ? ()=>startSpAttack(s,c,st,target,{stationary}) : null;
+    useAutoSkill(s,c,target,fundAttack);
+  }
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
     const interval = st.interval;

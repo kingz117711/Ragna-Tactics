@@ -67,7 +67,7 @@ export {
   skillSp as skillSpDef, skillCooldown as skillCooldownDef, skillPower, rankValue,
 } from './skillcore.js';
 // Convenience wrappers: the UI and the sim ask by skill id, not by definition.
-export function skillSp(id, rank = 1) { return skillDef(id) ? skillSpDef(skillDef(id), rank) : 0; }
+export function skillSp(id, rank = 1, job) { return skillDef(id) ? skillSpDef(skillDef(id), rank, job) : 0; }
 export function skillCooldown(id, rank = 1) { return skillDef(id) ? skillCooldownDef(skillDef(id), rank) : 0; }
 // Back-compat: the catalog's legacy hand-written copy read `power` as a
 // multiplier, and some older callers ask for it by that name.

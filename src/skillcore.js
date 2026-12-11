@@ -1,3 +1,5 @@
+import {skillDamageRole} from './combat-tuning.js';
+
 // Skill authoring core: the shape every skill in the catalog is built from, plus
 // the pure helpers the simulation and UI share. No DOM, no side effects.
 //
@@ -72,7 +74,34 @@ export function defineSkill(id, row) {
 
 // Values at a rank (1-based). Rank 1 is the authored base.
 export const rankValue = (base, per, rank = 1) => base + per * (Math.max(1, Math.min(rank || 1, 99)) - 1);
-export function skillSp(skill, rank = 1) { return Math.round(rankValue(skill.sp, skill.spPer, rank)); }
+// Some catalog rows use attack shapes for targeting and use their numeric
+// power as status strength. Others pay with a second resource or prerequisite
+// state. Neither belongs to the repeatable SP-sustain discount or early drinks.
+const SP_SPECIAL_ACTIONS = new Set([
+  'ab_oratio','gloomy_day','cultivate_plant','so_warmer','so_vacuum',
+  'gen_illusion_doping','sc_dimensional_door','deep_sleep_lullaby',
+  'ranger_warg_dash','ranger_detonator','gx_poison_smoke','sc_deadly_infection',
+  'ac_venom_splasher','dagger_ambush','gx_counter_slash','sr_fallen_empire',
+  'chain_crush_combo','rl_dragon_tail',
+]);
+export function isRoutineSpDamageSkill(skill) {
+  const rule = skill?.renewal;
+  if (!skill || SP_SPECIAL_ACTIONS.has(skill.id) || rule?.allySp || rule?.hpCost ||
+      rule?.revive || rule?.spendSoul || rule?.consumeStatus) return false;
+  return ['single','area','control','delayed'].includes(skillDamageRole(skill));
+}
+export function skillSp(skill, rank = 1, job) {
+  const base = Math.round(rankValue(skill.sp, skill.spPer, rank));
+  // Keep free actions free and resource finishers, utility and revives at
+  // their authored cost. The regular rotation gets the sustain discount.
+  if (base <= 0 || skill.renewal?.allySp || skill.renewal?.hpCost || skill.renewal?.revive) return base;
+  if (skill.id === 'holy_light') return job === 'acolyte' ? Math.max(1, base - 6) : base;
+  const role = skillDamageRole(skill);
+  const rate = skill.shape === 'heal' && skill.id !== 'first_aid' ? .7
+    : isRoutineSpDamageSkill(skill) ? role === 'single' ? .45 : .53
+    : 1;
+  return Math.max(1, Math.round(base * rate));
+}
 export function skillCooldown(skill, rank = 1) { return Math.round(rankValue(skill.cooldown, skill.cdPer, rank) * 10) / 10; }
 export function skillPower(skill, rank = 1) { return Math.round(rankValue(skill.power, skill.powerPer, rank) * 100) / 100; }
 

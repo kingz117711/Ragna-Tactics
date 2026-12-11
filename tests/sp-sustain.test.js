@@ -11,7 +11,7 @@ test('the SP regen bonus starts after Base 10 and caps at Base 50',()=>{
  c.level=50;assert.ok(Math.abs(stats(c).regen-base-.8)<1e-9);
  c.level=150;assert.ok(Math.abs(stats(c).regen-base-.8)<1e-9);
 });
-test('rank-ten Sonic Blow costs 19 and retains both damage hits and cooldown',()=>{
+test('rank-ten Sonic Blow costs 9 and retains both damage hits and cooldown',()=>{
  const sonic=SKILLS.sonic_blow;
  const s=createGame(41), c=s.characters[0], ids=[c.id], mapId='sphinx-hall';
  Object.assign(c,{job:'assassin',level:50,jobLevel:32,skills:{sonic_blow:10},activeSkill:'sonic_blow',activeSkills:['sonic_blow']});
@@ -21,7 +21,7 @@ test('rank-ten Sonic Blow costs 19 and retains both damage hits and cooldown',()
  c.sp=23; s.seed=0;
  assert.equal(command(s,{type:'manual-hotbar-slot',ids,slot:0,skillId:'sonic_blow'}),null);
  assert.equal(command(s,{type:'manual-skill',ids,skillId:'sonic_blow',mapId,targetId:enemy.id}),null);
- assert.equal(c.sp,4);
+ assert.equal(c.sp,14);
  assert.equal(sonic.cooldown,5);
  assert.equal(sonic.hits,2);
 });

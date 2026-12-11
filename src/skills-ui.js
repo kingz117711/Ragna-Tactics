@@ -196,7 +196,7 @@ export function skillRow(c, id) {
       <p>${esc(def.desc)}</p>
       ${isPassive
         ? `<small>${esc(passiveSummary(def, rank))}</small>`
-        : `<small>${skillSp(id, Math.max(1, rank))} SP · ${skillCooldown(id, Math.max(1, rank))}s CD · ${esc(skillKindLabel(def))}${effects ? ' · ' + effects : ''}${def.shape === 'revive' ? ' · 30% HP restored' : ` · power ${current.toFixed(2)}×${maxed ? '' : ` → ${nextPower.toFixed(2)}×`}`} · ${esc(fxLabel(id))}</small>`}
+        : `<small>${skillSp(id, Math.max(1, rank), c.job)} SP · ${skillCooldown(id, Math.max(1, rank))}s CD · ${esc(skillKindLabel(def))}${effects ? ' · ' + effects : ''}${def.shape === 'revive' ? ' · 30% HP restored' : ` · power ${current.toFixed(2)}×${maxed ? '' : ` → ${nextPower.toFixed(2)}×`}`} · ${esc(fxLabel(id))}</small>`}
       <div class="skill-row-meta">${reason ? `<small class="skill-reason">${reason}</small>` : ''}</div>
     </div>
     <div class="skill-row-actions">
@@ -359,7 +359,7 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
       const def = SKILLS[id], rank = learnedRank(c, id), curIdx = slots.indexOf(id);
       return `<button type="button" class="slot-picker-option ${curIdx === activeSlotSel ? 'is-current' : ''}" data-assign-combo-slot="${activeSlotSel}" data-skill="${esc(id)}" ${canEdit ? '' : 'disabled'}>
         ${skillIcon(id)}
-        <span class="slot-picker-copy"><strong>${esc(def.name)} <em>Lv. ${rank}</em></strong><small>${skillSp(id, rank)} SP · ${skillCooldown(id, rank)}s${curIdx >= 0 ? ` · #${curIdx + 1}` : ''}</small></span>
+        <span class="slot-picker-copy"><strong>${esc(def.name)} <em>Lv. ${rank}</em></strong><small>${skillSp(id, rank, c.job)} SP · ${skillCooldown(id, rank)}s${curIdx >= 0 ? ` · #${curIdx + 1}` : ''}</small></span>
       </button>`;
     }).join('')}</div>` : '<p class="tiny muted">Train an active skill below first.</p>'}
   </div>` : '';
@@ -373,7 +373,7 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
       const def = SKILLS[id], rank = learnedRank(c, id), curIdx = buffSlots.indexOf(id);
       return `<button type="button" class="slot-picker-option ${curIdx === activeBuffSel ? 'is-current' : ''}" data-assign-buff-slot="${activeBuffSel}" data-skill="${esc(id)}" ${canEdit ? '' : 'disabled'}>
         ${skillIcon(id)}
-        <span class="slot-picker-copy"><strong>${esc(def.name)} <em>Lv. ${rank}</em></strong><small>${skillSp(id, rank)} SP · ${skillCooldown(id, rank)}s${curIdx >= 0 ? ` · B${curIdx + 1}` : ''}</small></span>
+        <span class="slot-picker-copy"><strong>${esc(def.name)} <em>Lv. ${rank}</em></strong><small>${skillSp(id, rank, c.job)} SP · ${skillCooldown(id, rank)}s${curIdx >= 0 ? ` · B${curIdx + 1}` : ''}</small></span>
       </button>`;
     }).join('')}</div>` : `<p class="tiny muted">Train a buff skill first${teachableBuffNames.length ? ` (${esc(teachableBuffNames.join(', '))})` : ''}.</p>`}
   </div>` : '';
@@ -412,7 +412,7 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
             ${skillIcon(id, { size: 'sm' })}
             <span class="combo-slot-info">
               <strong>${esc(def.name)} <em>Lv. ${rank}</em></strong>
-              <small>${skillSp(id, rank)} SP · ${skillCooldown(id, rank)}s</small>
+              <small>${skillSp(id, rank, c.job)} SP · ${skillCooldown(id, rank)}s</small>
             </span>
           </button>
           <div class="combo-slot-btns">
@@ -460,7 +460,7 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
             ${skillIcon(id, { size: 'sm' })}
             <span class="combo-slot-info">
               <strong>${esc(def.name)} <em>Lv. ${rank}</em></strong>
-              <small>${skillSp(id, rank)} SP · ${skillCooldown(id, rank)}s</small>
+              <small>${skillSp(id, rank, c.job)} SP · ${skillCooldown(id, rank)}s</small>
             </span>
           </button>
           <div class="combo-slot-btns">
@@ -482,6 +482,6 @@ export function learnedSkillRows(c) {
     const isPassive = def.shape === 'passive';
     const active = activeSkillId(c) === id;
     const canEdit = canEditFieldLoadout(c);
-    return `<article class="workspace-item">${skillIcon(id)}<div><strong>${esc(def.name)} <span class="tiny muted">Lv. ${learnedRank(c, id)}/${def.maxRank}</span></strong><p>${esc(def.desc)}</p><small>${isPassive ? esc(passiveSummary(def, learnedRank(c, id))) : `${skillSp(id, learnedRank(c, id))} SP · ${skillCooldown(id, learnedRank(c, id))}s · ${esc(fxLabel(id))}`}</small></div>${isPassive ? '<span class="skill-passive-state">Always active</span>' : `<button data-workspace-active="${esc(id)}" ${canEdit && !active ? '' : 'disabled'}>${active ? 'Casting' : 'Cast this'}</button>`}</article>`;
+    return `<article class="workspace-item">${skillIcon(id)}<div><strong>${esc(def.name)} <span class="tiny muted">Lv. ${learnedRank(c, id)}/${def.maxRank}</span></strong><p>${esc(def.desc)}</p><small>${isPassive ? esc(passiveSummary(def, learnedRank(c, id))) : `${skillSp(id, learnedRank(c, id), c.job)} SP · ${skillCooldown(id, learnedRank(c, id))}s · ${esc(fxLabel(id))}`}</small></div>${isPassive ? '<span class="skill-passive-state">Always active</span>' : `<button data-workspace-active="${esc(id)}" ${canEdit && !active ? '' : 'disabled'}>${active ? 'Casting' : 'Cast this'}</button>`}</article>`;
   }).join('');
 }

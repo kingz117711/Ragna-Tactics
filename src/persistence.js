@@ -1,3 +1,4 @@
+import {isRoutineSpDamageSkill} from './skillcore.js';
 import {validSkillRefund} from './skill-refund.js';
 import {fieldVariantFloor} from './field-route-balance.js';
 import {stagedFieldLedger} from './field-card-earnings.js';
@@ -295,6 +296,15 @@ export function validateState(s, migration = null) {
     }else if(c.cast?.kind==='ranger-aimed-bolt'){
       valid(c.job==='ranger'&&learnedRank(c,'aimed_bolt')>0&&c.cast.skill==='Aimed Bolt'&&c.cast.total===1&&c.cast.remaining<=1&&typeof c.cast.targetId==='string');
     }else if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
+    if(c.cast?.spAssistSkillId!==undefined){
+      const cast=c.cast,id=cast.spAssistSkillId;
+      const def=typeof id==='string'&&own(SKILLS,id)?SKILLS[id]:null;
+      // The saved windup binds an attack, never an inventory debit. Cancel a
+      // stale or invalid marker rather than failing the player's whole save.
+      if(!def||!isRoutineSpDamageSkill(def)||!canLearnSkill(c.job,id)||!learnedRank(c,id)||
+         cast.skill!==def.name||typeof cast.targetId!=='string'||cast.remaining>cast.total||
+         (id==='aimed_bolt'?cast.kind!=='ranger-aimed-bolt':cast.kind!==undefined)) c.cast=null;
+    }
     valid(c.refine === undefined || (Number.isInteger(c.refine) && finite(c.refine,0,REFINEMENT.length-1) && (!c.refine || c.equipment !== 'training')));
     valid(c.card == null || (c.equipment !== 'training' && own(CARDS, c.card)));
     valid(c.cardStars === undefined || (own(CARDS,c.card) && validCardStars(c.cardStars)));
