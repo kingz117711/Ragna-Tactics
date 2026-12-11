@@ -28,7 +28,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Unit, simulation and data contracts
         run: node scripts/release-safety.mjs unit
       - name: Release artifact and production entry point
@@ -37,6 +37,7 @@ jobs:
         run: |
           npm run build
           npm run test:build
+          PLAYWRIGHT_BUILD_BROWSER=webkit npm run test:build
       - name: Desktop and mobile player journeys
         run: node scripts/release-safety.mjs browser
       - name: Preserve browser diagnostics on failure

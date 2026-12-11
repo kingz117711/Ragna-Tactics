@@ -7,7 +7,6 @@ const CHANNEL = 'ragna-tavern-roster-v1';
 // These are the exact detached body routes in the fixed seated bank.
 const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
   'knight','priest','wizard','blacksmith','hunter','assassin']);
-const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel","blueMoonLoliRuri","himmelmezSpear","bookOfSkulls","archangelMovingWings"]);
 function nativeTavernLook(job,sex) {
   return nativeTavernLookIndex[job+':'+sex]??null;
 }
@@ -17,7 +16,7 @@ export function hasNativeTavernBody(job,sex) {
 function tavernAccessoryFits(job,slot,id,sex) {
   const native=nativeTavernLook(job,sex);
   if(native)return native.accessories.includes(id);
-  return seatedHairJobs.has(job) && id!=='blackThunder' && (slot!=='Back'||seatedBackAccessories.has(id));
+  return seatedHairJobs.has(job)&&Boolean(FREE_ACCESSORIES[slot]?.[id]);
 }
 export function unfittedTavernAccessories(job,appearance,sex) {
   return Object.entries(accessoryAppearance(appearance)).filter(([slot,id])=>!tavernAccessoryFits(job,slot,id,sex))
@@ -157,7 +156,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b10fb759b3c6e7dd';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b5d90b81d125e778';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

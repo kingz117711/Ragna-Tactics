@@ -12,7 +12,7 @@ const nodeTests = [
   'bag-capacity', 'two-handed-gear', 'trade-in', 'potion-restock',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
   'cooperative-offline-replay', 'cloudflare-worker',
-  'wardrobe', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
+  'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
 ].map(name => `tests/${name}.test.js`);
 const browserTests = [
   'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',

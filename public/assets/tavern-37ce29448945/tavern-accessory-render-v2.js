@@ -78,6 +78,16 @@
   const layers=[],names=[],stamps=[],frame=row*8+face;
   const cosmeticTime=cosmeticMotion?.matches?0:performance.now();
   for(const name of unit.accessories){
+   if(globalThis.ragnaTavernClassicAccessoryFits?.items.includes(name)){
+    const body=globalThis.tavernSeatedHairBank?.bodies?.[key];
+    const pin=body?.pin===selected.data.sha256;
+    const i=pin?body.rows[frame]:null;
+    const fit=Number.isInteger(i)?globalThis.tavernNativeLook?.classicPiece(name,unit.sex,key,face,row,body.attach[i],cosmeticTime,onReady):null;
+    if(!fit)continue;
+    names.push(name);stamps.push(name+':'+fit.stamp);
+    for(const layer of fit.layers)layers.push({img:fit.img,layer});
+    continue;
+   }
    const useSelected=selectedNames.has(name);
    const useBatch=batchNames.has(name);
    const useFitted=Object.hasOwn(fittedIds,name);

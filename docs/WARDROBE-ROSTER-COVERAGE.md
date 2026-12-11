@@ -15,23 +15,29 @@ protects legacy appearances with invalid hair fields.
 
 ## Fitting methods and limits
 
-- The 19 original layered jobs and the restored GX/Ranger fits are unchanged.
+- The 19 original field fits and the restored GX/Ranger fits are unchanged.
+  Tavern now includes Black Thunder on the 19 original jobs and the missing
+  Back accessories on the 13 classic jobs, instead of dropping their saved IDs.
 - The 36 remaining jobs use original accessory artwork and their own original
   character sprites. A per-frame same-facing transfer matches the detached head
   silhouette where possible; Back uses a neck/upper-back anchor. It otherwise
   uses the closest same-facing source pose. Tavern uses its own existing
-  standing, walking and seated head tracks, with the original effect timing.
+  standing, walking and seated head tracks. Rigid Back accessories use
+  shifts measured from each body’s shoulder pixels, not from hair motion.
+  Authored animated effects retain their original timing.
 - The generated field table is not a claim of class-authored accessory art.
   Large garments and unusual attack frames can require extra fit adjustments.
   These transforms are scoped to cosmetics and do not change base animations.
 
 ## Regression coverage
 
-The normal suite audits every selectable job and both models, round-trips
+The normal suite audits every selectable job and both models, verifies each accepted ID reaches the Tavern roster, round-trips
 a four-slot costume, and checks the generated per-frame sources and exact
 body atlas pins. When a body atlas changes, regenerate fits and review them.
 The browser test exercises the visible picker and samples actual sandboxed
-Tavern renders in stand/walk/sit on both body models of all 38 restored jobs.
+Tavern renders in stand/walk/sit on both body models of all 57 jobs. A
+second browser fixture verifies live Tavern rendering from saved Priest and
+Lord Knight looks, not just the in-memory picker.
 This checks repeatable behavior, not every pairing of accessory, direction
 and animation frame by eye.
 

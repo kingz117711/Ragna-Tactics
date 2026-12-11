@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {JOBS,jobIsSelectable} from '../src/data.js';
 import {createGame,command} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 import {FREE_ACCESSORIES,supportsWardrobeAccessory,accessoryLayerIds,transferredWardrobePiece} from '../src/wardrobe.js';
+import {tavernRoster,unfittedTavernAccessories} from '../src/tavern.js';
+import pinnedSlots from './wardrobe-slots-baseline.json' with {type:'json'};
 import {nativeTavernLookIndex} from '../src/tavern-native-look-catalog.js';
 import exact from '../src/wardrobe-fit-transfers.json' with {type:'json'};
 import fits from '../src/wardrobe-roster-fits.json' with {type:'json'};
@@ -16,10 +19,18 @@ const assetIndex=parse('../public/assets/index.json');
 const legacy={...parse('../public/assets/cosmetic-wardrobe/catalog.json').assets,...parse('../public/assets/cosmetic-wardrobe/extra-accessories-v1.json').assets};
 
 test('every selectable job offers and reloads the full catalog on both models',()=>{
+ // Detect a removed or moved saved ID even if a replacement keeps the total 98.
+ for(const [slot,ids] of Object.entries(pinnedSlots))
+  for(const id of ids)assert.ok(Object.hasOwn(FREE_ACCESSORIES[slot],id),`Lost saved ID ${slot}:${id}`);
  assert.equal(items.length,98);
  assert.ok(selected.length>=57);
  for(const [job,{native}] of selected)for(const sex of ['m','f']){
-  for(const [slot,name] of items)assert.equal(supportsWardrobeAccessory(native,slot,name),true,`${job}:${sex}:${slot}:${name}`);
+  for(const [slot,name] of items){
+   const subject=`${job}:${sex}:${slot}:${name}`,appearance={accessories:{[slot]:name}};
+   assert.equal(supportsWardrobeAccessory(native,slot,name),true,subject);
+   assert.deepEqual(unfittedTavernAccessories(job,appearance,sex),[],subject);
+   assert.deepEqual(tavernRoster([{job,sex,appearance}])[0].accessories,[name],subject);
+  }
   if(fits.calibrated.includes(native)||exact.jobs.includes(native)){
    const config=nativeTavernLookIndex[job+':'+sex];
    assert.deepEqual(new Set(config?.accessories),new Set(items.map(x=>x[1])));
@@ -77,4 +88,31 @@ test('Tavern source assets load in every facing for all 98 accessories',()=>{
    for(const mode of ['idle','walk','sit'])assert.equal(source[mode].length,8,key+':'+mode);
   }
  }
+});
+
+test('classic and calibrated Back routes use actor-specific fit data',()=>{
+ const text=name=>readFileSync(new URL('../public/assets/tavern-37ce29448945/'+name,import.meta.url),'utf8');
+ const legacy=JSON.parse(text('tavern-classic-accessory-fits-v1.js').match(/=({[^\n]+});/)[1]);
+ assert.equal(Object.keys(legacy.actors).length,26);
+ assert.equal(legacy.items.length,16);
+ for(const r of Object.values(legacy.actors)){
+  assert.equal(Object.keys(r.tracks).length,112);
+  assert.ok(r.sha256&&Object.values(r.tracks).every(([,i,x,y])=>[i,x,y].every(Number.isInteger)));
+ }
+ const configs=JSON.parse(text('native-look-index-v1.js').match(/globalThis\.ragnaTavernNativeLookIndex=({[^\n]+});/)[1]);
+ for(const r of Object.values(configs).filter(r=>r.calibrated)){
+  assert.deepEqual(new Set(r.garments),new Set(Object.keys(FREE_ACCESSORIES.Back)));
+  assert.equal(Object.keys(r.garmentShift).length,24);
+  assert.ok(Object.values(r.garmentShift).every(poses=>poses.length&&poses.every(([x,y])=>Number.isInteger(x)&&Number.isInteger(y))));
+ }
+});
+
+test('the parent and room always fetch the same generation of costume files',()=>{
+ const read=name=>readFileSync(new URL('../public/assets/tavern-37ce29448945/'+name,import.meta.url),'utf8');
+ const files=['native-look-index-v1.js','native-look-render-v1.js','tavern-classic-accessory-fits-v1.js',
+  'tavern-accessory-render-v2.js','seated-hair-render-v2.js'];
+ const hash=createHash('sha256').update(files.map(read).join('')).digest('hex').slice(0,16);
+ const parent=readFileSync(new URL('../src/tavern.js',import.meta.url),'utf8');
+ assert.ok(parent.includes('nativeLooks='+hash),'Tavern parent has a stale costume generation');
+ for(const file of files)assert.ok(read('map-v1.html').includes(file+'?coverage='+hash),'Wrong generation for '+file);
 });

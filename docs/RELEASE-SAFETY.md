@@ -10,6 +10,9 @@ renamed script or regenerated file can break a route far from the diff.
   smoke must not be described as a clean full-suite run.
 - The real production build boots from exported files, with its release marker,
   no initial runtime exceptions or missing requests, and the starter roster.
+  It also verifies first-frame canvas sizing without ResizeObserver in desktop
+  Chromium and phone-size WebKit, so a Chromium viewport alone is not the
+  only mobile release signal.
 - The browser smoke walks through the **visible main menu** at desktop and phone
   sizes: Bag opens inventory controls; World opens the current Atlas and
   search; Tavern opens Wardrobe, shows actual accessories in all four slots,
@@ -39,10 +42,11 @@ To reproduce locally on Node 22+:
 
 ```sh
 npm ci
-npx playwright install chromium
+npx playwright install chromium webkit
 node scripts/release-safety.mjs unit
 npm run build
 npm run test:build
+PLAYWRIGHT_BUILD_BROWSER=webkit npm run test:build
 node scripts/release-safety.mjs browser
 ```
 
@@ -50,5 +54,5 @@ The static verifier defaults to Chromium (as CI does). To verify the same
 export in WebKit, install that Playwright engine, then run
 `PLAYWRIGHT_BUILD_BROWSER=webkit npm run test:build`. A custom local executable
 can be selected with `PLAYWRIGHT_BUILD_EXECUTABLE_PATH`. Keep browser errors
-visible; the original production export exhibited a WebKit first-frame
-`InvalidStateError` in ground-detail drawing.
+visible; the original production export failed the no-observer check with a
+first-frame renderer error. This is now covered in CI, not suppressed.
