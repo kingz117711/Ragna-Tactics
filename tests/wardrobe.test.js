@@ -79,7 +79,8 @@ test('expanded native presets all keep class-specific layers and human-only cove
  for(const [key,[metaFile,image]] of Object.entries(proof.bodies)){
   const [,native,sex]=key.split('-'), job=Number(native), record=index.classWardrobe[key];
   assert.equal(supportsWardrobe(job),true);
-  assert.equal(supportsWardrobeAccessories(job),false);
+  // Guillotine Cross has its own independently fitted expanded accessories.
+  assert.equal(supportsWardrobeAccessories(job),job===4059);
   assert.deepEqual([record.meta,record.image],[metaFile,image]);
   const metadata=JSON.parse(readFileSync(new URL('../public/assets/wardrobe/classes/'+metaFile,import.meta.url)));
   metadata.poses=metadata.poses.map(ids=>ids.map(id=>metadata.layers[id]));
