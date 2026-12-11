@@ -822,7 +822,19 @@ const LEGACY_SETS = [
 ].map(set => ({ ...set, progression: true, legacyProgression: true }));
 export const RECOGNIZED_GEAR_SETS = [...GEAR_SETS, ...ARMORY_SETS, ...ARMORY_ACCESSORY_SETS,
   ...LEGACY_SETS, ...BOSS_GEAR_SETS];
-export const ALL_GEAR_SETS = BOSS_GEAR_SETS;
+// The sets that carry an activatable bonus. This used to be BOSS_GEAR_SETS alone,
+// so the eight real rAthena combinations in GEAR_SETS were listed in the catalog -
+// and asserted by tests - while gearSetsFor()/gearSetOf() knew nothing about them.
+// A combination could be worn in full and still apply nothing.
+//
+// It deliberately excludes ARMORY_SETS and ARMORY_ACCESSORY_SETS: those role and
+// accessory sets are defined to grant base stats only and stay bonus-free (see
+// tests/progression-sets.test.js), and LEGACY_SETS belong to older saves.
+//
+// Boss combinations are the boss-flagged members of the same list, keeping the
+// original meaning of "a boss combination" available to callers and tests.
+export const ALL_GEAR_SETS = [...GEAR_SETS, ...BOSS_GEAR_SETS];
+export const BOSS_GEAR_COMBOS = ALL_GEAR_SETS.filter(set => set.boss);
 export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
 const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();

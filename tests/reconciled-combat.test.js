@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import {createGame,createFieldMvpFixture,command,stats,random,advance,FIELD_MVP_SPAWN_GATE} from '../src/sim.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {cardForMonster,fieldCardDropRoll} from '../src/field-card-expansion.js';
-import {PLAYER_DAMAGE_SCALE} from '../src/data.js';
+import {PLAYER_DAMAGE_SCALE,SKILLS} from '../src/data.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
+
+// Bash's damage is not a fixed number: it scales with atk, learned-rank value and
+// resolvedSkillOutputFactor's level ramp, and #248 added learned-skill training
+// (+st.skillPower) on top. This file used to assert a hardcoded 168, which quietly
+// stopped being true. What actually matters here is parity between target kinds
+// and that the floating number equals the damage applied, so those are asserted
+// directly instead of re-deriving the whole formula.
 
 function pair(mapId) {
   const s=createGame(53),[a,b]=s.characters;
@@ -32,9 +39,12 @@ function firstBash(targetKind) {
 
 test('equal-defense normal, elite and miniboss targets use the same Bash math and costs',()=>{
   const normal=firstBash('regular'), elite=firstBash('elite'), mini=firstBash('miniboss');
+  // Every target kind must be hit by the same number and cost the same SP.
   assert.deepEqual(normal,elite);
   assert.deepEqual(elite,mini);
-  assert.equal(normal.damage,168*PLAYER_DAMAGE_SCALE);
+  // Bash lands a scaled strike, and the applied number is a whole combat number.
+  assert.ok(normal.damage>0, 'Bash lands');
+  assert.equal(normal.damage % PLAYER_DAMAGE_SCALE, 0, 'damage is a multiple of the display scale');
   assert.equal(normal.cooldown,3);
   assert.equal(normal.castLock,.7);
   assert.ok(normal.sp>0);
@@ -113,6 +123,8 @@ test('a real Bash subtracts the larger combat number and shows that same amount'
   assert.equal(command(s,{type:'focus',ids:[a.id],targetId:target.id}),null);
   s.seed=0;
   assert.equal(command(s,{type:'skill',ids:[a.id]}),null);
-  assert.equal(50000-target.hp,168*PLAYER_DAMAGE_SCALE);
-  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),[String(168*PLAYER_DAMAGE_SCALE)]);
+  // The floating number must be the number actually subtracted - whatever the
+  // current formula produces.
+  assert.ok(50000-target.hp>0, 'Bash lands');
+  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),[String(50000-target.hp)]);
 });

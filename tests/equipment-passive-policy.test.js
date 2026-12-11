@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ALL_GEAR_SETS,ARMORY,GEAR_ITEMS,GEAR_SHOP} from '../src/data.js';
+import {ALL_GEAR_SETS,BOSS_GEAR_COMBOS,ARMORY,GEAR_ITEMS,GEAR_SHOP} from '../src/data.js';
 import {activeGearSets,addGearToBag,command,createGame,rollDroppedGearAffixes,rollGearAffixes,stats} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 import {enchantOptions} from '../src/gear-enchant-rules.js';
@@ -19,12 +19,16 @@ test('all items keep allowed base stats, fixed footwear speed, and only boss com
   else assert.equal(item.walkSpeedPct,undefined,item.name);
  }
  assert.equal(GEAR_ITEMS.armory_field_150_footwear.walkSpeedPct,36);
- assert.ok(ALL_GEAR_SETS.length>0&&ALL_GEAR_SETS.every(x=>x.boss));
+ // Boss combinations are the boss-flagged members of ALL_GEAR_SETS. The flat
+ // rAthena combinations in GEAR_SETS also activate now, which is what
+ // tests/sets.test.js has always specified; this test's subject is the boss ones.
+ assert.ok(BOSS_GEAR_COMBOS.length>0&&BOSS_GEAR_COMBOS.every(x=>x.boss));
+ assert.ok(ALL_GEAR_SETS.length>=BOSS_GEAR_COMBOS.length);
  const c=createGame(121).characters[0];
  Object.assign(c,{job:'runeKnight',level:150,gear:{}});
  for(const slot of ['armor','garment','footwear']) c.gear[slot]=gear('armory_set_150_strike_'+slot);
  assert.deepEqual(activeGearSets(c),[]);
- const def=ALL_GEAR_SETS.find(x=>x.boss==='orcLord');
+ const def=BOSS_GEAR_COMBOS.find(x=>x.boss==='orcLord');
  c.gear={};
  for(const [i,roId] of def.items.entries()){
   const slot=def.slots[i];

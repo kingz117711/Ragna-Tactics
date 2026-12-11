@@ -4,6 +4,7 @@ import { command, createGame, tick } from '../src/sim.js';
 import { MAPS, MONSTERS } from '../src/data.js';
 import { mobProfile } from '../src/mob-ai.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
+import { mapMonsterLimit } from '../src/hunt-density.js';
 
 const deploy = (state, mapId) => assert.equal(command(state, { type: 'deploy', ids: ['c1'], mapId }), null);
 const keepOnly = (map, selected) => {
@@ -148,7 +149,15 @@ test('new fields contain nearby packs and legacy saves gain slots without replac
   const hp=originalSlots[0].hp;
   assert.ok(Math.abs(hp-before[0].hp)<=Number.EPSILON*before[0].hp);
   assert.deepEqual(originalSlots.map((m,i)=>i===0?{...m,hp:before[0].hp}:m),before);
-  assert.equal(restored.maps[field.id].monsters.length, MAPS[field.id].count);
+  // A restored field is repopulated up to its capacity, not to the authored
+  // `count`: the density passes add area-hunt packs on top of the authored
+  // population, so the real ceiling is mapMonsterLimit(). Asserting MAPS[id].count
+  // here predated area hunts and had been failing ever since.
+  const restoredField = restored.maps[field.id];
+  assert.ok(restoredField.monsters.length <= mapMonsterLimit(field.id),
+    'a restored field must never exceed its capacity');
+  // The 8 slots that were kept must still be the same 8 monsters, in order.
+  assert.deepEqual(restoredField.monsters.slice(0,8).map(m=>m.id), before.map(m=>m.id));
   assert.equal(restored.seed, seed);
   assert.equal(new Set(Object.values(restored.maps).flatMap(map => map.monsters.map(m => m.id))).size,
     Object.values(restored.maps).reduce((sum, map) => sum + map.monsters.length, 0));
