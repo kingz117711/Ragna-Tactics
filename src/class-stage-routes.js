@@ -307,7 +307,7 @@ const routes={
   get 'sura-combo'(){return this['monk-combo'];},
   'monk-combo':path('Monk Combo Brawler',['raging_trifecta','chain_combo','investigate'],
    {iron_fists:10,raging_trifecta:10,chain_combo:5,investigate:10,monk_finger_offensive:5,dodge:10,heal:10,blessing:10},
-   'Use Trifecta and Chain Combo in close combat. Investigate gives you a separate strike; train Iron Fists for steady damage.',{gear:'Knuckle or mace',stats:'STR and AGI'}),
+   'Land Trifecta, then use Chain Combo on that same enemy within five seconds. Put Chain Combo before Trifecta in Auto Skills so it can follow up; other skills cancel the opening. Investigate is a separate strike.',{gear:'Knuckle or mace',stats:'STR and AGI'}),
   'monk-asura':path('Monk Iron Fist',['investigate','monk_finger_offensive','heal','blessing'],
    {investigate:10,monk_finger_offensive:5,dodge:10,iron_fists:10,chain_combo:5,raging_trifecta:10,heal:10,blessing:10},
    'Train Dodge and Iron Fists, use Investigate up close or Finger Offensive when out of melee range, and keep Heal for emergencies. Asura Strike comes at Champion.',{gear:'Knuckle or mace',stats:'STR and VIT'})

@@ -315,3 +315,19 @@ test('GX Ripper-first priority opens with Rolling Cutter and then uses Ripper',(
   assert.ok(seen.length>=2,JSON.stringify(seen));
   assert.deepEqual(seen.slice(0,2),['rolling_cutter','cross_ripper_slasher']);
 });
+
+test('Monk auto priority skips Chain Combo until Trifecta opens it',()=>{
+  const {s,c}=duel({job:'monk',level:90,mapId:'meadow',slots:['chain_combo','raging_trifecta'],gap:1,standing:true});
+  c.autoBattle.skillsOnly=true;c.sp=stats(c).sp;
+  const seen=[];let previous={};
+  for(let i=0;i<70;i++){
+    tick(s,STEP,{idleMaps:idleMaps('meadow')});
+    for(const id of ['raging_trifecta','chain_combo']){
+      const timer=c.skillTimers?.[id]||0;
+      if(timer>(previous[id]||0)+0.01)seen.push(id);
+      previous[id]=timer;
+    }
+  }
+  assert.ok(seen.length>=2,JSON.stringify(seen));
+  assert.deepEqual(seen.slice(0,2),['raging_trifecta','chain_combo']);
+});

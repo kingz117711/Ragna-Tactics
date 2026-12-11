@@ -212,6 +212,36 @@ test('Rolling Cutter counters expire and other skills clear them',()=>{
   assert.equal(renewalState(c).cutter,null);
 });
 
+test('Monk Chain Combo follows a landed Trifecta on the same target once',()=>{
+  const {s,c,mobs,cast,land}=fight('monk',{raging_trifecta:5,chain_combo:5});
+  const [a,b]=[mobs[2],mobs[3]]; Object.assign(a,{x:0,y:1});Object.assign(b,{x:1,y:1});
+  assert.match(cast('chain_combo',{targetId:a.id}),/Trifecta/);
+  assert.equal(cast('raging_trifecta',{targetId:a.id}),null);land();
+  assert.equal(renewalState(c).monkCombo.target,a);
+  assert.match(cast('chain_combo',{targetId:b.id}),/Trifecta/);
+  assert.equal(cast('chain_combo',{targetId:a.id}),null);land();
+  assert.equal(renewalState(c).monkCombo,null);
+  assert.match(cast('chain_combo',{targetId:a.id}),/cooldown|Trifecta/i);
+});
+
+test('Monk opening expires, other skills cancel it, and old standalone saves still work',()=>{
+  const {s,c,mobs,cast,land}=fight('monk',{raging_trifecta:5,chain_combo:5,investigate:1});
+  const m=mobs[2];Object.assign(m,{x:0,y:1});
+  assert.equal(cast('raging_trifecta',{targetId:m.id}),null);land();
+  s.time+=5;
+  assert.match(cast('chain_combo',{targetId:m.id}),/Trifecta/);
+  c.skillTimers.raging_trifecta=0;
+  assert.equal(cast('raging_trifecta',{targetId:m.id}),null);land();
+  assert.equal(cast('investigate',{targetId:m.id}),null);land();
+  assert.equal(renewalState(c).monkCombo,null);
+  delete c.skills.raging_trifecta;
+  assert.equal(cast('chain_combo',{targetId:m.id}),null);land();
+  const old=createGame(19), saved=old.characters[0];
+  Object.assign(saved,{job:'monk',jobLevel:40,skills:{chain_combo:5},activeSkills:[],activeSkill:null});
+  const loaded=decodeSave(encodeSave(old)).state.characters[0];
+  assert.equal(loaded.skills.chain_combo,5);
+});
+
 test('Sura sphere spenders have a precondition and consume actual spheres and HP',()=>{
   const {c,mobs,cast,land}=fight('sura',{sr_rising_dragon:2,sr_tiger_cannon:1,sr_rampage_blaster:3});
   assert.match(cast('sr_tiger_cannon',{targetId:mobs[3].id}),/spirit spheres/);

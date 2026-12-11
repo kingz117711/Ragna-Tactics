@@ -3517,6 +3517,13 @@ function activeCutter(s,c) {
   return state.cutter;
 }
 function renewalReadyError(s,c,def,target=null) {
+  // Grandfather characters who already learned Chain Combo without Trifecta.
+  // Once Trifecta is learned, Chain Combo is a short, same-target follow-up.
+  if(def.id==='chain_combo'&&learnedRank(c,'raging_trifecta')){
+    const opening=renewalState(c).monkCombo;
+    if(!(opening?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===opening.target&&m.hp>0)||
+       (target&&target!==opening.target))return 'Land Raging Trifecta Blow on this enemy first.';
+  }
   if(def.id==='ac_venom_splasher'&&target&&!(target.statuses?.poison?.remaining>0))return 'Choose a poisoned enemy for Venom Splasher.';
   if(def.id==='sc_deadly_infection'&&target&&!(target.statuses?.poison?.remaining>0))
     return 'Choose a poisoned enemy for Deadly Infection.';
@@ -4465,6 +4472,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const zen=def.id==='raging_palm_strike'&&championState.championZen?.until>s.time&&championState.championZen.charges>0
     ?championState.championZen:null;
   const ram=def.id==='cart_termination'?supportTimed(c,'whitesmith_cart_boost'):null;
+  if(def.id==='chain_combo')renewalState(c).monkCombo=null;
   if(def.id==='gx_counter_slash')renewalState(c).gxCounter=null;
   if(def.id==='sre_curse_explosion')renewalState(c).soulCurse=null;
   if(def.id==='sr_fallen_empire')renewalState(c).dragonCombo=null;
@@ -4591,6 +4599,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(landed&&markedShot)renewalState(c).sniperMark=null;
   if(landed&&def.id==='sniper_mark'&&target?.hp>0)renewalState(c).sniperMark={target,until:s.time+7,bonus:.06+rank*.012};
   if(landed&&def.id==='rl_crimson_marker'&&target?.hp>0)renewalState(c).crimsonMarker={target,until:s.time+5+rank*.6};
+  if(landed&&def.id==='raging_trifecta'&&target?.hp>0)renewalState(c).monkCombo={target,until:s.time+5};
   if(landed&&def.id==='sr_dragon_combo'&&target?.hp>0)renewalState(c).dragonCombo={target,until:s.time+5};
   if(landed&&def.id==='glacier_fist')championState.championChain={target,until:s.time+5};
   if(def.id==='chain_crush_combo')championState.championChain=null;
@@ -4619,6 +4628,7 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
   }
   c.sp -= cost;
   if(!['rolling_cutter','cross_ripper_slasher','dark_illusion'].includes(def.id))renewalState(c).cutter=null;
+  if(!['raging_trifecta','chain_combo'].includes(def.id))renewalState(c).monkCombo=null;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
   const seconds = skillCooldownOf(def, rank);
