@@ -1,5 +1,26 @@
 # Changelog
 
+## Auto battle: skills fire from where you stand, and nobody walks away mid-fight
+
+- Auto-battle skill openers now use the reach the skill actually has. The gate
+  only recognised skills carrying a `reach` field, but the compiled range
+  registry writes `range`, so 147 of 240 attack skills could never open a fight
+  and had to be walked into dagger range first. Bash, Fire Bolt and Double
+  Strafe now fire at their own range.
+- A ranged unit keeps the spacing it has earned instead of backing off every
+  time its weapon cooldown frees up. Measured over 60 s against real monsters,
+  Sniper spent 81% of a fight retreating before this and 6% after; Ranger 50% →
+  2%, Hunter 36% → 0%, Warlock 48% → 3%, Wizard 47% → 2%, Sage 49% → 2%. When a
+  unit does need to open a gap it now takes one deliberate step rather than
+  drifting a fraction of a unit per frame.
+- A rotation skill that is off cooldown but out of reach is no longer treated as
+  ready. Previously the cast was accepted and the hit silently dropped, and the
+  character never closed the gap: a Warlock on Rachel Sanctuary parked at 2.1
+  units from a 6-unit spell and dealt zero damage for 30 s.
+- Kills per minute with Auto Skill on versus off: Lord Knight 18 vs 6, Sniper 18
+  vs 11, Archbishop 4 vs 1.
+- New: `tests/auto-battle.test.js`.
+
 ## Skill ranges: every class casts from the real RO distance
 
 - Compile every attack skill's reach from rAthena's `db/re/skill_db.yml` (the
