@@ -7,19 +7,26 @@
   registry writes `range`, so 147 of 240 attack skills could never open a fight
   and had to be walked into dagger range first. Bash, Fire Bolt and Double
   Strafe now fire at their own range.
-- A ranged unit keeps the spacing it has earned instead of backing off every
-  time its weapon cooldown frees up. Measured over 60 s against real monsters,
-  Sniper spent 81% of a fight retreating before this and 6% after; Ranger 50% →
-  2%, Hunter 36% → 0%, Warlock 48% → 3%, Wizard 47% → 2%, Sage 49% → 2%. When a
-  unit does need to open a gap it now takes one deliberate step rather than
-  drifting a fraction of a unit per frame.
+- Ranged classes no longer kite. Movement priority is chasing: a ranged unit
+  fights from anywhere inside its own reach, and between pulls it closes on the
+  next target. The only reposition left is a single step out when a monster is
+  close enough to touch (under 2.4 units), which is what keeps a bow out of
+  point blank without re-creating the shoot-step-back loop. Measured on a live
+  field: zero reversals against a stationary target, and an archer that closes
+  from 26 units away back to 3.6.
+- Fixed a freeze introduced by the previous pass: the hold-ground rule latched on
+  permanently, so a unit that had attacked once could never move again and stood
+  firing at nothing after its target left. A Ranger moved 2 frames in 1800.
+- Retreat is no longer measured against an ideal distance. The old rule compared
+  against 0.78 x weapon range, so a bow at range 13 treated anything closer than
+  10 units as "too close" and walked away instead of firing.
 - A rotation skill that is off cooldown but out of reach is no longer treated as
   ready. Previously the cast was accepted and the hit silently dropped, and the
   character never closed the gap: a Warlock on Rachel Sanctuary parked at 2.1
   units from a 6-unit spell and dealt zero damage for 30 s.
 - Kills per minute with Auto Skill on versus off: Lord Knight 18 vs 6, Sniper 18
   vs 11, Archbishop 4 vs 1.
-- New: `tests/auto-battle.test.js`.
+- New: `tests/auto-battle.test.js` (10 tests).
 
 ## Skill ranges: every class casts from the real RO distance
 
