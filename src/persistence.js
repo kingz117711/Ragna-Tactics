@@ -311,6 +311,15 @@ export function validateState(s, migration = null) {
     // Schema-v1 saves predate per-character tactics; derive their settings from the saved preset.
     c.tactics = { ...TACTIC_PRESETS[c.tactic], ...(c.tactics || {}) };
     // Migrate the retired safety retreat and preserve any existing marked hunt radius.
+    if (c.autoSupply !== undefined) {
+      valid(c.autoSupply && typeof c.autoSupply === 'object' && !Array.isArray(c.autoSupply));
+      for (const [effect,id] of Object.entries(c.autoSupply))
+        valid(['move','haste','weapon'].includes(effect) && SUPPLY_CATALOG[id]?.effect === effect);
+    }
+    if (c.autoSupplyMode !== undefined) {
+      valid(c.autoSupplyMode && typeof c.autoSupplyMode === 'object' && !Array.isArray(c.autoSupplyMode));
+      for (const [effect,mode] of Object.entries(c.autoSupplyMode)) valid(['move','haste','weapon'].includes(effect) && ['packed','shared'].includes(mode));
+    }
     if (c.autoBattle === undefined) {
       c.autoBattle = { enabled:true, target:'all', radius:c.farmRadius || 32, wholeMap:false };
       c.tactics.retreatAt = 0;
@@ -319,6 +328,8 @@ export function validateState(s, migration = null) {
     valid(c.autoBattle && typeof c.autoBattle === 'object' && !Array.isArray(c.autoBattle));
     if (c.autoBattle.standing === undefined) c.autoBattle.standing = false;
     valid(typeof c.autoBattle.standing === 'boolean');
+    if (c.autoBattle.skillsOnly === undefined) c.autoBattle.skillsOnly = false;
+    valid(typeof c.autoBattle.skillsOnly === 'boolean');
     valid(typeof c.autoBattle.enabled === 'boolean' && typeof c.autoBattle.wholeMap === 'boolean');
     valid(Number.isInteger(c.autoBattle.radius) && finite(c.autoBattle.radius, 3, MAX_AUTO_BATTLE_RADIUS));
     // Retired miniboss filters must remain usable, including undeployed characters.

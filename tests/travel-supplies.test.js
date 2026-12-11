@@ -1,8 +1,9 @@
+import {STEP} from '../src/data.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {command,createGame,tick,stats,settleOffline} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
-import {SUPPLY_CATALOG,CARRY_LIMIT,carriedCount,carriedSupply,supplyStock,selectCarriedPotion,supplyBuff} from '../src/travel-supplies.js';
+import {SUPPLY_CATALOG,CARRY_LIMIT,setCarriedSupply,carriedCount,carriedSupply,supplyStock,selectCarriedPotion,supplyBuff} from '../src/travel-supplies.js';
 
 const send=(s,type,item,quantity,ids)=>command(s,{type,item,quantity,ids});
 const buy=(s,id,q)=>send(s,'supply-buy',id,q);
@@ -173,3 +174,55 @@ test('expanded camp packs enforce the 500 / 50 / 100 cap per item and survive sa
   assert.equal(carriedSupply(a,'water_converter'),100);
   assert.equal(activate('quickstrike'),null);
 });
+
+test('opted-in packed field boosts activate once and renew after expiry', () => {
+  const s=createGame(), c=s.characters[0];
+  assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:'windstep',enabled:true,travelPackProtocol:1}),null);
+  setCarriedSupply(c,'windstep',2,{expanded:true});
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),1);
+  assert.equal(c.supplyBuffs.move.item,'windstep');
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),1);
+  c.supplyBuffs.move.remaining=0.01;
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),0);
+});
+
+test('legacy auto boosts consume shared stock, refresh independently and select one converter',()=>{
+  const s=setup(), c=s.characters[0];
+  for(const id of ['windstep','quickstrike','fire_converter','water_converter']) assert.equal(buy(s,id,2),null);
+  for(const id of ['windstep','quickstrike','fire_converter'])
+    assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:id,enabled:true}),null);
+  assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:'water_converter',enabled:true}),null);
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+  tick(s,STEP);
+  for(const id of ['windstep','quickstrike','water_converter']) assert.equal(supplyStock(s.inventory,id),1);
+  assert.equal(supplyStock(s.inventory,'fire_converter'),2);
+  assert.equal(c.supplyBuffs.weapon.item,'water_converter');
+  tick(s,STEP);
+  assert.equal(supplyStock(s.inventory,'windstep'),1);
+  c.supplyBuffs.haste.remaining=.01;
+  tick(s,STEP);
+  assert.equal(supplyStock(s.inventory,'quickstrike'),0);
+  assert.equal(supplyStock(s.inventory,'windstep'),1);
+});
+
+for(const id of ['fire_converter','water_converter','wind_converter','earth_converter']){
+  test(`packed ${id} auto-activates and refreshes only after expiry`,()=>{
+    const s=createGame(),c=s.characters[0];
+    setCarriedSupply(c,id,2,{expanded:true});
+    assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:id,enabled:true,travelPackProtocol:1}),null);
+    assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+    tick(s,STEP);
+    assert.equal(c.supplyBuffs.weapon.item,id);
+    assert.equal(carriedSupply(c,id),1);
+    tick(s,STEP);
+    assert.equal(carriedSupply(c,id),1);
+    c.supplyBuffs.weapon.remaining=.01;
+    tick(s,STEP);
+    assert.equal(carriedSupply(c,id),0);
+    assert.equal(c.supplyBuffs.weapon.item,id);
+  });
+}

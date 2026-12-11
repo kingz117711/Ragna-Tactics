@@ -176,7 +176,7 @@ test('auto-battle settings and SP thresholds persist; malformed configs are reje
   assert.equal(command(s, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:19, wholeMap:true}), null);
   assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.4}), null);
   const roundtrip = decodeSave(encodeSave(s)).state.characters[0];
-  assert.deepEqual(roundtrip.autoBattle, {enabled:true, target:'fabre', radius:19, wholeMap:true, standing:false});
+  assert.deepEqual(roundtrip.autoBattle, {enabled:true, target:'fabre', radius:19, wholeMap:true, standing:false, skillsOnly:false});
   assert.equal(roundtrip.tactics.spPotionAt, 0.4);
   for (const invalid of [{radius:193}, {target:'not-a-monster'}, {enabled:'yes'}, {wholeMap:1}]) {
     const bad = JSON.parse(encodeSave(s)); Object.assign(bad.state.characters[0].autoBattle, invalid);
@@ -186,9 +186,9 @@ test('auto-battle settings and SP thresholds persist; malformed configs are reje
 
 test('standing and elite settings survive saves and older auto-battle saves migrate', () => {
   const s=createGame();
-  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true}),null);
+  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true,skillsOnly:false}),null);
   assert.deepEqual(decodeSave(encodeSave(s)).state.characters[0].autoBattle,
-    {enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true});
+    {enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true,skillsOnly:false});
   const old=JSON.parse(encodeSave(s)); delete old.state.characters[0].autoBattle.standing;
   assert.equal(decodeSave(JSON.stringify(old)).state.characters[0].autoBattle.standing,false);
   for (const invalid of [null, 0, 'true']) {
@@ -365,4 +365,17 @@ test('local autosave rejects a broken new checkpoint before touching either good
  assert.throws(()=>saveGame(storage,corrupt,30_000),/invalid|unsupported/);
  assert.deepEqual([storage.getItem(SAVE_KEY),storage.getItem(BACKUP_KEY)],before);
  assert.equal(loadGame(storage,40_000).savedAt,20_000);
+});
+
+test('skills-only and auto-supply settings persist and reject malformed values', () => {
+  const s=createGame();
+  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:32,wholeMap:false,skillsOnly:true}),null);
+  assert.equal(command(s,{type:'auto-supply',ids:['c1'],item:'fire_converter',enabled:true,travelPackProtocol:1}),null);
+  const c=decodeSave(encodeSave(s)).state.characters[0];
+  assert.equal(c.autoBattle.skillsOnly,true);
+  assert.equal(c.tactics.autoSkill,true);
+  assert.equal(c.autoSupply.weapon,'fire_converter');
+  assert.equal(c.autoSupplyMode.weapon,'packed');
+  const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].autoSupply.weapon='windstep';
+  assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);
 });

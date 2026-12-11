@@ -32,9 +32,10 @@ const orderGroups = [
 ];
 export function ordersUtilityToolsMarkup() {
   const item = id => `<div data-orders-utility-item="${id}" class="orders-supply-utility-item"><span><strong>${esc(SUPPLY_CATALOG[id].name)}</strong><small id="orders-stock-${id}"></small></span>
-    <button type="button" data-orders-use="${id}" aria-label="Use ${esc(SUPPLY_CATALOG[id].name)}" aria-describedby="orders-stock-${id}" disabled>Use</button></div>`;
+    <div class="orders-boost-actions"><button type="button" data-orders-auto="${id}" aria-label="Automatically use ${esc(SUPPLY_CATALOG[id].name)}" aria-pressed="false">Auto off</button>
+    <button type="button" data-orders-use="${id}" aria-label="Use ${esc(SUPPLY_CATALOG[id].name)}" aria-describedby="orders-stock-${id}" disabled>Use</button></div></div>`;
   return `<div data-orders-utility class="orders-supply-utility">
-    <p class="tiny muted">Uses one item from shared stock. Boosts are manual, and will not refresh automatically.</p>
+    <p class="tiny muted">Choose Auto to refresh a boost when it expires. Only one converter can be automatic at a time. Use activates it once.</p>
     ${orderGroups.map(([name,ids])=>`<fieldset><legend>${name}</legend><div>${ids.map(item).join('')}</div></fieldset>`).join('')}
     <p class="tiny" role="status"></p></div>`;
 }

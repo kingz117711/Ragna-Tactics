@@ -46,6 +46,22 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
  await open();
  const overlay=page.locator('#item-restock-dialog');
+ for(const id of ['windstep','quickstrike','fire_converter','water_converter','wind_converter','earth_converter'])
+   await expect(overlay.locator(`[data-restock-choice][data-item="${id}"]`)).toBeVisible();
+ const slots=overlay.locator('[data-restock-slot]');
+ const boundsBySlot=await slots.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scroll:n.scrollWidth,client:n.clientWidth};}));
+ for(const slot of boundsBySlot) expect(slot.scroll).toBeLessThanOrEqual(slot.client+1);
+ for(let i=1;i<boundsBySlot.length;i++) {
+   expect(Math.abs(boundsBySlot[i].x-boundsBySlot[0].x)).toBeLessThan(2);
+   expect(boundsBySlot[i].y).toBeGreaterThan(boundsBySlot[i-1].y);
+ }
+ expect(boundsBySlot[2].height).toBeLessThan(100);
+ expect((await overlay.locator('[name=target1]').boundingBox()).width).toBeGreaterThanOrEqual(40);
+ // Icon choices update the same real inputs used by the transactional quote.
+ await overlay.getByRole('button',{name:'Orange Potion',exact:true}).click();
+ await expect(overlay.locator('[name=potion0]')).toHaveValue('orange_potion');
+ await overlay.locator('[data-restock-choice="0"][data-item=""]').click();
+ await expect(overlay.locator('[name=potion0]')).toHaveValue('');
  const bounds=await overlay.boundingBox();
  expect(bounds.x).toBeGreaterThanOrEqual(0);
  expect(bounds.x+bounds.width).toBeLessThanOrEqual(width);

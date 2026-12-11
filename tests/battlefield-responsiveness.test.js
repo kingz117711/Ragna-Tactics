@@ -35,12 +35,12 @@ for(const [job,mode] of [['archer','close'],['archer','edge'],['swordsman','edge
   assert.equal(c.status,'fighting');
  });
 }
-test('archer still creates space while an attack is cooling down',()=>{
+test('archer holds position while an attack is cooling down',()=>{
  const {s,c,mobs,mapId}=field(),[mob]=mobs;
  s.maps[mapId].monsters=[mob];const at={x:c.x,y:c.y};
  mobAt(mob,{x:c.x+2,y:c.y});c.attackTimer=1;
  tick(s,STEP);
- assert.ok(gap(c,at)>.01);
+ assert.ok(gap(c,at)<.01);
  assert.equal(mob.hp,9999);
 });
 test('Stand still can attack without changing position',()=>{

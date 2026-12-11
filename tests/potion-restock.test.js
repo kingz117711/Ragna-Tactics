@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addGearToBag, command, completedRetreat, createGame, restockHuntDestination, tick} from '../src/sim.js';
 import {restockMarkup} from '../src/orders-supply-ui.js';
-import {restockQuote} from '../src/restock.js';
+import {restockQuote,restockBatchQuote} from '../src/restock.js';
 import {carriedSupply, supplyStock} from '../src/travel-supplies.js';
 
 const item='blue_potion';
@@ -173,4 +173,34 @@ test('expanded travel packs restock field boosts atomically without using them',
   assert.match(command(s,{...apply,travelPackProtocol:1}),/Supplies changed/);
   assert.deepEqual([supplyStock(s.inventory,item),carriedSupply(c,item),s.inventory.zeny],[0,3,700]);
   assert.equal(c.supplyBuffs,undefined);
+});
+
+
+test('legacy basket buys speed potions and converters into shared stock atomically',()=>{
+  const {s,c}=setup(); s.inventory.zeny=20000;
+  const lines=[{item:'blue_potion',target:15},{item:'windstep',target:2},
+    {item:'quickstrike',target:2},{item:'fire_converter',target:2}];
+  const quote=restockBatchQuote(s.inventory,c,lines);
+  assert.ok(quote.affordable);
+  assert.deepEqual(quote.lines.slice(1).map(row=>[row.shared,row.buy]),[[true,2],[true,2],[true,2]]);
+  const request={type:'supply-restock',ids:[c.id],lines,expected:quote.key};
+  const before=s.inventory.zeny;
+  assert.equal(command(s,request),null);
+  assert.equal(s.inventory.zeny,before-quote.cost);
+  assert.equal(carriedSupply(c,'blue_potion'),15);
+  for(const id of ['windstep','quickstrike','fire_converter']) {
+    assert.equal(supplyStock(s.inventory,id),2);
+    assert.equal(carriedSupply(c,id),0);
+  }
+  assert.match(command(s,request),/Supplies changed/);
+});
+
+test('legacy shared boost quote checks limits and insufficient funds before buying',()=>{
+  const {s,c}=setup(); s.inventory.zeny=1;
+  const lines=[{item:'windstep',target:2}];
+  const q=restockBatchQuote(s.inventory,c,lines);
+  assert.equal(q.affordable,false);
+  assert.match(command(s,{type:'supply-restock',ids:[c.id],lines,expected:q.key}),/Not enough Zeny/);
+  assert.equal(supplyStock(s.inventory,'windstep'),0);
+  assert.equal(restockBatchQuote(s.inventory,c,[{item:'windstep',target:51}]),null);
 });

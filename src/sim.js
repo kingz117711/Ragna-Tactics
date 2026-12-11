@@ -603,7 +603,7 @@ export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
     hp: 100, sp: 49, mapId: null, partyId: null, x: 0, y: 0, home: { x: 0, y: 0 },
     direction: 0, stance: 'idle', status: 'camp', order: 'farm', destination: null, targetId: null,
-    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false, standing: false }, equipment: 'training', gear:{},
+    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false, standing: false, skillsOnly: false }, equipment: 'training', gear:{},
     assignment: 'balanced', buildId: null, buffTimer: 0, buffAtk: 0, kills: 0, earned: 0,
     skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
 }
@@ -1520,8 +1520,11 @@ function applyCommand(s, cmd) {
     if(!rows.length)return q.lines?'No more of these supplies can be packed.':'No more of this supply can be packed.';
     // Validate the complete basket before writing any of its lines.
     for (const row of rows) {
-      setSupplyStock(s.inventory,row.item,supplyStock(s.inventory,row.item)-row.fromStock);
-      setCarriedSupply(c,row.item,row.final,{expanded});
+      if(row.shared) setSupplyStock(s.inventory,row.item,row.final);
+      else {
+        setSupplyStock(s.inventory,row.item,supplyStock(s.inventory,row.item)-row.fromStock);
+        setCarriedSupply(c,row.item,row.final,{expanded});
+      }
     }
     s.inventory.zeny-=q.cost;
     const previousHunt=restockHunts.get(c);
@@ -2233,14 +2236,25 @@ function applyCommand(s, cmd) {
     if (key === 'targetPref' && !Object.hasOwn(TARGET_PREFS, value)) return 'Choose a valid target preference.';
     selected.forEach(c => { c.tactics = { ...effectiveTactics(c), [key]: value }; }); return null;
   }
+  if (cmd.type === 'auto-supply') {
+    const product = SUPPLY_CATALOG[cmd.item];
+    if (selected.length !== 1 || !product?.seconds || typeof cmd.enabled !== 'boolean') return 'Choose a field boost.';
+    const c = selected[0];
+    c.autoSupply ??= {};
+    c.autoSupplyMode ??= {};
+    if (cmd.enabled) { c.autoSupply[product.effect] = cmd.item; c.autoSupplyMode[product.effect] = cmd.travelPackProtocol === TRAVEL_PACK_PROTOCOL ? 'packed' : 'shared'; }
+    else if (c.autoSupply[product.effect] === cmd.item) { delete c.autoSupply[product.effect]; delete c.autoSupplyMode[product.effect]; }
+    return null;
+  }
   if (cmd.type === 'auto-battle') {
-    const { enabled, target, radius, wholeMap, standing = false, resumeHeld = false } = cmd;
-    if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' || typeof standing !== 'boolean' || typeof resumeHeld !== 'boolean' ||
+    const { enabled, target, radius, wholeMap, standing = false, skillsOnly, resumeHeld = false } = cmd;
+    if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' || typeof standing !== 'boolean' || (skillsOnly !== undefined && typeof skillsOnly !== 'boolean') || typeof resumeHeld !== 'boolean' ||
         !Number.isInteger(radius) || radius < 3 || radius > MAX_AUTO_BATTLE_RADIUS ||
         !validAutoTarget(target))
       return 'Choose a valid auto-battle target and range.';
     for (const c of selected) {
-      c.autoBattle = { enabled, target, radius, wholeMap, standing };
+      c.autoBattle = { enabled, target, radius, wholeMap, standing, skillsOnly: skillsOnly ?? c.autoBattle?.skillsOnly ?? false };
+      if (skillsOnly === true) c.tactics = { ...effectiveTactics(c), autoSkill: true };
       if (enabled && standing && c.order === 'focus') { c.order = 'farm'; c.targetId = null; }
       // Changing a preference alone must never cancel someone's Hold order.
       // Only the explicit Apply & resume action does so, and never during a boss counter.
@@ -5006,6 +5020,16 @@ function tickCharacter(s, c, dt) {
     drinkFieldPotion(s,c,st,type,p,unit);
     if(type==='sp')spPotionUsed=true;
   }
+  // Field boosts are opt-in, using the storage mode selected at configuration.
+  for (const [effect, id] of Object.entries(c.autoSupply || {})) {
+    const product = SUPPLY_CATALOG[id];
+    const shared = c.autoSupplyMode?.[effect] === 'shared';
+    const count = shared ? supplyStock(s.inventory,id) : carriedSupply(c,id);
+    if (!product?.seconds || product.effect !== effect || supplyBuff(c,effect) || !count) continue;
+    if (shared) setSupplyStock(s.inventory,id,count-1);
+    else setCarriedSupply(c,id,count-1,{expanded:true});
+    (c.supplyBuffs ??= {})[effect] = {item:id,remaining:product.seconds};
+  }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c, SAFETY_RETREAT_CAST_SECONDS);
@@ -5193,37 +5217,6 @@ function tickCharacter(s, c, dt) {
   // then walks away" report. Movement that reads as purposeful - closing on the
   // target - is worth more than a textbook distance.
   if (!stationary && !attackNow && (d > closeTo || !los) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  // No general kiting. A ranged unit does not defend a preferred distance: it
-  // fights from anywhere inside its reach, and between pulls it closes on the
-  // next target. Chasing is the behaviour that actually feels right.
-  //
-  // The one exception is being physically inside melee reach, where backing out
-  // a single step is worth it and costs nothing. It is deliberately narrow: it
-  // only fires once a monster is within 2.4 units, well inside any ranged
-  // weapon's reach, so it can never re-create the old shoot-step-back loop. It
-  // also yields while the unit is touching an enemy but already swinging.
-  const touching = d < 2.4;
-  // This block returns before the swing code runs below, so it must never fire
-  // on the step where the basic attack is due. It used to fire at any positive
-  // attackTimer, which included the final step of a cadence: the swing was then
-  // skipped, the unit drifted out of reach and back, and every second attack was
-  // lost. An advertised 0.83s interval was served as a flat 0.90s (a full sim
-  // step) and `status` stayed on 'moving' while it fought. Stepping back is
-  // still allowed during the cooldown - that is what #248 wanted - but never on
-  // the step that owes a swing.
-  const swingDue = c.attackTimer <= dt + 1e-6;
-  if (!stationary && !attackNow && !swingDue && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
-    const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
-    const step = Math.min(3.0 - d, 1.2);
-    if (step > 0.05) {
-      // Stay 'fighting'. The basic-cadence carry only survives while a unit is
-      // still engaged, so marking this presentation step as 'moving' threw away
-      // the fractional overshoot and stretched every cadence to a whole sim
-      // step. The stance set by move() is what actually draws the walk.
-      move(c, { x: c.x + dx / length * step, y: c.y + dy / length * step }, st.speed * 0.7, dt);
-      return;
-    }
-  }
   // Blitz Beat's splash is centred on the Hunter, so fire it before anything
   // else can move the character off the pack.
   if(!resurrectionPending&&tactics.autoSkill&&!c.element&&c.cooldown<=0&&
@@ -5239,7 +5232,7 @@ function tickCharacter(s, c, dt) {
     useAutoSkill(s,c,target,fundAttack);
   }
   if (c.cast || c.attackFlash > 1e-6) return;
-  if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
+  if (!c.autoBattle?.skillsOnly && target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
     const interval = st.interval;
     const carry = c.basicCadenceTargetId === target.id ? basicOvershoot : 0;
     c.attackTimer = interval - carry;
