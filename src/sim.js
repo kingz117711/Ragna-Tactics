@@ -469,7 +469,11 @@ export function stats(c, {legacyVitals=false}={}) {
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
-  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
+  // The ceiling used to be 0.65 while the monster accuracy floor below capped
+  // practical dodge at 0.45, so the top third of the FLEE curve did nothing.
+  // The ceiling is now high enough that AGI from gear still buys dodge; the
+  // accuracy floor is what actually shape the curve (see hitChance in mobAi).
+  const flee = Math.max(0.02, Math.min(0.80, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
   const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + enchantBonus('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0) + (supportTimed(c,'focus_deadly')?.bonus||0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
@@ -477,7 +481,25 @@ export function stats(c, {legacyVitals=false}={}) {
   const baseAspd = 200 - job.interval * 50;
   const speedPct = passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
-  const aspdExact = Math.min(maxAspd, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
+  // Late-game attack speed used to be a class privilege, not a goal. Job interval
+  // sets a hard ceiling (200 - interval*50) and the only way past it was to be a
+  // bow or katar class: at max AGI+DEX an Assassin reached 192 while a Warlock
+  // stopped at 167 and a Lord Knight at 189, with nothing a player could do
+  // about it. The aim here is that 192 is reachable by investing in AGI, not
+  // handed out for picking the right job.
+  //
+  // The term converges each job toward the cap in proportion to how far behind it
+  // starts, so a Warlock gains more absolute points than an Assassin and the
+  // *relative* gap between classes is preserved - but only up to 90% of it, so a
+  // class still has to bring AGI and gear. It ramps from Lv. 99 (when the 192 cap
+  // unlocks) and is gated on AGI investment: a character holding no AGI gets
+  // nothing, which keeps the stat meaningful instead of making every character
+  // fast for free.
+  const ASPD_CONVERGENCE = 0.30;
+  const aspdRamp = Math.max(0, Math.min(1, (c.level - 99) / 51));
+  const agiShare = Math.min(1, totalAgi / 100);
+  const aspdConvergence = Math.max(0, 192 - baseAspd) * ASPD_CONVERGENCE * aspdRamp * agiShare;
+  const aspdExact = Math.min(maxAspd, 200 - (200 - (rawAspd + aspdConvergence)) * Math.max(0.25, 1 - speedPct));
   const baseAttackInterval = (200 - aspdExact) / 50;
 
   // RO Variable Cast Time: reduced by DEX and INT, reaching 0s Instant Cast at 150 DEX or 2*DEX + INT >= 360.
@@ -620,7 +642,8 @@ function returnInvalidOffhand(s,c) {
 }
 // Only the standard roll from a regular field monster can enter this route.
 export function receiveRegularFieldGear(s,itemId,affixes) {
-  if (!Object.hasOwn(GEAR_ITEMS,itemId) || !canPickUpFieldGear(s)) return {item:null,zeny:0};
+  // GM-only gear never drops from a regular field monster.
+  if (!Object.hasOwn(GEAR_ITEMS,itemId) || GEAR_ITEMS[itemId].gmOnly || !canPickUpFieldGear(s)) return {item:null,zeny:0};
   if (!s.inventory.autoSale) return {item:addGearToBag(s,itemId,affixes),zeny:0};
   const item=makeGearInstance(s,itemId,affixes);
   s.inventory.gearItems ??= [];
@@ -631,6 +654,8 @@ export function receiveRegularFieldGear(s,itemId,affixes) {
   return {item,zeny};
 }
 export function addGearToBag(s,itemId,affixes=[]) {
+  // `gm: true` is the only way an admin-only item enters a bag; the GM grant
+  // path passes it, every ordinary acquisition path does not.
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
   s.inventory.gearItems ||= [];
   const instance=makeGearInstance(s,itemId,affixes);
@@ -5149,11 +5174,23 @@ function tickCharacter(s, c, dt) {
   // weapon's reach, so it can never re-create the old shoot-step-back loop. It
   // also yields while the unit is touching an enemy but already swinging.
   const touching = d < 2.4;
-  if (!stationary && !attackNow && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
+  // This block returns before the swing code runs below, so it must never fire
+  // on the step where the basic attack is due. It used to fire at any positive
+  // attackTimer, which included the final step of a cadence: the swing was then
+  // skipped, the unit drifted out of reach and back, and every second attack was
+  // lost. An advertised 0.83s interval was served as a flat 0.90s (a full sim
+  // step) and `status` stayed on 'moving' while it fought. Stepping back is
+  // still allowed during the cooldown - that is what #248 wanted - but never on
+  // the step that owes a swing.
+  const swingDue = c.attackTimer <= dt + 1e-6;
+  if (!stationary && !attackNow && !swingDue && touching && role !== 'frontline' && (bossFocus || distance(target, anchor) <= leash)) {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const step = Math.min(3.0 - d, 1.2);
     if (step > 0.05) {
-      c.status = 'moving';
+      // Stay 'fighting'. The basic-cadence carry only survives while a unit is
+      // still engaged, so marking this presentation step as 'moving' threw away
+      // the fractional overshoot and stretched every cadence to a whole sim
+      // step. The stance set by move() is what actually draws the walk.
       move(c, { x: c.x + dx / length * step, y: c.y + dy / length * step }, st.speed * 0.7, dt);
       return;
     }
@@ -5395,7 +5432,16 @@ function tickMonster(s, map, m, dt) {
       * (personal?.type==='prestige' ? .86-personal.rank*.025 : 1);
     const accuracy = Object.hasOwn(m.statuses || {}, 'blind') || Object.hasOwn(m.statuses || {}, 'fear') ? 0.65 : 1;
     const curse = Object.hasOwn(m.statuses || {}, 'curse') ? 0.8 : 1;
-    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
+    // A flat 0.55 floor here made dodge a hard wall at 45%: a regular monster's
+    // accuracy term is worth about 0.06, so once flee passed 0.45 every further
+    // point of AGI was thrown away. The floor now decays as the target gets
+    // harder to hit, which keeps low-flee characters exactly where they were
+    // while letting a committed FLEE build keep gaining - and it never drops
+    // below 0.25, so no build is unhittable. High-ATK monsters still shrug the
+    // floor off on their own, which is why an MVP remains dangerous to a dodger.
+    const flee = stats(target).flee;
+    const hitFloor = Math.max(0.25, 0.55 - Math.max(0, flee - 0.30) * 0.45);
+    const hitChance = Math.max(hitFloor, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
     if (random(s) <= hitChance) {
       const dst=stats(target);
       const source=MONSTER_CARD_TRAITS[m.kind]||{}, elem=AFFINITIES[m.kind]||source.element||'neutral';
