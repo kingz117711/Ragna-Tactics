@@ -35,3 +35,9 @@
 .orders-potion-priority small { color:var(--muted); }
 
 .orders-restock-shortcut { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .6rem; margin:.35rem 0 .65rem; }
+
+.travel-supply-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:.45rem; margin:.7rem 0; }
+.travel-supply-choice { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.25rem; min-width:0; padding:.5rem; font-size:.75rem; text-align:center; }
+.travel-supply-choice[aria-pressed="true"] { outline:2px solid var(--accent); }
+.travel-supply-selected { padding:.4rem .8rem; border:1px solid var(--border-subtle); border-radius:var(--radius-xs); }
+@media(max-width:520px) { .travel-supply-choices { grid-template-columns:repeat(3,minmax(0,1fr)); } }

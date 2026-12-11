@@ -2881,3 +2881,22 @@ body.maps-collapsed .sidebar {
 }
 .field-buff-icon img { display:block; width:15px; height:15px; object-fit:contain; }
 .field-buff-icon :is(.skill-icon,.provision-icon) { width:15px; height:15px; min-width:0; padding:0; border:0; }
+
+.selected-monster-status {
+  position: absolute;
+  z-index: 6;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(300px, calc(100% - 32px));
+  padding: 8px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-header-tint), var(--surface-glass-strong);
+  box-shadow: var(--shadow-pod);
+  text-align: center;
+  pointer-events: none;
+}
+.selected-monster-status strong, .selected-monster-status small, .selected-monster-status progress { display: block; width: 100%; }
+.selected-monster-status progress { height: 7px; margin: 5px 0; accent-color: var(--boss-bar); }
+.selected-monster-status small { color: var(--text-secondary); }

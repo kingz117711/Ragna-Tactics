@@ -1,8 +1,9 @@
+import {STEP} from '../src/data.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {command,createGame,tick,stats,settleOffline} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
-import {SUPPLY_CATALOG,CARRY_LIMIT,carriedCount,carriedSupply,supplyStock,selectCarriedPotion,supplyBuff} from '../src/travel-supplies.js';
+import {SUPPLY_CATALOG,CARRY_LIMIT,setCarriedSupply,carriedCount,carriedSupply,supplyStock,selectCarriedPotion,supplyBuff} from '../src/travel-supplies.js';
 
 const send=(s,type,item,quantity,ids)=>command(s,{type,item,quantity,ids});
 const buy=(s,id,q)=>send(s,'supply-buy',id,q);
@@ -172,4 +173,19 @@ test('expanded camp packs enforce the 500 / 50 / 100 cap per item and survive sa
   assert.match(activate('water_converter'),/Wait/);
   assert.equal(carriedSupply(a,'water_converter'),100);
   assert.equal(activate('quickstrike'),null);
+});
+
+test('opted-in packed field boosts activate once and renew after expiry', () => {
+  const s=createGame(), c=s.characters[0];
+  assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:'windstep',enabled:true,travelPackProtocol:1}),null);
+  setCarriedSupply(c,'windstep',2,{expanded:true});
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),1);
+  assert.equal(c.supplyBuffs.move.item,'windstep');
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),1);
+  c.supplyBuffs.move.remaining=0.01;
+  tick(s,STEP);
+  assert.equal(carriedSupply(c,'windstep'),0);
 });

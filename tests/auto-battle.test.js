@@ -258,3 +258,15 @@ test('a unit holding ground still chases a target that walks away', () => {
   const after = Math.hypot(c.x - mob.x, c.y - mob.y);
   assert.ok(after < 14, `it should have followed the fleeing target: ${settled.toFixed(1)} -> ${after.toFixed(1)}`);
 });
+
+test('skills-only waits without normal attacks when SP is exhausted', () => {
+  const {s,c,mob}=duel({job:'sniper',level:100,mapId:'hugel-woods',slots:['double_strafe'],gap:3,standing:true});
+  c.autoBattle.skillsOnly=true;
+  c.sp=0; c.tactics.autoSkill=true;
+  const hp=mob.hp;
+  for(let i=0;i<10;i++) { c.sp=0; tick(s,STEP,{idleMaps:idleMaps('hugel-woods')}); }
+  assert.equal(mob.hp,hp);
+  c.autoBattle.skillsOnly=false;
+  for(let i=0;i<15;i++) tick(s,STEP,{idleMaps:idleMaps('hugel-woods')});
+  assert.ok(mob.hp<hp);
+});

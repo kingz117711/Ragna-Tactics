@@ -1,3 +1,4 @@
+import { selectedMonsterDetails } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
 import {bindCurrentMapIntel,currentMapIntelMarkup} from './current-map-intel.js';
 import {mountActiveBuffHud} from './active-buff-hud.js';
@@ -114,6 +115,7 @@ const cloudReviewFetch=(url,options)=>fetch(url,{...options,signal:AbortSignal.t
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
 let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+let selectedMonster = null;
 let hiddenBudget = 0, resumeJob = false, resumeRetry = false, resumeScenePending = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
@@ -630,7 +632,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   }
   const message = command(state, { individual:ids.length === 1, ...cmd, ids,
     ...(expandedCarry()?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
-    ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy','supply-restock'].includes(cmd.type))?packSaveOption():{}) });
+    ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy','supply-restock','auto-supply'].includes(cmd.type))?packSaveOption():{}) });
   if (message) { error(message); return false; }
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
@@ -1438,6 +1440,7 @@ function switchMap(id) {
   tavern?.close({ restoreFocus: false });
   if (renderer.mapId !== id) {
     manualHotbar.cancel();
+    selectedMonster = null;
     pointer = null; minimapGesture = null; previewPointer = null; hovered = null;
     setMapTransition(id);
   }
@@ -1540,6 +1543,17 @@ function renderUI() {
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
   renderFieldMvpDanger(mapId);
+  const selectedMob = selectedMonsterDetails(selectedMonster, mapId, state.maps[mapId]);
+  if (!selectedMob) selectedMonster = null;
+  const mobHud = $('selected-monster-status');
+  mobHud.hidden = !selectedMob || Boolean(MAPS[mapId].boss && state.characters.some(c => c.mapId === mapId)) || Boolean(soloActive?.mapId === mapId);
+  if (selectedMob) {
+    mobHud.querySelector('[data-monster-name]').textContent = selectedMob.label;
+    mobHud.querySelector('[data-monster-health]').textContent = `${number(Math.ceil(selectedMob.hp))} / ${number(selectedMob.maxHp)} HP · ${selectedMob.element}`;
+    const meter = mobHud.querySelector('progress');
+    meter.value = selectedMob.percent;
+    meter.setAttribute('aria-label', `${selectedMob.label} health`);
+  }
   $('zoom-label').textContent = Math.round(renderer.camera.zoom * 100) + '%';
   // The minimap description doubles as the accessible live view of the camera.
   const cam = renderer.world(renderer.width / 2, renderer.height / 2);
@@ -2366,6 +2380,7 @@ function supplyCounter() {
   const groups=[['HP & SP potions', entries=>POTION_IDS.includes(entries[0])],['Field boosts',entries=>!POTION_IDS.includes(entries[0])]];
   return `<div class="provision-stock"><p class="tiny muted">HP and SP potions, including Blue Potions, must be packed at camp before auto-use. Existing stock stays in your bag.</p>${groups.map(([label,include])=>`<section class="shop-band"><h3>${label}</h3>${Object.entries(SUPPLY_CATALOG).filter(include).map(row).join('')}</section>`).join('')}<button type="button" data-provision-travel>Manage travel supply</button></div>`;
 }
+let selectedTravelSupply = 'red_potion';
 function travelSupplies(c) {
   if(!c)return '<p>Choose an adventurer.</p>';
   const ready=!c.mapId&&c.status!=='down', active=!!c.mapId&&c.hp>0&&c.status!=='down';
@@ -2381,15 +2396,18 @@ function travelSupplies(c) {
       <div class="provision-actions">${canPack?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
       <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
-      ${canRestock?(recovery?`<button type="button" data-open-restock="${id}" aria-label="Open HP and SP restock with ${esc(product.name)} selected" ${restockReason?'disabled':''}>Restock…</button>`:held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockReason?`<small>${esc(restockReason)}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):''}${!recovery?`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`:''}</div></article>`;
+      ${canRestock?(recovery?`<button type="button" data-open-restock="${id}" aria-label="Open HP and SP restock with ${esc(product.name)} selected" ${restockReason?'disabled':''}>Restock…</button>`:held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockReason?`<small>${esc(restockReason)}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):''}${!recovery?`<button type="button" data-auto-supply="${id}" aria-pressed="${c.autoSupply?.[product.effect]===id}">Auto-use ${c.autoSupply?.[product.effect]===id?'on':'off'}</button><button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`:''}</div></article>`;
   };
   const entries=Object.entries(SUPPLY_CATALOG);
+  const chooser = entries.map(([id,product])=>`<button type="button" class="travel-supply-choice" data-select-travel-supply="${id}" aria-pressed="${id===selectedTravelSupply}" title="${esc(product.name)}">${provisionIcon(product)}<span>${esc(product.name)}</span></button>`).join('');
+  const chosen = entries.find(([id])=>id===selectedTravelSupply) || entries[0];
   return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
     <p class="tiny muted">Restock HP and SP together. Pack and Return move potions between shared stock and this adventurer at camp. Auto-use draws from carried supplies.</p>
     <div class="detail-actions"><button type="button" class="primary" data-open-restock="potions" ${restockBlockReason(c)?'disabled':''}>Restock potions</button>${restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:''}</div>
-    <div class="provision-travel-grid">${entries.filter(([id])=>POTION_IDS.includes(id)).map(row).join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
-    <p class="tiny muted">${expandedTravelPacks?'Pack movement, attack speed and element supplies at camp and use them in the field.':'Use from shared stock for an active adventurer.'} Boosts of the same type don’t stack.</p>
-    <div class="provision-travel-grid">${entries.filter(([,product])=>product.seconds).map(row).join('')}</div></section><button type="button" data-provision-merchant>Open supply counter</button>`;
+    <div class="travel-supply-choices" role="group" aria-label="Choose a supply">${chooser}</div>
+    <div class="travel-supply-selected">${row(chosen)}</div>
+    <p class="tiny muted">Select a boost to enable automatic use of ${expandedTravelPacks?'packed supplies':'shared stock'}. Only one converter can be automatic at a time.</p>
+    </section><button type="button" data-provision-merchant>Buy supplies at the supply counter</button>`;
 }
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean)
@@ -5479,7 +5497,7 @@ document.addEventListener('click', event => {
     const cmd = { type:'auto-battle', enabled:$('auto-enabled').checked,
       target:$('auto-popover').querySelector('input[name="auto-target"]:checked')?.value,
       radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
-      standing:$('auto-standing').getAttribute('aria-pressed') === 'true',
+      standing:$('auto-standing').getAttribute('aria-pressed') === 'true', skillsOnly:$('auto-skills-only').checked,
       resumeHeld:autoApply.dataset.resumeHeld === 'true' };
     if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(!cmd.enabled ? 'Auto-battle targeting off.' : cmd.resumeHeld ? 'Auto-battle resumed.' : 'Auto-battle settings applied.'); }
     return;
@@ -5506,6 +5524,14 @@ document.addEventListener('click', event => {
   }
   if(event.target.closest('[data-provision-merchant]')) { merchantMode='buy'; merchantCounter='supplies'; shop(); return; }
   if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
+  const supplyChoice=event.target.closest('[data-select-travel-supply]');
+  if(supplyChoice){ selectedTravelSupply=supplyChoice.dataset.selectTravelSupply; bag(); modal.querySelector(`[data-select-travel-supply="${selectedTravelSupply}"]`)?.focus(); return; }
+  const autoSupply=event.target.closest('[data-auto-supply]');
+  if(autoSupply){
+    const item=autoSupply.dataset.autoSupply, c=bagActiveCharacter();
+    if(issue({type:'auto-supply',ids:[c.id],item,enabled:autoSupply.getAttribute('aria-pressed')!=='true'},{quiet:true})){bag();modal.querySelector(`[data-auto-supply="${item}"]`)?.focus();}
+    return;
+  }
   const buySupply=event.target.closest('[data-provision-shop]');
   const transferSupply=event.target.closest('[data-provision-transfer]');
   const useSupply=event.target.closest('[data-provision-use]');
@@ -6337,6 +6363,7 @@ canvas.addEventListener('pointerup', event => {
     if (renderer.worldGateHit(x,y)) openWorldGate();
     else if (hit && !monsters.includes(hit)) setSelection(hit.id,press.shift||multiSelect);
     else if (hit) {
+      selectedMonster = { mapId: renderer.mapId, id: hit.id };
       const owners=selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
       if(owners.length){
         for(const c of owners)rememberManualEnemy(c,hit);
@@ -6519,6 +6546,7 @@ function autoBattleDialog() {
       <span>Stand still<span id="auto-standing-detail">Attack or cast in range without chasing</span></span>
       <span class="auto-standing-state" aria-hidden="true"></span>
     </button>
+    <label class="auto-enabled"><input id="auto-skills-only" type="checkbox" ${settings.skillsOnly ? 'checked' : ''}> Skills only (wait when no skill is available)</label>
     <p id="auto-movement-note" hidden></p>
     <div class="auto-popover-actions"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply</button></div>
   </div>`;
@@ -6632,6 +6660,7 @@ function frame(now) {
     renderer.autoBattlePreview = autoRangePreview();
     // Check even if the owner is currently deselected, so a re-spawn using
     // the same encounter ID cannot revive a previously dead lock.
+    if (selectedMonster && !selectedMonsterDetails(selectedMonster, renderer.mapId, state.maps[renderer.mapId])) selectedMonster = null;
     const locked=liveManualEnemy();
     renderer.lockedEnemyId=locked&&locked.mapId===renderer.mapId&&state.characters.some(c=>
       selected.has(c.id)&&c.mapId===locked.mapId&&c.hp>0&&c.order!=='retreat'&&manualEnemyLock.ids.has(c.id))?locked.id:null;
