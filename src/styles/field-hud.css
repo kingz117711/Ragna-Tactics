@@ -353,6 +353,8 @@
   text-transform:uppercase;color:var(--clear-note);
 }
 .restock-slot[data-restock-skipped] {opacity:.62;background:transparent;}
+/* The supply the player tapped in the list: visible, but not shouting. */
+.restock-slot-focus {border-color:var(--clear-rim);box-shadow:inset 0 0 0 1px var(--clear-rim);}
 .restock-slot[data-restock-skipped] .restock-stepper,
 .restock-slot[data-restock-skipped] .restock-quickset,
 .restock-slot[data-restock-skipped] .restock-fill {visibility:hidden;}

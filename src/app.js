@@ -3371,7 +3371,10 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
     else $('modal-body').innerHTML=waiting+modalError;
   });
 }
-function showRestockBasket(c, prior=null, message='', waiting=false){
+// `focus` is the supply the player tapped in the Travel supplies list. The basket
+// is the single restock surface, so a per-supply shortcut opens it with that row
+// already chosen rather than dropping into a second, differently-shaped form.
+function showRestockBasket(c, prior=null, message='', waiting=false, focus=null){
   if(!waiting && restockBlockReason(c)){toast(restockBlockReason(c));return;}
   const limit=id=>expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
   // The basket used to be HP and SP only, so Movement Speed, Attack Speed and the
@@ -3387,6 +3390,9 @@ function showRestockBasket(c, prior=null, message='', waiting=false){
     return {item:item||'',target:item?limit(item):1};
   });
   const rows=prior??defaults, title='Restock potions';
+  // Anything the player tapped in the supply list is preselected and scrolled to,
+  // so "Restock…" on Red Potion lands on a form that already has Red Potion in it.
+  const focusedRow=focus?rows.findIndex((row,i)=>row.item===focus&&RESTOCK_BASKET_EFFECTS[i]):-1;
   // Step pills instead of a bare number box. A carry target is a quantity the
   // player is buying ("how many should they hold"), so it is offered as a row of
   // common sizes with a fine control beside it, rather than asking them to type
@@ -3422,7 +3428,7 @@ function showRestockBasket(c, prior=null, message='', waiting=false){
   const markup=`<form id="potion-restock-form" class="${restockReturn?'restock-sheet':'orders-supply-panel'}">
     <div class="restock-intro"><p>How many of each supply ${esc(c.name)} should <strong>carry after restocking</strong>. Shared stock is used before anything is bought.</p>
       <button type="button" class="restock-fillall" data-restock-fillall ${waiting?'disabled':''}>Restock everything to the limit</button></div>
-    <div class="restock-slots">${rows.map(slot).join('')}</div>
+    <div class="restock-slots">${rows.map((row,i)=>slot(row,i).replace('<fieldset class="restock-slot"',`<fieldset class="restock-slot${i===focusedRow?' restock-slot-focus':''}"`)).join('')}</div>
     <div class="restock-total-bar" data-restock-total aria-live="polite"></div>
     <div class="potion-basket-summary" data-restock-summary aria-live="polite"></div>
     ${message?`<p role="status">${esc(message)}</p>`:''}<p data-restock-error role="alert"></p>
@@ -3486,6 +3492,11 @@ function showRestockBasket(c, prior=null, message='', waiting=false){
   };
   refresh();
   if(waiting)return;
+  if(focusedRow>=0){
+    const input=form.elements['target'+focusedRow];
+    input?.closest('fieldset')?.scrollIntoView?.({block:'nearest'});
+    form.querySelector(`[data-restock-set="${focusedRow}"]`)?.focus({preventScroll:true});
+  }
   // Quick-set controls. `read()` stays the single source of truth, so these only
   // write into the real inputs and then let refresh() recompute the quote.
   const setTarget=(index,value)=>{
@@ -5660,13 +5671,14 @@ document.addEventListener('click', event => {
     if(!c||!unified&&!Object.hasOwn(SUPPLY_CATALOG,type))return;
     if(modal.open&&!restockBlockReason(c))
       restockReturn={item:type,button:restock,updated:false,orders:inOrders,owner:c.id};
-    if(unified){
-      const rows=type==='potions'?null:['hp','sp'].map(effect=>{
-        const item=SUPPLY_CATALOG[type].effect===effect?type:preferredRestockPotion(c,effect);
-        return {item,target:expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT};
-      });
-      showRestockBasket(c,rows);
-    }else showPotionRestock(c,type);
+    // Every restock entry point lands on the basket, which covers all five supply
+    // families. A per-supply shortcut used to open a separate single-item sheet;
+    // that surface is gone, so the basket opens with the tapped supply selected.
+    const rows=type==='potions'?null:['hp','sp'].map(effect=>{
+      const item=SUPPLY_CATALOG[type].effect===effect?type:preferredRestockPotion(c,effect);
+      return {item,target:expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT};
+    });
+    showRestockBasket(c,rows,'',false,type);
     return;
   }
   if(event.target.closest('[data-provision-merchant]')) { merchantMode='buy'; merchantCounter='supplies'; shop(); return; }
