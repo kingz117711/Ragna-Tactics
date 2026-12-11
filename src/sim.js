@@ -3510,6 +3510,12 @@ function renewalWeapon(c){
   const kind=itemOfInstance(c.gear?.weapon)?.kind?.toLowerCase()||'';
   return kind.endsWith('spear')?'spear':kind.endsWith('sword')?'sword':kind;
 }
+// Rolling counters belong to the current position and expire after ten seconds.
+function activeCutter(s,c) {
+  const state=renewalState(c), spin=state.cutter;
+  if(spin && (spin.until<=s.time || spin.x!==c.x || spin.y!==c.y)) state.cutter=null;
+  return state.cutter;
+}
 function renewalReadyError(s,c,def,target=null) {
   if(def.id==='ac_venom_splasher'&&target&&!(target.statuses?.poison?.remaining>0))return 'Choose a poisoned enemy for Venom Splasher.';
   if(def.id==='sc_deadly_infection'&&target&&!(target.statuses?.poison?.remaining>0))
@@ -3554,7 +3560,7 @@ function renewalReadyError(s,c,def,target=null) {
   if(r.weapon && !r.weapon.includes(renewalWeapon(c)))
     return 'Equip a '+r.weapon.join(' or ')+' to cast '+def.name+'.';
   if(r.shield && !itemOfInstance(c.gear?.shield))return 'Equip a shield to cast '+def.name+'.';
-  if(r.spendCutter && !(renewalState(c).cutter?.until>s.time && renewalState(c).cutter.count>0))
+  if(r.spendCutter && !(activeCutter(s,c)?.count>0))
     return 'Land Rolling Cutter with a katar to charge this skill.';
   if(r.spendSphere && !(renewalState(c).spheres?.until>s.time && renewalState(c).spheres.count>=r.spendSphere))
     return 'Gather enough spirit spheres with Rising Dragon first.';
@@ -4471,7 +4477,6 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const damageVolley=(hits>1||isDoubleStrafe(def.id))&&!sonicDamage?new Map():null;
   if(rule?.consumeOrbs)renewalState(c).orbs={};
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
-  if(rule?.spendCutter)renewalState(c).cutter=null;
   if(rule?.spendSphere)renewalState(c).spheres.count-=rule.spendSphere;
   if(rule?.spendSoul)renewalState(c).soul.count-=rule.spendSoul;
   if(rule?.consumeTrigger)renewalState(c).trigger=null;
@@ -4591,8 +4596,8 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(def.id==='chain_crush_combo')championState.championChain=null;
   if(landed&&zen)zen.charges--;
   if(landed && def.id==='rolling_cutter' && renewalWeapon(c)==='katar'){
-    const state=renewalState(c), previous=state.cutter?.until>s.time?state.cutter.count:0;
-    state.cutter={until:s.time+30,count:Math.min(10,previous+1)};
+    const state=renewalState(c), previous=activeCutter(s,c)?.count||0;
+    state.cutter={until:s.time+10,count:Math.min(10,previous+1),x:c.x,y:c.y};
   }
   if(landed && rule?.trigger)renewalState(c).trigger={name:rule.trigger,until:s.time+7};
   if (!landed&&!direct&&def.id!=='gx_counter_slash'&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!rule?.consumeTrigger&&!rule?.spendSoul&&!SHOP_SKILLS.has(def.id)) return false;
@@ -4613,14 +4618,16 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
     drinkFieldPotion(s,c,aid.st,'sp',aid.potion);
   }
   c.sp -= cost;
+  if(!['rolling_cutter','cross_ripper_slasher','dark_illusion'].includes(def.id))renewalState(c).cutter=null;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
   const seconds = skillCooldownOf(def, rank);
-  const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
+  const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && def.id!=='arrow_storm' && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
   // Every catalog cast uses its catalog timer, even when that skill also
   // exists on the old technique board. Legacy technique casts run separately.
   setSkillTimer(c, def.id, cooldown);
-  c.cooldown = Math.max(c.cooldown, fieldTempo ? 0.7 : 0.8);
+  const actionDelay=['rolling_cutter','ninja_kunai'].includes(def.id)?0.2:def.id==='cross_ripper_slasher'?Math.max(0.3,0.5-(rank-1)*0.05):(fieldTempo?0.7:0.8);
+  c.cooldown = Math.max(c.cooldown, actionDelay);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;
