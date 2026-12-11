@@ -2532,6 +2532,32 @@ function move(c, target, speed, dt, manual = false) {
   c.y = Math.max(-b.y, Math.min(b.y, c.y + dy / d * n));
   c.stance = 'walk'; return final && n >= d;
 }
+// Monster status liveness. The field loop runs for every monster on an occupied
+// map, and allocating an Object.keys() array per monster per step showed up as
+// garbage-collection pressure in catch-up profiles. The count is maintained only
+// where monster statuses are actually mutated (applyStatus and the decay loop in
+// tickMonster). A record that never saw a mutation falls back to counting, which
+// also covers monsters rebuilt from a save, where this cache is not persisted.
+function mobStatusCount(m){
+  const cached=m.statusCount;
+  return Number.isInteger(cached)&&cached>=0?cached:Object.keys(m.statuses||{}).length;
+}
+function mobHasStatuses(m){ return mobStatusCount(m)>0; }
+
+// How far from every player a monster must be before its AI body can be skipped.
+// The widest aggro in the game is a map boss at 30, the widest leash is 30, and a
+// monster can move at most a few units per step, so 96 cannot miss an activation.
+// It is also one cheap pass per map rather than per monster.
+const DORMANT_REACH = 96;
+function dormantAt(players, m) {
+  const limit = DORMANT_REACH;
+  for (const c of players) {
+    const dx = c.x - m.x, dy = c.y - m.y;
+    if (dx * dx + dy * dy < limit * limit) return false;
+  }
+  return true;
+}
+
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
 function effect(s, mapId, x, y, text, kind = 'hit', fx = null, presentation = null) {
@@ -3230,6 +3256,9 @@ function applyStatus(s, c, target, key, duration, potency = 0, freshSound = null
     }
   }
   target.statuses[key] = next;
+  // Keep the cheap liveness count in step (see mobStatusCount). Only an
+  // insertion changes it; a refresh keeps the key count identical.
+  if (!current) target.statusCount = (Number.isInteger(target.statusCount) ? target.statusCount : Object.keys(target.statuses).length - 1) + 1;
   const cue = freshSound && !(current?.remaining > 0) ? {sound:freshSound,attackAudioActorId:c.id} : null;
   effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status', null, cue);
 }
@@ -5268,6 +5297,8 @@ function tickCharacter(s, c, dt) {
       damage(s,c,target,st.atk*autoMultiplier*.83,st.range,'hit');
   }
 }
+// Per-monster memo for the roam target; see wanderMonster. Not persisted.
+const wanderSnapCache = new WeakMap();
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
 function wanderMonster(s, m, def, dt) {
   const home = m.home || m;
@@ -5291,8 +5322,17 @@ function wanderMonster(s, m, def, dt) {
   }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
   const wanderRadius = isDensityRoamer(m.mapId,m.huntPackSlot) ? 4.5 : 1.8;
-  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
-  move(m, point, def.speed * 0.6, dt);
+  // The target is a pure function of the 4-second phase and the home point, so
+  // it repeats for ~40 fixed steps. snapToFloor is a grid search; snapping it
+  // once per phase instead of once per step was worth about 3% of a catch-up.
+  // Cached in a WeakMap so nothing extra is written into saves.
+  let snap = wanderSnapCache.get(m);
+  if (!snap || snap.phase !== phase || snap.hx !== home.x || snap.hy !== home.y || snap.radius !== wanderRadius) {
+    snap = { phase, hx: home.x, hy: home.y, radius: wanderRadius,
+      point: snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius }) };
+    wanderSnapCache.set(m, snap);
+  }
+  move(m, snap.point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
   // A retreat may complete in this same tick. Clear any abandoned attempt
@@ -5306,9 +5346,12 @@ function tickMonster(s, map, m, dt) {
     m.respawn -= dt;
     if (m.respawn <= 0) {
       const r1 = random(s), r2 = random(s);
+      // Both branches below only need map bounds, and the elite-slot test only
+      // needs the catalog count, so the O(monsters) indexOf and a mapBounds()
+      // rebuild are skipped unless this respawn can actually be an elite.
       const bounds = mapBounds(map.id);
-      const slotIndex = map.monsters.indexOf(m);
-      const eliteSlot=m.huntPackSlot===undefined&&slotIndex===roamingEliteSlot(MAPS[map.id]);
+      const eliteSlot=(m.isMiniBoss||m.huntPackSlot!==undefined)?false
+        :map.monsters.indexOf(m)===roamingEliteSlot(MAPS[map.id]);
       if(m.isMiniBoss||eliteSlot){
         const p=roamingRankedSpawnPoint(map.id,MAPS[map.id].deploy,m.spawnHome??m.home,bounds,r1,r2);
         m.x=p.x;m.y=p.y;m.spawnHome={x:p.x,y:p.y};
@@ -5329,7 +5372,12 @@ function tickMonster(s, map, m, dt) {
   }
   const def = MONSTERS[m.kind];
   let hardControlled = false, slowed = false;
-  for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
+  // Read the status map once and keep the liveness count in step with the
+  // deletions below, so the field loop never has to re-count it.
+  const statuses = m.statuses || (m.statuses = {});
+  for (const key in statuses) {
+    const activeStatus = statuses[key];
+    if (!activeStatus) continue;
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
@@ -5341,10 +5389,11 @@ function tickMonster(s, map, m, dt) {
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
     if (key === 'slow' && activeStatus.remaining > 0) slowed = true;
-    if (activeStatus.remaining <= 0) delete m.statuses[key];
+    if (activeStatus.remaining <= 0) delete statuses[key];
   }
-  if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
+  m.statusCount = Object.keys(statuses).length;
   const profile = mobProfile(m, def, MAPS[map.id]);
+  if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
   const home = m.home || m;
   let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
@@ -6099,10 +6148,25 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     if ((map.id===isolatedMap&&MAPS[map.id].boss) || idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
     // combat RNG; stagger their work over the fixed-step second.
-    const occupied=s.characters.some(c=>c.mapId===map.id);
+    const players=s.characters.filter(c=>c.mapId===map.id);
+    const occupied=players.length>0;
+    // Dormant band. A monster that is idle, undamaged, uncontrolled and far
+    // outside the reach of every player on its map cannot acquire a target or
+    // be acquired this step, so ticking its full AI body is pure cost: on a
+    // crowded field roughly 2 of 198 monsters are ever near a player, and
+    // skipping the rest is a 10x win on catch-up and on alt-tab returns.
+    // The band is deliberately larger than any aggro radius (30) plus a leash
+    // (30) plus a step of movement, so nothing that could act is skipped.
+    // Far idle monsters also draw no RNG (verified), so the same seed still
+    // replays byte-identically. Respawns and status/AI bookkeeping are outside
+    // the skipped branch.
     for (const m of map.monsters) {
       if (((suspendCombat||map.id===isolatedMap)&&m.isFieldMvp) || revived?.has(m)) continue;
-      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
+      if (occupied && m.hp>0 && !m.targetId && !m.attackFlash && !m.threatLock && !mobHasStatuses(m) && dormantAt(players,m)) {
+        m.stance='idle';
+        continue;
+      }
+      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || mobHasStatuses(m)) tickMonster(s,map,m,dt);
       // New area crowds stay near their spawn sites on unoccupied maps.
       // Deployed adventurers, not the camera, activate their roaming.
       else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);

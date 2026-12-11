@@ -41,7 +41,13 @@ export const DEFAULT_HUNT_RADIUS = 6;
 export const MAX_AUTO_BATTLE_RADIUS = 192;
 export const VERSION = 1;
 export const STEP = 0.1;
-export const OFFLINE_CAP = 4 * 60 * 60;
+// How much wall-clock time the field replay will pay out while the player is
+// away. Three hours is a full session's worth of farming and keeps the worst
+// case catch-up bounded; the cap is reported to the player, never silent.
+export const OFFLINE_CAP = 3 * 60 * 60;
+// Rendered in every "you were away" message instead of spelling the limit out,
+// so the copy can never drift from the constant above.
+export const OFFLINE_CAP_LABEL = `${OFFLINE_CAP / 3600}-hour`;
 // RO fields span broad, connected hunting grounds rather than small combat pads.
 // Coordinates are game-world units; source-map names in MAP-RESEARCH.md are visual references.
 export const MAPS = {

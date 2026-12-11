@@ -324,6 +324,84 @@
 @media (max-width:620px) {
   #potion-restock-form fieldset[data-restock-skipped] label:last-child {display:none;}
 }
+/* ---- Restock basket: supply cards, steppers, fill bars and a live total ---- */
+/* The basket used to be five identical fieldsets of raw number inputs, which
+   read as a form to fill in rather than a quantity to choose. Each slot is now
+   a card: what it is, how many are held against the limit, a stepper with a few
+   common sizes, and a fill bar you can read at a glance. */
+.restock-intro {display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-block-end:10px;}
+.restock-intro p {margin:0;flex:1 1 15rem;font-size:12px;line-height:1.5;color:var(--clear-note);}
+.restock-intro strong {color:var(--clear-ink);font-weight:750;}
+.restock-fillall {
+  flex:0 0 auto;min-height:36px;padding-inline:12px;border-radius:999px;
+  border:1px solid var(--clear-rim);background:var(--clear-highlight);
+  color:var(--clear-ink);font:700 12px/1 var(--font-ui,inherit);cursor:pointer;
+  transition:background .15s ease,border-color .15s ease;
+}
+.restock-fillall:hover {background:var(--surface-card-active);border-color:var(--clear-ink);}
+.restock-fillall:disabled {opacity:.45;cursor:not-allowed;}
+
+.restock-slots {display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;}
+.restock-slot {
+  display:grid;gap:7px;min-width:0;margin:0;padding:9px 10px 10px;
+  border:1px solid var(--clear-line);border-radius:10px;background:var(--clear-card);
+  transition:border-color .15s ease,background .15s ease;
+}
+.restock-slot:focus-within {border-color:var(--clear-rim);background:var(--clear-inset);}
+.restock-slot legend {
+  padding-inline:4px;font:700 10px/1 var(--font-ui,inherit);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--clear-note);
+}
+.restock-slot[data-restock-skipped] {opacity:.62;background:transparent;}
+.restock-slot[data-restock-skipped] .restock-stepper,
+.restock-slot[data-restock-skipped] .restock-quickset,
+.restock-slot[data-restock-skipped] .restock-fill {visibility:hidden;}
+.restock-slot-supply select {width:100%;min-width:0;height:34px;}
+
+.restock-stepper {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:stretch;}
+.restock-step {
+  display:grid;place-items:center;min-width:38px;min-height:34px;padding:0 7px;
+  border:1px solid var(--clear-line);border-radius:7px;background:var(--clear-inset);
+  color:var(--clear-ink);font:700 12px/1 var(--font-ui,inherit);cursor:pointer;
+  font-variant-numeric:tabular-nums;transition:background .12s ease,border-color .12s ease;
+}
+.restock-step:hover:not(:disabled) {background:var(--surface-card-hover);border-color:var(--clear-rim);}
+.restock-step:active:not(:disabled) {background:var(--surface-card-active);}
+.restock-step:disabled {opacity:.4;cursor:not-allowed;}
+.restock-target {display:flex;align-items:center;gap:4px;min-width:0;}
+.restock-target input {
+  width:100%;min-width:0;height:34px;text-align:center;font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.restock-target small {flex:0 0 auto;font-size:10px;color:var(--clear-note);font-variant-numeric:tabular-nums;}
+
+.restock-fill {position:relative;height:5px;border-radius:999px;overflow:hidden;background:var(--clear-inset);}
+.restock-fill > span {
+  display:block;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,var(--clear-rim),var(--clear-ink));
+  transition:inline-size .18s ease;
+}
+.restock-fill[data-full="true"] > span {background:linear-gradient(90deg,#8fd6a4,#c8f0d4);}
+
+.restock-quickset {display:flex;flex-wrap:wrap;gap:4px;}
+.restock-quickset .restock-step {flex:1 1 auto;min-height:28px;font-weight:700;font-size:11px;}
+.restock-step-full {flex:1 1 100%;border-style:dashed;color:var(--clear-note);}
+.restock-step-full:hover:not(:disabled) {color:var(--clear-ink);}
+.restock-slot-note {margin:0;min-height:1.1em;font-size:10.5px;line-height:1.35;color:var(--clear-note);}
+
+.restock-total-bar {margin-block-start:10px;padding:9px 11px;border:1px solid var(--clear-rim);border-radius:9px;background:var(--clear-inset);}
+.restock-total-figures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;}
+.restock-total-figures > div {display:grid;gap:1px;min-width:0;}
+.restock-total-figures strong {font:750 16px/1.15 var(--font-display,inherit);font-variant-numeric:tabular-nums;}
+.restock-total-figures span {font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--clear-note);}
+.restock-total-cost strong {color:var(--clear-ink);}
+.restock-total-idle {display:block;font-size:11px;color:var(--clear-note);text-align:center;}
+.restock-short {margin:7px 0 0;font-size:11px;line-height:1.4;color:#ffb4a8;text-align:center;}
+@media (max-width:430px) {
+  .restock-total-figures {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .restock-slots {grid-template-columns:minmax(0,1fr);}
+}
+
 .potion-basket-summary {margin-block-start:8px;}
 .potion-basket-summary p {margin:5px 0; line-height:1.5;}
 .potion-basket-summary p:last-child {border-top:1px solid var(--clear-line);padding-top:6px;}
