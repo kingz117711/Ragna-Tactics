@@ -32,7 +32,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     }
     ally.supplyBuffs={move:{item:'windstep',remaining:45}};
     await page.addInitScript(({raw,key})=>localStorage.setItem(key,raw),{raw:encodeSave(s),key:SAVE_KEY});
-    await page.goto('/?skip-login=1&hud-preview=1',{waitUntil:'domcontentloaded'});
+    await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
     await expect(page.locator('#loading')).toBeHidden({timeout:25000});
     await page.locator('#roster [data-character="'+ally.id+'"]').click();
     const hud=page.getByRole('region',{name:'Active field buffs'});

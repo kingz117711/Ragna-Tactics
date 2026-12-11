@@ -5,7 +5,6 @@ import {createGame,command} from '../../src/sim.js';
 import {encodeSave,saveKeysFor} from '../../src/persistence.js';
 import {protectedCardSaveKeys,writerSaveKey} from '../../src/card-save-namespace.js';
 
-const redesign=process.env.RT_CARD_REDESIGN==='1';
 const username='CardFixture', profile=username.toLowerCase(), keys=saveKeysFor(profile,1), protectedKeys=protectedCardSaveKeys(keys);
 const versionRoute='/api/save-protocol/v1/slots/1';
 const synthetic=()=> {
@@ -62,7 +61,7 @@ Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:
 Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};
 Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
- await page.goto('/?login=1'+(redesign?'&hud-preview=1':''));
+ await page.goto('/?login=1');
  if(await page.locator('#login-screen').isVisible()){
    await page.locator('input[name="username"]').fill(username);
    await page.locator('input[name="password"]').fill(randomBytes(12).toString('hex'));
@@ -73,22 +72,12 @@ Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortr
  await expect(page.locator('.character-card')).toHaveCount(2);
 }
 async function ownedCards(page){
- if(redesign){
-   await page.locator('#field-hud-nav [data-hub-tab="bag"]').click();
-   await page.locator('.hud-local-tabs [data-hub-tab="cards"]').click();
- }else{
-   await page.locator('#bag-button').click();
-   await page.locator('[data-bag-station="cards"]').click();
- }
+ await page.locator('#field-hud-nav [data-hub-tab="bag"]').click();
+ await page.locator('.hud-local-tabs [data-hub-tab="cards"]').click();
 }
 async function album(page){
- if(redesign){
-   await ownedCards(page);
-   await page.getByRole('button',{name:'Album & Decks',exact:true}).click();
- }else{
-   await page.getByRole('button',{name:'Codex',exact:true}).click();
-   await page.getByRole('button',{name:'Card Album',exact:true}).click();
- }
+ await ownedCards(page);
+ await page.getByRole('button',{name:'Album & Decks',exact:true}).click();
 }
 const currentBytes=(page,key)=>page.evaluate(k=>localStorage.getItem(k),key);
 test('desktop upgrade is read back from cloud under the unchanged legacy writer lock', async({page})=>{

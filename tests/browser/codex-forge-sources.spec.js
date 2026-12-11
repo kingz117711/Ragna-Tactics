@@ -3,7 +3,7 @@ for(const width of [1440,390])test('Index shows the actual craft and field paths
  test.setTimeout(35000);
  await page.setViewportSize({width,height:900});
  await page.route('https://**',r=>r.abort());
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:22000});
  const nav=page.locator('#field-hud-nav');
  const local=name=>page.locator('#modal .hud-local-tabs').getByRole('button',{name,exact:true}).click();

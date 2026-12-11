@@ -24,7 +24,7 @@ for(const [width,job,buildId,preset,expected,excluded] of [
    }
   },encodeSave(s));
   const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0]);
-  await page.goto('/?skip-login=1&hud-preview=1',{waitUntil:'domcontentloaded'});
+  await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#loading')).toBeHidden({timeout:25000});
   await page.locator('[data-open-sheet="c1"]').click();
   await page.locator('[data-workspace-page="stats"]').click();

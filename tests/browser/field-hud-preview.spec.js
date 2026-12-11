@@ -4,7 +4,7 @@ import {createGame,command} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 import {carriedSupply} from '../../src/travel-supplies.js';
 
-for(const width of [1440,390,320])test(`Field HUD preview at ${width}px`,async({page})=>{
+for(const width of [1440,390,320])test(`Field HUD at ${width}px`,async({page})=>{
  test.setTimeout(60000);
  await page.setViewportSize({width,height:width===1440?900:844});
  const state=createGame(23), [c,other]=state.characters;
@@ -27,7 +27,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  }
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1',{waitUntil:'domcontentloaded'});
+ await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const nav=page.locator('#field-hud-nav');
  const labels=await nav.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.lastChild.textContent));
@@ -88,7 +88,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.route('https://**',r=>r.abort());
- await page.goto('/?hud-preview=1&hud-demo=1');
+ await page.goto('/?hud-demo=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await expect(page.getByRole('button',{name:/Low SP on/})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
@@ -97,20 +97,22 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.locator('#modal')).toBeVisible();
  await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
- await expect(page.locator('#world-button')).toBeVisible();
- await expect(page.locator('#field-hud-nav')).toBeHidden();
+ await expect(page.locator('.topbar .field-hud')).toBeVisible();
+ await expect(page.locator('.topbar .legacy-hud')).toBeHidden();
+ await expect(page.locator('#field-hud-nav')).toBeVisible();
 });
 
 test('the reviewed interface is the only interface on every url',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  await page.route('https://**',route=>route.abort());
- // The interface used to be a preview selected by hostname, so this spec had to
- // patch the host check into app.js to reach it. It is now unconditional, and
- // the old layout is gone: no url may opt out of it.
+ // The old host/query switch is gone. A stale hud-preview parameter must not
+ // create a second layout or hide the active field HUD.
  for (const url of ['/', '/?hud-preview=1', '/?hud-preview=0']) {
    await page.goto(url);
-   await expect(page.locator('html')).toHaveAttribute('data-hud-preview','true');
+   await expect(page.locator('html')).not.toHaveAttribute('data-hud-preview');
    await expect(page.locator('#login-screen')).toBeVisible();
+   await expect(page.locator('.topbar .field-hud')).toBeVisible();
+   await expect(page.locator('.topbar .legacy-hud')).toBeHidden();
    await expect(page.locator('#field-hud-nav .hud-shop-cluster button')).toHaveText(['Supplies','Merchant']);
  }
 });
@@ -125,7 +127,7 @@ Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:
 Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.locator(`[data-open-sheet="${promoted.id}"]`).click();
  await page.getByRole('button',{name:'Job',exact:true}).click();
@@ -160,7 +162,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
      if(percent&&window.replayPercents.at(-1)!==percent)window.replayPercents.push(percent);
    }).observe(document,{subtree:true,childList:true,characterData:true});
  },encodeSave(state,Date.now()-120_000));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const progress=await page.evaluate(()=>window.replayPercents);
  expect(progress.length).toBeGreaterThan(1);
@@ -185,7 +187,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.getByRole('button',{name:/Low SP on/}).click();
  await page.locator('[name=target0]').fill('20');
@@ -222,7 +224,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const buff=page.locator(`#field-buffs-${c.id} [title*="Movement Speed Potion"]`);
  await expect(buff).toBeVisible();
@@ -255,7 +257,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.locator(`[data-open-sheet="${c.id}"]`).click();
  await page.getByRole('button',{name:'Stats',exact:true}).click();
@@ -282,7 +284,7 @@ Sprites.prototype.portrait=function(){return '';};
 Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.locator(`[data-open-sheet="${c.id}"]`).click();
  await page.getByRole('button',{name:'Skills',exact:true}).click();
@@ -314,7 +316,7 @@ Sprites.prototype.portrait=function(){return '';};
   await page.addInitScript(raw=>{if(!sessionStorage.getItem('standing-seeded')){
     localStorage.setItem('ragna-tactics:save:v1',raw);sessionStorage.setItem('standing-seeded','1');
   }},encodeSave(state,Date.now()));
-  await page.goto('/?skip-login=1&hud-preview=1',{waitUntil:'domcontentloaded'});
+  await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
   await page.locator(`#roster [data-character="${c.id}"]`).click();
   await page.locator('#auto-battle').click();
@@ -358,7 +360,7 @@ function tick(s,...args){
 }`});
   });
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
-  await page.goto('/?skip-login=1&hud-preview=1');
+  await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
   await page.getByRole('button',{name:/Low SP on/}).click();
   if(both)await page.locator('[name=target0]').fill('20');
@@ -391,7 +393,7 @@ for(const width of [1440,390])test('low SP only prompts a return when the advent
  state.maps.meadow.monsters=[];
  await page.route('https://**',r=>r.abort());
  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
- await page.goto('/?skip-login=1&hud-preview=1');
+ await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const badge=page.locator('[data-roster-restock="c1"]');
  await expect(badge).toBeHidden();

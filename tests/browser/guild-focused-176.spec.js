@@ -77,7 +77,7 @@ Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortr
       }
       return r.continue();
     });
-    await page.goto('/?login=1'+(process.env.RT_GUILD_REDESIGN==='1'?'&hud-preview=1':''),{waitUntil:'domcontentloaded'});
+    await page.goto('/?login=1',{waitUntil:'domcontentloaded'});
     await expect(page.locator('#loading')).toBeHidden({timeout:35_000});
     await expect(page.locator('#login-screen')).toBeHidden();
     await expect(page.locator('#roster [data-character]').first()).toBeVisible();
@@ -87,24 +87,13 @@ Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortr
 }
 
 async function openJournalGuild(page){
-  if(process.env.RT_GUILD_REDESIGN==='1'){
-    const nav=page.locator('#field-hud-nav');
-    const guild=nav.getByRole('button',{name:'Guild',exact:true});
-    if(await guild.isVisible())await guild.click();
-    else{
-      await nav.getByRole('button',{name:'More',exact:true}).click();
-      await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Guild',exact:true}).click();
-    }
-    await expect(page.getByRole('dialog',{name:'Guild',exact:true})).toBeVisible();
-    return page.locator('#guild-management');
+  const nav=page.locator('#field-hud-nav');
+  const guild=nav.getByRole('button',{name:'Guild',exact:true});
+  if(await guild.isVisible())await guild.click();
+  else{
+    await nav.getByRole('button',{name:'More',exact:true}).click();
+    await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Guild',exact:true}).click();
   }
-  const roster=page.locator('#guild-button');
-  if(!await roster.isVisible()){
-    // The public Journal entry is the same from any hub tab.
-    const world=page.locator('#world-button');
-    await world.click();
-  }else await roster.click();
-  await page.locator('[data-hub-tab="account-guild"]').click();
   await expect(page.getByRole('dialog',{name:'Guild',exact:true})).toBeVisible();
   return page.locator('#guild-management');
 }
@@ -132,14 +121,7 @@ test('Guild management entry through the game on desktop and phone',async({brows
     account=await fx.visit(browser,baseURL,'Sapphire',390);
     const invited=await openJournalGuild(account.page);
     await expect(invited.getByText('Oak Guard',{exact:true})).toBeVisible();
-    if(process.env.RT_GUILD_REDESIGN==='1'){
-      await expect(account.page.locator('.hud-local-tabs [data-hub-tab="account-guild"]')).toHaveAttribute('aria-current','page');
-    }else{
-    const journal=account.page.getByRole('navigation',{name:'Hub sections'});
-    await expect(journal.getByRole('button',{name:'Start Here'})).toBeVisible();
-    await expect(journal.getByRole('button',{name:'Guild',exact:true})).toHaveAttribute('aria-current','page');
-    expect(await journal.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-    }
+    await expect(account.page.locator('.hud-local-tabs [data-hub-tab="account-guild"]')).toHaveAttribute('aria-current','page');
 
     await invited.getByRole('button',{name:'Accept',exact:true}).click();
     await expect(invited.getByRole('status')).toHaveText('Joined the guild.');
@@ -165,14 +147,16 @@ test('nonpilot account keeps Start Here and Friends management without new chat 
   const fx=setup({ACCOUNT_SOCIAL_ROLLOUT:'public'});let account;
   try{
     account=await fx.visit(browser,baseURL,'JadeWing',390);
-    const roster=account.page.locator('#guild-button');
-    await (await roster.isVisible()?roster:account.page.locator('#world-button')).click();
-    const journal=account.page.getByRole('navigation',{name:'Hub sections'});
-    await expect(journal.getByRole('button',{name:'Guild',exact:true})).toHaveCount(0);
-    await journal.getByRole('button',{name:'Start Here'}).click();
+    const nav=account.page.locator('#field-hud-nav');
+    await nav.getByRole('button',{name:'More',exact:true}).click();
+    await account.page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Help',exact:true}).click();
     await expect(account.page.getByRole('dialog',{name:'Start Here',exact:true})).toBeVisible();
     await account.page.locator('#modal-close').click();
     await expect(account.page.locator('#modal')).toBeHidden();
+    await nav.getByRole('button',{name:'More',exact:true}).click();
+    await account.page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Guild',exact:true}).click();
+    await expect(account.page.getByRole('dialog',{name:'Guild',exact:true})).toBeVisible();
+    await account.page.locator('.hud-local-tabs [data-hub-tab="account-friends"]').click();
     const restore=account.page.locator('#chat-restore');
     if(await restore.isVisible())await restore.click();
     await account.page.locator('[data-chat-tab="friends"]').click();

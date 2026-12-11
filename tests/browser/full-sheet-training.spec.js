@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {createGame,addGearToBag} from '../../src/sim.js';
 import {encodeSave,SAVE_KEY} from '../../src/persistence.js';
 
-async function load(page,width,s,path='/?skip-login=1&hud-preview=1'){
+async function load(page,width,s,path='/?skip-login=1'){
   await page.setViewportSize({width,height:900});
   await page.route('https://**',r=>r.abort());
   const checkedArt=new Map();
@@ -99,7 +99,7 @@ test('maximum refinement is inspectable without a +21 cost or action',async({pag
 test('the preview demo starts in a separate local save with active effects and stocked ore',async({page})=>{
   const accountCalls=[];
   await page.route('**/api/**',r=>{accountCalls.push(r.request().url());return r.abort();});
-  await load(page,1440,null,'/?hud-preview=1&hud-demo=1&hud-sample=polish');
+  await load(page,1440,null,'/?hud-demo=1&hud-sample=polish');
   await expect(page.getByRole('button',{name:'Movement Speed Potion'})).toBeVisible();
   await page.getByRole('button',{name:'Map Data',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Equipment drops'})).toBeVisible();
