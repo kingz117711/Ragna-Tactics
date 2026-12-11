@@ -208,3 +208,21 @@ test('legacy auto boosts consume shared stock, refresh independently and select 
   assert.equal(supplyStock(s.inventory,'quickstrike'),0);
   assert.equal(supplyStock(s.inventory,'windstep'),1);
 });
+
+for(const id of ['fire_converter','water_converter','wind_converter','earth_converter']){
+  test(`packed ${id} auto-activates and refreshes only after expiry`,()=>{
+    const s=createGame(),c=s.characters[0];
+    setCarriedSupply(c,id,2,{expanded:true});
+    assert.equal(command(s,{type:'auto-supply',ids:[c.id],item:id,enabled:true,travelPackProtocol:1}),null);
+    assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+    tick(s,STEP);
+    assert.equal(c.supplyBuffs.weapon.item,id);
+    assert.equal(carriedSupply(c,id),1);
+    tick(s,STEP);
+    assert.equal(carriedSupply(c,id),1);
+    c.supplyBuffs.weapon.remaining=.01;
+    tick(s,STEP);
+    assert.equal(carriedSupply(c,id),0);
+    assert.equal(c.supplyBuffs.weapon.item,id);
+  });
+}
