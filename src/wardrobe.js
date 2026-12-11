@@ -17,6 +17,10 @@ export const usesLayeredWardrobeHair = native => layeredJobs.has(native);
 // Each expanded class must have independently fitted field AND Tavern tracks.
 // Do not enable a slot or any other accessory just because this class has hair.
 const expandedAccessories = new Map([[4059,new Map([['Head',new Set(['wanderingWolfHelm','halo','catEars','blackRibbon','classicHat','dragonHelm','ribbon','freyaCrown','umbrellaHat','redBeret','aquaBunny','foxEars','goldDragonHelm'])],['Face',new Set(['angelWingEars','evilWingEars','glasses','sunglasses','elfEars','darkElfEars','mask','elvenGlasses','phantomMask','bandagedEye','heartPatch','hexGlasses','demonMask'])],['Mouth',new Set(['flower','frozenRose','leaf','orange','strawberry','poringLetter','hankie','chocoStick','pokerCard','redPencil'])]])]]);
+// Ranger and GX share identical native head pixels, orientation and layer depth
+// for every corresponding route. Transfer only the already fitted head items.
+expandedAccessories.set(4056, expandedAccessories.get(4059));
+export const wardrobeHeadFitSource = native => native===4056 ? 4059 : null;
 export const supportsWardrobeAccessories = native => layeredJobs.has(native)||expandedAccessories.has(native);
 export const supportsWardrobeAccessory = (native,slot,id) => Object.hasOwn(FREE_ACCESSORIES[slot]??{},id)&&
   (layeredJobs.has(native)||Boolean(expandedAccessories.get(native)?.get(slot)?.has(id)));
