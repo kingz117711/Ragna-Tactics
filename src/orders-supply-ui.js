@@ -20,7 +20,7 @@ export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false,rest
   };
   return `<div class="orders-supply-panel">
     <form id="orders-supply-form">
-      <p class="tiny muted">Use a potion below the chosen threshold. Set either to 0% to turn it off. These settings apply only to the selected adventurer.</p>
+      <p class="tiny muted">Use a potion below the chosen threshold. Set either to 0% to turn it off. These settings apply only to the selected adventurer. When Auto SP is on, a carried potion can also help cast a ready attack if you are just short of SP.</p>
       <div class="orders-supply-thresholds"><div>${control('hp','HP potion below',hp)}</div><div>${control('sp','SP potion below',sp)}</div></div>
       <div class="orders-supply-actions"><button type="button" data-modal-action="orders-supply-close">Close</button>${restock?(restockReason?`<small>${esc(restockReason)}</small>`:'<button type="button" data-open-restock="potions">Restock potions</button>'):''}<button type="submit" class="primary">Save Auto Potions</button></div>
     </form>${tools}${saved ? `<p role="status" class="tiny">${esc(saved)}</p>` : ''}</div>`;

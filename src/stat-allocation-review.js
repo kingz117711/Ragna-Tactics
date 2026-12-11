@@ -1,6 +1,6 @@
 import { attributeCapForLevel } from './advanced-stat-caps.js';
-import { ATTRIBUTES, selectedBuild } from './data.js';
-import { autoAllocationPlan, availablePoints, statRangeCost } from './sim.js';
+import { ATTRIBUTES } from './data.js';
+import { autoAllocationPlan, availablePoints, statAllocationFocus, statRangeCost } from './sim.js';
 
 // Build exactly the same single allocation that the Stats pane would commit.
 // Points staged manually stay first; opening or dismissing a review changes nobody.
@@ -25,7 +25,7 @@ export function statAllocationReview(c, draft = {}) {
     rows.push({ id, before: current[i] + 1, after: current[i] + added + 1, manual: manual[i], automatic, cost: statRangeCost(current[i], added) });
   }
   const cost = rows.reduce((n, row) => n + row.cost, 0);
-  const build = selectedBuild(c.job, c.buildId);
-  const key = JSON.stringify([c.id, c.job, c.buildId, build?.id, c.level, available, current, manual, points]);
-  return { key, points, rows, cost, available, remaining: available - cost, buildName: build?.name };
+  const focus = statAllocationFocus(c);
+  const key = JSON.stringify([c.id, c.job, c.buildId, c.skillTrainingPreset, focus.key, c.level, available, current, manual, points]);
+  return { key, points, rows, cost, available, remaining: available - cost, buildName: focus.buildName, priorities: focus.priorities };
 }
