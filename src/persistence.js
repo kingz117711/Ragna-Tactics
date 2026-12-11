@@ -263,8 +263,12 @@ export function validateState(s, migration = null) {
     }
     if (c.autoBuffEnabled !== undefined) valid(typeof c.autoBuffEnabled === 'boolean');
     if(c.appearance!==undefined){
-      if(validHair(c.appearance))c.appearance=savedAppearance(c.appearance,JOBS[c.job]?.native);
-      else delete c.appearance; // Bad optional cosmetic data must not discard the rest of a save.
+      const original=c.appearance;
+      const normalized=savedAppearance(original,JOBS[c.job]?.native);
+      // A retired or invalid hairstyle cannot erase independent cosmetics.
+      // Keep only the recognized accessory and dye IDs, with default hair.
+      if(validHair(original)||normalized.accessories||normalized.outfitDye)c.appearance=normalized;
+      else delete c.appearance;
     }
     if(c.manualHotbar!==undefined){
       valid(Array.isArray(c.manualHotbar)&&c.manualHotbar.length===8);
