@@ -1,6 +1,6 @@
 import {accessoryPose} from './costume-collection.js';
 import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob, dualDaggersEquipped } from './data.js';
-import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories,wardrobeHeadFitSource} from './wardrobe.js';
+import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories,recoveredWardrobePiece,wardrobePieceCacheKey,transferredWardrobePiece} from './wardrobe.js';
 import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
 import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
 import {validReleaseId} from './release-watch.js';
@@ -181,7 +181,36 @@ export class Sprites {
     }
     return null;
   }
-  async wardrobeLayer(id,{retry=false}={}) {
+  async recoveredWardrobeLayer(id,{retry=false,native=null}={}) {
+    const key=wardrobePieceCacheKey(native,id);
+    if(this.cosmeticLayers.has(key))return this.cosmeticLayers.get(key);
+    if(this.cosmeticLoads.has(key))return this.cosmeticLoads.get(key);
+    if(this.cosmeticErrors.has(key)&&!retry)throw Error('Costume layer is unavailable.');
+    this.nativeCostumeFit??=new Map();
+    const sex=id.slice(-1), work=(async()=>{
+      let pack=this.nativeCostumeFit.get(sex);
+      if(!pack){
+        pack=(async()=>{
+          const release=globalThis.document?.querySelector('meta[name="ragna-release"]')?.content;
+          const dir='/assets/wardrobe-native-recovery/';
+          const m=await json(dir+'catalog.json?checkpoint='+encodeURIComponent(validReleaseId(release)?release:'source'));
+          const r=m.field?.[sex];
+          if(!r||!/^native-field-[mf]-[a-f0-9]{12}\.json$/.test(r.meta)||!/^native-shared-[a-f0-9]{20}\.webp$/.test(r.atlas))
+            throw Error('The recovered costume layout is missing.');
+          const [poses,atlas]=await Promise.all([json(dir+r.meta),image('/assets/tavern-37ce29448945/'+r.atlas)]);
+          return {poses,atlas};
+        })().catch(e=>{this.nativeCostumeFit.delete(sex);throw e;});
+        this.nativeCostumeFit.set(sex,pack);
+      }
+      const {poses,atlas}=await pack, metadata=poses[id];
+      if(!metadata)throw Error('The recovered costume piece is missing.');
+      const layer={metadata,atlas,id};
+      this.cosmeticErrors.delete(key);this.cosmeticLayers.set(key,layer);return layer;
+    })().catch(e=>{this.cosmeticErrors.add(key);throw e;}).finally(()=>this.cosmeticLoads.delete(key));
+    this.cosmeticLoads.set(key,work);return work;
+  }
+  async wardrobeLayer(id,{retry=false,native=null}={}) {
+    if(recoveredWardrobePiece(native,id))return this.recoveredWardrobeLayer(id,{retry,native});
     id=nativeHairSourceId(id);
     if(this.assets.has(id))return this.assets.get(id);
     if(this.cosmeticLayers.has(id)){
@@ -260,7 +289,11 @@ export class Sprites {
       ...(detachedHead?[[detachedHead.layer,detachedHead.atlas]]:[]),
       ...(hairIndex === null ? [] : hair.metadata.poses[hairIndex].map(layer => [layer, hair.atlas])),
       ...(weapon ? weapon.metadata.poses[weapon.index].map(layer => [layer, weapon.atlas]) : []),
-      ...accessories.flatMap(p=>p.metadata.poses[p.index].map(layer=>[p.headShift?[...layer.slice(0,4),layer[4]+p.headShift[0],layer[5]+p.headShift[1],...layer.slice(6)]:layer,p.atlas]))]
+      ...accessories.flatMap(p=>p.metadata.poses[p.index].map(layer=>{
+        if(!p.transfer)return [layer,p.atlas];
+        const [,,dx,dy,dz]=p.transfer,[x,y,w,h,u,v,z,slot]=layer;
+        return [[x,y,w,h,u+dx,v+dy,z+dz,slot],p.atlas];
+      }))]
       .sort((a, b) => a[0][6] - b[0][6]);
     const left = Math.floor(Math.min(...layers.map(([p]) => p[4] - anchor[0])));
     const top = Math.floor(Math.min(...layers.map(([p]) => p[5] - anchor[1])));
@@ -373,23 +406,19 @@ export class Sprites {
     const headAt = head ? Math.min(at, head.frames.length - 1) : 0;
     const weaponAt = swing ? Math.min(at, swing.frames.length - 1) : 0;
     const savedPieces=supportsWardrobeAccessories(job)&&!tryOn?accessoryLayerIds(c.sex,c.appearance,job).flatMap(id=>{
-      const item=this.cosmeticLayers.get(id);
+      const key=wardrobePieceCacheKey(job,id);
+      const item=this.cosmeticLayers.get(key);
       if(item)return [item];
-      if(!this.cosmeticErrors.has(id)&&!this.cosmeticLoads.has(id))void this.wardrobeLayer(id).catch(()=>{});
+      if(!this.cosmeticErrors.has(key)&&!this.cosmeticLoads.has(key))void this.wardrobeLayer(id,{native:job}).catch(()=>{});
       return [];
     }):[];
-    const fitSource=wardrobeHeadFitSource(job);
-    const fittedBody=fitSource&&this.assets.get('base-'+fitSource+'-'+c.sex);
-    const sourcePose=fittedBody?.metadata.actions[route]?.frames[at];
-    const sourceHead=fittedBody?.metadata.poses[sourcePose]?.find(layer=>layer[7]==='head');
-    const ownHead=sourceHead&&body.metadata.poses[action.frames[at]]?.find(layer=>layer[7]==='head');
-    const headShift=ownHead&&[ownHead[4]-sourceHead[4],ownHead[5]-sourceHead[5]];
     const pieces=supportsWardrobeAccessories(job)?(tryOn?.accessories??savedPieces).flatMap(p=>{
       const direct=p.metadata.actions[job+':'+route];
-      const a=direct??(headShift?p.metadata.actions[fitSource+':'+route]:null);
+      const transfer=direct?null:transferredWardrobePiece(job,c.sex,p.id,route,at);
+      const a=direct??(transfer?p.metadata.actions[transfer[0]]:null);
       const name=p.id?.slice(6,-2); // piece-<name>-<model>
-      const index=accessoryPose(p.metadata,a,at,cosmeticMotion?.matches?0:cosmeticTime,{name,direction});
-      return index==null?[]:[{...p,index,headShift:direct?null:headShift}];
+      const index=accessoryPose(p.metadata,a,transfer?.[1]??at,cosmeticMotion?.matches?0:cosmeticTime,{name,direction});
+      return index==null?[]:[{...p,index,transfer}];
     }):[];
     let detachedHead=null;
     if(body.metadata.headBaked&&supportsWardrobe(job)){

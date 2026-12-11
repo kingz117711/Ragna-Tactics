@@ -1,6 +1,8 @@
 import {expandedWardrobeModel,hasExpandedWardrobe} from './expanded-wardrobe.js';
 import hairChoices from './wardrobe-hair-choices.json' with {type:'json'};
 import {outfitDye} from './outfit-dyes.js';
+import recoveredNativeFits from './wardrobe-native-options.json' with {type:'json'};
+import nativeTransfers from './wardrobe-fit-transfers.json' with {type:'json'};
 import {CUSTOM_HAIR_DYES,customDyesForHair} from './tactics-hair-dyes.js';
 // Cosmetics are not equipment and never affect a character's stats.
 const baseHairstyles = [2, 5, 12, 17, 24];
@@ -17,11 +19,25 @@ export const usesLayeredWardrobeHair = native => layeredJobs.has(native);
 // Each expanded class must have independently fitted field AND Tavern tracks.
 // Do not enable a slot or any other accessory just because this class has hair.
 const expandedAccessories = new Map([[4059,new Map([['Head',new Set(['wanderingWolfHelm','halo','catEars','blackRibbon','classicHat','dragonHelm','ribbon','freyaCrown','umbrellaHat','redBeret','aquaBunny','foxEars','goldDragonHelm'])],['Face',new Set(['angelWingEars','evilWingEars','glasses','sunglasses','elfEars','darkElfEars','mask','elvenGlasses','phantomMask','bandagedEye','heartPatch','hexGlasses','demonMask'])],['Mouth',new Set(['flower','frozenRose','leaf','orange','strawberry','poringLetter','hankie','chocoStick','pokerCard','redPencil'])]])]]);
-// Ranger and GX share identical native head pixels, orientation and layer depth
-// for every corresponding route. Transfer only the already fitted head items.
-expandedAccessories.set(4056, expandedAccessories.get(4059));
-export const wardrobeHeadFitSource = native => native===4056 ? 4059 : null;
+// Recover original per-class placements without removing the existing GX fits.
+for (const native of recoveredNativeFits.jobs) {
+ const entries=expandedAccessories.get(native)??new Map();
+ for (const [id,slot] of Object.entries(nativeTransfers.slots)) {
+  if (!entries.has(slot)) entries.set(slot,new Set());
+  entries.get(slot).add(id);
+ }
+ expandedAccessories.set(native,entries);
+}
+export const recoveredWardrobePiece=(native,id)=>recoveredNativeFits.jobs.includes(native)&&
+ /^piece-[a-zA-Z]+-[mf]$/.test(id)&&Object.hasOwn(recoveredNativeFits.slots,id.slice(6,-2));
+export const wardrobePieceCacheKey=(native,id)=>recoveredWardrobePiece(native,id)?'native:'+id:id;
 export const supportsWardrobeAccessories = native => layeredJobs.has(native)||expandedAccessories.has(native);
+export function transferredWardrobePiece(native,sex,id,route,frame) {
+ if(typeof id!=='string')return null;
+ const slot=nativeTransfers.slots[id.slice(6,-2)];
+ if(!slot||nativeTransfers.jobs.indexOf(native)<0)return null;
+ return nativeTransfers.actors[native+':'+sex]?.field?.[route]?.[slot==='Back'?'back':'head']?.[frame]??null;
+}
 export const supportsWardrobeAccessory = (native,slot,id) => Object.hasOwn(FREE_ACCESSORIES[slot]??{},id)&&
   (layeredJobs.has(native)||Boolean(expandedAccessories.get(native)?.get(slot)?.has(id)));
 export const supportsWardrobe = native => layeredJobs.has(native)||hasExpandedWardrobe(native);

@@ -23,7 +23,7 @@ export function wardrobeMarkup(characters) {
   '<div class="wardrobe-picker-label">Hair dye <output data-picker-dye-name></output></div><select hidden data-hair-dye></select><div class="wardrobe-grid" data-dye-grid></div>'+
   '</fieldset><fieldset data-outfit-fields hidden><legend>Outfit <small>Free</small></legend>'+
   '<select hidden data-outfit-dye>'+opts(OUTFIT_DYES.map(([id])=>id),id=>OUTFIT_DYES.find(row=>row[0]===id)[1])+'</select><output class="wardrobe-picker-label" data-picker-outfit-name></output><div class="wardrobe-grid" data-outfit-grid></div>'+
-  '</fieldset><fieldset data-look-accessories><legend>Accessories <small data-accessory-count></small></legend><p data-no-accessories class="wardrobe-note" hidden>No accessories are fitted for this outfit yet. Saved pieces remain in your look.</p>'+
+  '</fieldset><fieldset data-look-accessories><legend>Accessories <small>Free</small></legend>'+
   '<div class="wardrobe-slot-tabs" role="group" aria-label="Accessory slot">'+Object.keys(FREE_ACCESSORIES).map(slot=>'<button type="button" data-wardrobe-slot="'+slot+'" aria-pressed="'+(slot==='Head')+'">'+slot+'</button>').join('')+'</div>'+
   Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<select hidden data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select>').join('')+
   '<div class="wardrobe-picker-label"><output data-picker-piece-name></output></div><div class="wardrobe-grid" data-piece-grid></div>'+
@@ -107,7 +107,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    const hairKey=hairLayerId(c.sex,hair());
    const list=accessoryLayerIds(c.sex,{accessories:choices()},nativeFor(c.job));
    const headPromise=usesLayeredWardrobeHair(nativeFor(c.job))?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
-   const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
+   const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true,native:nativeFor(c.job)}))]);
    if(!root.isConnected||seq!==sequence)return;
    layers={head,accessories,hairKey};dirty=true;time=performance.now();
    wasFallen=c.hp<=0; status.textContent=readyStatus();
@@ -145,10 +145,6 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    const fitted=savedPieces[slot];
    select.value=fitted&&supportsWardrobeAccessory(job,slot,fitted)?fitted:'none';
   }
-  const accessoryCount=pieces.reduce((total,select)=>total+optionRows(select).filter(o=>o.value!=='none').length,0);
-  get('[data-accessory-count]').textContent=accessoryCount?accessoryCount+' fitted · Free':'';
-  get('[data-no-accessories]').hidden=accessoryCount>0;
-  get('[data-piece-grid]').hidden=accessoryCount===0;
   for(const tab of tabButtons)tab.hidden=!optionRows(pieces.find(p=>p.dataset.lookPiece===tab.dataset.wardrobeSlot)).some(row=>row.value!=='none');
   if(tabButtons.find(tab=>tab.dataset.wardrobeSlot===activeSlot)?.hidden)
    activeSlot=tabButtons.find(tab=>!tab.hidden)?.dataset.wardrobeSlot??'Head';

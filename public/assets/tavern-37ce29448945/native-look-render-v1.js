@@ -103,7 +103,8 @@
   return null;
  }
  const hasTimed=(job,sex,pieces)=>Array.isArray(pieces)&&pieces.some(name=>
-  index[job+':'+sex]?.accessories.includes(name)&&bundles.items?.[name+'-'+sex]?.startsWith('native-timed-'));
+  index[job+':'+sex]?.accessories.includes(name)&&(bundles.items?.[name+'-'+sex]?.startsWith('native-timed-')||
+  (name==='blackThunder'&&index[job+':'+sex]?.recovery?.includes(name))));
  function frame(key,unit,mode,direction,elapsed,onReady,cosmeticTime) {
   if(!has(key))return null;
   const data=getData(key,onReady);
@@ -154,11 +155,24 @@
     }
    }
    if(config.selectedAssets)for(const name of look.pieces){
-    const asset=bundle('items',name+'-'+sex,onReady);
+    const fit=config.recovery?.includes(name);
+    const asset=bundle('items',(fit?'recovery:':'')+name+'-'+sex,onReady);
     const image=accessory(asset,onReady);
     if(!image){waiting=true;continue;}
     asset.padding?.[key]?.forEach((amount,i)=>{pad[i]=Math.max(pad[i],amount);});
-    if(asset.phase){
+    if(fit){
+     const track=asset.recoveryTracks?.[key]?.[mode]?.[direction]?.[i];
+     if(!track){waiting=true;continue;}
+     const [delay,frames]=track;
+     const phase=delay?Math.floor(Math.max(0,cosmeticTime??0)/delay)%frames.length:0;
+     phaseStamps.push(name+':'+phase);
+     for(const [r,x,y,z] of frames[phase]){
+      const rect=asset.rectangles[r],[,,w,h]=rect;
+      pad[0]=Math.max(pad[0],-x);pad[1]=Math.max(pad[1],-y);
+      pad[2]=Math.max(pad[2],x+w-data.tile[0]);pad[3]=Math.max(pad[3],y+h-data.tile[1]);
+      decals.push([image,x,y,z,false,rect]);
+     }
+    }else if(asset.phase){
      const [delay,frames]=(mode==='sit'&&asset.seatPhase||mode==='walk'&&asset.walkPhase||asset.phase)[direction];
      const phase=delay?Math.floor(Math.max(0,cosmeticTime??0)/delay)%frames.length:0;
      phaseStamps.push(name+':'+phase);
@@ -172,24 +186,29 @@
       decals.push([image,hx+x,hy+y,layerZ,false,asset.rectangles[r]]);
      }
     }else {
-     const sourceKey=asset.actions[key]?key:config.fitHeadFrom;
-     const pieceLayers=asset.actions[sourceKey]?.[mode]?.[direction]?.[i];
-     if(!pieceLayers){waiting=true;continue;}
+     const donorKey=asset.actions[key]?key:config.transferFrom;
+     const route=asset.actions[donorKey]?.[mode]?.[direction];
+     if(!route){waiting=true;continue;}
+     const j=Math.min(i,route.length-1);
      let dx=0,dy=0;
-     if(sourceKey!==key){
-      const fitted=getData(sourceKey,onReady)?.bankHead?.[mode]?.[direction]?.[i];
-      if(!fitted||!bankCoords||fitted[0]!==bankCoords[0]||fitted[3]!==bankCoords[3]){
-       waiting=true;continue;
-      }
-      dx=bankCoords[1]-fitted[1];dy=bankCoords[2]-fitted[2];
-      // Fit padding to the receiving route, including any offset past its tile.
-      for(const [r,x,y] of pieceLayers){
-       const [,,w,h]=asset.rectangles[r],tx=x+dx,ty=y+dy;
-       pad[0]=Math.max(pad[0],-tx);pad[1]=Math.max(pad[1],-ty);
-       pad[2]=Math.max(pad[2],tx+w-data.tile[0]);pad[3]=Math.max(pad[3],ty+h-data.tile[1]);
+     if(donorKey!==key){
+      if(config.garments?.includes(name)){
+       const rows=config.garmentShift?.[mode+direction];
+       [dx,dy]=rows?.[Math.min(i,rows.length-1)]??[0,0];
+      } else {
+       const core=getData(donorKey,onReady)?.bankHead?.[mode]?.[direction]?.[j];
+       if(!core||!bankCoords){waiting=true;continue;}
+       dx=bankCoords[1]-core[1];dy=bankCoords[2]-core[2];
       }
      }
-     for(const [r,x,y,z] of pieceLayers)decals.push([image,x+dx,y+dy,z,false,asset.rectangles[r]]);
+     for(const [r,x,y,z] of route[j]){
+      const rect=asset.rectangles[r],[,,w,h]=rect;
+      if(donorKey!==key){
+       pad[0]=Math.max(pad[0],-x-dx);pad[1]=Math.max(pad[1],-y-dy);
+       pad[2]=Math.max(pad[2],x+dx+w-data.tile[0]);pad[3]=Math.max(pad[3],y+dy+h-data.tile[1]);
+      }
+      decals.push([image,x+dx,y+dy,z,false,rect]);
+     }
     }
    }
    return waiting?null:{nativeHead,direct,decals,pad,phaseStamps};
