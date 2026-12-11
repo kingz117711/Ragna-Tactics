@@ -1,6 +1,6 @@
 import {accessoryPose} from './costume-collection.js';
 import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob, dualDaggersEquipped } from './data.js';
-import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories,wardrobeHeadFitSource} from './wardrobe.js';
 import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
 import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
 import {validReleaseId} from './release-watch.js';
@@ -260,7 +260,7 @@ export class Sprites {
       ...(detachedHead?[[detachedHead.layer,detachedHead.atlas]]:[]),
       ...(hairIndex === null ? [] : hair.metadata.poses[hairIndex].map(layer => [layer, hair.atlas])),
       ...(weapon ? weapon.metadata.poses[weapon.index].map(layer => [layer, weapon.atlas]) : []),
-      ...accessories.flatMap(p=>p.metadata.poses[p.index].map(layer=>[layer,p.atlas]))]
+      ...accessories.flatMap(p=>p.metadata.poses[p.index].map(layer=>[p.headShift?[...layer.slice(0,4),layer[4]+p.headShift[0],layer[5]+p.headShift[1],...layer.slice(6)]:layer,p.atlas]))]
       .sort((a, b) => a[0][6] - b[0][6]);
     const left = Math.floor(Math.min(...layers.map(([p]) => p[4] - anchor[0])));
     const top = Math.floor(Math.min(...layers.map(([p]) => p[5] - anchor[1])));
@@ -372,17 +372,24 @@ export class Sprites {
     // The original wardrobe routes are composed frame-by-frame, not separate clocks.
     const headAt = head ? Math.min(at, head.frames.length - 1) : 0;
     const weaponAt = swing ? Math.min(at, swing.frames.length - 1) : 0;
-    const savedPieces=supportsWardrobeAccessories(job)&&!tryOn?accessoryLayerIds(c.sex,c.appearance).flatMap(id=>{
+    const savedPieces=supportsWardrobeAccessories(job)&&!tryOn?accessoryLayerIds(c.sex,c.appearance,job).flatMap(id=>{
       const item=this.cosmeticLayers.get(id);
       if(item)return [item];
       if(!this.cosmeticErrors.has(id)&&!this.cosmeticLoads.has(id))void this.wardrobeLayer(id).catch(()=>{});
       return [];
     }):[];
+    const fitSource=wardrobeHeadFitSource(job);
+    const fittedBody=fitSource&&this.assets.get('base-'+fitSource+'-'+c.sex);
+    const sourcePose=fittedBody?.metadata.actions[route]?.frames[at];
+    const sourceHead=fittedBody?.metadata.poses[sourcePose]?.find(layer=>layer[7]==='head');
+    const ownHead=sourceHead&&body.metadata.poses[action.frames[at]]?.find(layer=>layer[7]==='head');
+    const headShift=ownHead&&[ownHead[4]-sourceHead[4],ownHead[5]-sourceHead[5]];
     const pieces=supportsWardrobeAccessories(job)?(tryOn?.accessories??savedPieces).flatMap(p=>{
-      const a=p.metadata.actions[job+':'+route];
+      const direct=p.metadata.actions[job+':'+route];
+      const a=direct??(headShift?p.metadata.actions[fitSource+':'+route]:null);
       const name=p.id?.slice(6,-2); // piece-<name>-<model>
       const index=accessoryPose(p.metadata,a,at,cosmeticMotion?.matches?0:cosmeticTime,{name,direction});
-      return index==null?[]:[{...p,index}];
+      return index==null?[]:[{...p,index,headShift:direct?null:headShift}];
     }):[];
     let detachedHead=null;
     if(body.metadata.headBaked&&supportsWardrobe(job)){
