@@ -83,7 +83,7 @@ import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession,
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
-import { accountCacheRealm,isProductionPagesHost } from './account-config.js';
+import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange, prefersReducedMotion } from './ui-motion.js';
 
@@ -303,9 +303,18 @@ const manualHotbar=createManualHotbar({
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
 
-const hudPreference = new URLSearchParams(location.search).get('hud-preview');
-const hudPreview = hudPreference==='1'||(hudPreference!=='0'&&isProductionPagesHost(location.hostname));
-if(hudPreview)document.documentElement.dataset.hudPreview='true';
+// The redesigned interface is the interface. It used to be a preview that only
+// switched on for one exact hostname, which meant the same build rendered two
+// completely different hubs depending on the URL - a branch alias, an e2b tab or
+// anyone loading ?hud-preview=0 got the old layout. That is the confusion this
+// constant removes: every host now gets the same interface, and there is no query
+// parameter or host check that can bring the old one back.
+//
+// `hudPreview` is kept as a name because ~20 call sites still gate optional new
+// markup on it. It is now unconditionally true, so a new call site can never
+// accidentally opt into a second, unreachable layout.
+const hudPreview = true;
+document.documentElement.dataset.hudPreview='true';
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild'], ['account-friends', 'Friends']],
@@ -322,17 +331,7 @@ function showWardrobe({preferred,tavernLimit} = {}) {
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
     onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true}),tavernLimit});
 }
-function legacyHubMarkup(activeId) {
-  if (!activeId) return '';
-  const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
-  if (!group) return '';
-  const journal = group === HUB_GROUPS[1];
-  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑','account-friends':'♧'};
-  const entries = journal ? group.filter(([id]) => (id!=='account-guild'||accountChatOffered('guild')) && (id!=='account-friends'||accountChatOffered('friends'))) : group;
-  return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${entries.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
-}
 function hubMarkup(page) {
-  if(!hudPreview)return legacyHubMarkup(page);
   if (!page || page==='more') return '';
   const group=hudGroup(page);
   const entries=(group?.pages??[]).filter(([id])=>id!=='account-friends'||accountChatOffered('friends'));
