@@ -79,7 +79,7 @@ test('expanded native presets all keep class-specific layers and human-only cove
  for(const [key,[metaFile,image]] of Object.entries(proof.bodies)){
   const [,native,sex]=key.split('-'), job=Number(native), record=index.classWardrobe[key];
   assert.equal(supportsWardrobe(job),true);
-  assert.equal(supportsWardrobeAccessories(job),job===4056||job===4059);
+  assert.equal(supportsWardrobeAccessories(job),true);
   assert.deepEqual([record.meta,record.image],[metaFile,image]);
   const metadata=JSON.parse(readFileSync(new URL('../public/assets/wardrobe/classes/'+metaFile,import.meta.url)));
   metadata.poses=metadata.poses.map(ids=>ids.map(id=>metadata.layers[id]));
@@ -122,7 +122,8 @@ test('free accessories save, clear, and never change money, gear or stats',()=>{
  assert.equal(change(s,c,{hairStyle:2,hairDye:0,accessories:{}}),null);
  assert.equal(c.appearance,undefined);
  c.job='runeKnight';
- assert.match(change(s,c,{hairStyle:2,hairDye:0,accessories:{Head:'halo'}}),/not fitted/);
+ assert.equal(change(s,c,{hairStyle:2,hairDye:0,accessories:{Head:'halo'}}),null);
+ assert.equal(c.appearance.accessories.Head,'halo');
 });
 
 test('optional donor accessories retain their hashes, fit the supported slots, and stay cosmetic',()=>{

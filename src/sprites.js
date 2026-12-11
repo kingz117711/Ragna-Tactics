@@ -278,7 +278,7 @@ export class Sprites {
     const pin=(this.index.wardrobe?.[bodyKey]||this.index.classWardrobe?.[bodyKey])?.image;
     const palette=dye?outfitPalette(job,sex,pin,dye):null;
     const hairPalette=customHairPalette(hairKey);
-    const cacheKey = [job,sex,route,weaponFamily??'bare',bodyIndex,hairIndex,hairKey,palette?dye:0,...accessories.map(p=>p.id+':'+p.index)].join('/');
+    const cacheKey = [job,sex,route,weaponFamily??'bare',bodyIndex,hairIndex,hairKey,palette?dye:0,...accessories.map(p=>[p.id,p.index,...(p.transfer?.slice(2)??[])].join(':'))].join('/');
     const cached = this.heroFrames.get(cacheKey);
     if (cached) {
       this.heroFrames.delete(cacheKey); this.heroFrames.set(cacheKey, cached);

@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {command,createGame} from '../../src/sim.js';
 import {decodeSave,encodeSave} from '../../src/persistence.js';
 
-for(const width of [1440,390])test('promotion and a Wardrobe edit keep a hidden accessory after Save & Leave at '+width,async({page,request})=>{
+for(const width of [1440,390])test('promotion and a Wardrobe edit keep a fitted accessory after Save & Leave at '+width,async({page,request})=>{
   test.setTimeout(60000);
   await page.setViewportSize({width,height:width===390?844:950});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -21,8 +21,8 @@ for(const width of [1440,390])test('promotion and a Wardrobe edit keep a hidden 
   await page.locator('input[name=password]').fill(password);
   await page.locator('.login-submit').click();
   await expect(page.locator('#loading')).toBeHidden({timeout:35000});
-  await page.locator('#field-hud-nav').getByRole('button',{name:'Tavern',exact:true}).click();
-  await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
+  await page.locator('[data-action=open-tavern]:visible').first().click();
+  await page.locator('[data-tavern-wardrobe]:visible').first().click();
   const dialog=page.getByRole('dialog',{name:'Wardrobe'});
   await expect(dialog.getByRole('combobox',{name:'Adventurer',exact:true})).toHaveValue(c.id);
   await dialog.getByRole('button',{name:'Style 24',exact:true}).click();

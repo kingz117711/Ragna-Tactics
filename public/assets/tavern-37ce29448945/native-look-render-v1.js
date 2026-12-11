@@ -104,7 +104,7 @@
  }
  const hasTimed=(job,sex,pieces)=>Array.isArray(pieces)&&pieces.some(name=>
   index[job+':'+sex]?.accessories.includes(name)&&(bundles.items?.[name+'-'+sex]?.startsWith('native-timed-')||
-  (name==='blackThunder'&&index[job+':'+sex]?.recovery?.includes(name))));
+  (name==='blackThunder'&&(index[job+':'+sex]?.recovery?.includes(name)||index[job+':'+sex]?.calibrated))));
  function frame(key,unit,mode,direction,elapsed,onReady,cosmeticTime) {
   if(!has(key))return null;
   const data=getData(key,onReady);
@@ -156,17 +156,28 @@
    }
    if(config.selectedAssets)for(const name of look.pieces){
     const fit=config.recovery?.includes(name);
-    const asset=bundle('items',(fit?'recovery:':'')+name+'-'+sex,onReady);
+    const borrowed=config.calibrated&&name==='blackThunder';
+    const asset=bundle('items',(fit||borrowed?'recovery:':'')+name+'-'+sex,onReady);
     const image=accessory(asset,onReady);
     if(!image){waiting=true;continue;}
     asset.padding?.[key]?.forEach((amount,i)=>{pad[i]=Math.max(pad[i],amount);});
-    if(fit){
-     const track=asset.recoveryTracks?.[key]?.[mode]?.[direction]?.[i];
+    if(fit||borrowed){
+     const donorKey=borrowed?'guillotineCross:'+sex:key;
+     const framesForView=asset.recoveryTracks?.[donorKey]?.[mode]?.[direction];
+     const j=borrowed?Math.min(i,(framesForView?.length??0)-1):i;
+     const track=framesForView?.[j];
      if(!track){waiting=true;continue;}
+     let dx=0,dy=0;
+     if(borrowed){
+      const core=getData(donorKey,onReady)?.bankHead?.[mode]?.[direction]?.[j];
+      if(!core||!bankCoords){waiting=true;continue;}
+      dx=bankCoords[1]-core[1];dy=bankCoords[2]-core[2];
+     }
      const [delay,frames]=track;
      const phase=delay?Math.floor(Math.max(0,cosmeticTime??0)/delay)%frames.length:0;
      phaseStamps.push(name+':'+phase);
-     for(const [r,x,y,z] of frames[phase]){
+     for(const [r,ox,oy,z] of frames[phase]){
+      const x=ox+dx,y=oy+dy;
       const rect=asset.rectangles[r],[,,w,h]=rect;
       pad[0]=Math.max(pad[0],-x);pad[1]=Math.max(pad[1],-y);
       pad[2]=Math.max(pad[2],x+w-data.tile[0]);pad[3]=Math.max(pad[3],y+h-data.tile[1]);
@@ -183,7 +194,12 @@
       // Combat idle/walk uses the exact field layer depth. On a seat
       // preserve the independently witnessed room-relative layering.
       const layerZ=mode!=='sit'?z:seatStage===0?bodyZ-1:seatStage===1?headZ-1:30000;
-      decals.push([image,hx+x,hy+y,layerZ,false,asset.rectangles[r]]);
+      const rect=asset.rectangles[r],[,,w,h]=rect,u=hx+x,v=hy+y;
+      if(config.calibrated){
+       pad[0]=Math.max(pad[0],-u);pad[1]=Math.max(pad[1],-v);
+       pad[2]=Math.max(pad[2],u+w-data.tile[0]);pad[3]=Math.max(pad[3],v+h-data.tile[1]);
+      }
+      decals.push([image,u,v,layerZ,false,rect]);
      }
     }else {
      const donorKey=asset.actions[key]?key:config.transferFrom;
