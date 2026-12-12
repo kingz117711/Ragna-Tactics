@@ -1,3 +1,5 @@
+import {manualVolleyPaintEffects} from './manual-volley-beats.js';
+import {reviewNativeCursor,reviewGroundArt} from './manual-field-review.js';
 import {drawClassField,replacesFieldArt} from './field-class-fx.js';
 import {isAssassinCast,replacesAssassinArt,drawAssassinField,drawAssassinEcho} from './assassin-field-fx.js';
 import {combatFinisherImpulse} from './combat-finisher-feedback.js';
@@ -178,6 +180,7 @@ export class Renderer {
   fit() {
     this.fieldArt.select(this.mapId);
     this.previousFrame = null;
+    this.manualVolleyBeats?.clear();
     this.animations.clear();
     this.propOpacity = new WeakMap();
     this.shake = 0;
@@ -517,6 +520,7 @@ export class Renderer {
   resetAfterCatchup(s) {
     // The worker returns a discontinuous snapshot, not a normal render tick.
     this.previousFrame = null;
+    this.manualVolleyBeats?.clear();
     this.animations.clear();
     this.orderMarks = [];
     this.shake = 0;
@@ -622,6 +626,9 @@ export class Renderer {
       }
       if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
     }
+    const review=this.manualFieldOverlay;
+    if(review?.floor)reviewGroundArt(ctx,this,review.floor,null,now,this.reducedMotion.matches);
+    if(review?.aoe)reviewGroundArt(ctx,this,review.aoe.point,review.aoe,now,this.reducedMotion.matches);
     if(this.manualGroundAim?.point){
       const {point,radius}=this.manualGroundAim;
       const points=Array.from({length:32},(_,i)=>{
@@ -825,6 +832,8 @@ export class Renderer {
       if (c.isFieldMvp) { ctx.lineWidth = 2.4 / z; ellipse(ctx, 0, 0, 46, 20, '#ff423333', '#ff9a7ddd'); }
       else if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
+      if (!hero && review?.aoe?.ids?.includes(c.id)) { ctx.lineWidth=1.6/z;ellipse(ctx,0,0,22,9,'#8fcdac1a','#c6fbe091'); }
+      if (hero && review?.aoe?.allyIds?.includes(c.id)) { ctx.lineWidth=1.6/z;ellipse(ctx,0,0,23,10,'#add9fb1a','#add9fb91'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       if (isLocked) {
         const w=isBossUnit?57:isMiniBossUnit?40:29,h=isBossUnit?25:isMiniBossUnit?17:12;
@@ -930,6 +939,7 @@ export class Renderer {
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
+    if(review?.mouse)reviewNativeCursor(ctx,review.mouse,review.cursor,now,this.reducedMotion.matches);
     // Above the original purple flourish. Use the same interpolated position
     // as the sprite, never transfer the mark when the victim dies or leaves.
     if (darkClawMarks) for (const entry of entities) {
@@ -1004,7 +1014,9 @@ export class Renderer {
     const assassinActive=effects.some(e=>e.mapId===this.mapId&&isAssassinCast(e));
     drawClassField(this,effects,frameRemainder,false);
     drawAssassinField(this,effects,characters,frameRemainder);
-    const visibleEffects=expandCombatDamageVolleys(effects);
+    const visibleEffects=expandCombatDamageVolleys(this.manualFieldOverlay
+      ?manualVolleyPaintEffects(effects,this.mapId,frameRemainder,this.manualVolleyBeats??=new Map())
+      :effects);
     const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder+1e-7>=(e.delay??0)).slice(-24));
     for (const e of visibleEffects) {

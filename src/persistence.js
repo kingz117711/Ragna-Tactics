@@ -297,6 +297,9 @@ export function validateState(s, migration = null) {
       const cast=c.cast, aim=manualSkillAim(c,cast.skillId), bounds=mapBounds(c.mapId);
       valid(cast.mapId===c.mapId && c.order!=='retreat' && cast.remaining<=cast.total &&
         aim && canLearnSkill(c.job,cast.skillId) && learnedRank(c,cast.skillId)>0 && cast.skill===SKILLS[cast.skillId]?.name);
+      // Old queued Frost Nova and Rolling Cutter casts stored an enemy ID.
+      // They were already caster-centered; keep the wind-up and migrate the aim.
+      if(aim==='self'&&['frost_nova','rolling_cutter'].includes(cast.skillId)&&typeof cast.targetId==='string')cast.targetId=null;
       valid(aim==='enemy'?typeof cast.targetId==='string':cast.targetId===null);
       valid(aim==='ally'?typeof cast.allyId==='string'&&/^c[1-5]$/.test(cast.allyId):cast.allyId===undefined);
       valid(aim==='ground'?cast.point&&finite(cast.point.x,-bounds.x,bounds.x)&&finite(cast.point.y,-bounds.y,bounds.y):cast.point===undefined);

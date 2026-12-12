@@ -6,6 +6,12 @@ import { clearFloorLine, snapToFloor } from './dungeon-navigation.js';
 const SCENARIOS = Object.freeze({
   farm: Object.freeze({ mapId:'orc-village', level:61, seed:41 }),
   boss: Object.freeze({ mapId:'prontera-culvert-4f', level:40, seed:11 }),
+  'manual-field-melee': Object.freeze({ mapId:'meadow', level:28, seed:41, drill:'melee' }),
+  'manual-field-bow': Object.freeze({ mapId:'meadow', level:28, seed:41, drill:'bow' }),
+  'manual-field-support': Object.freeze({ mapId:'meadow', level:55, seed:41, drill:'support' }),
+  'manual-field-mobility': Object.freeze({ mapId:'meadow', level:55, seed:41, drill:'mobility' }),
+  'manual-field-self': Object.freeze({ mapId:'meadow', level:55, seed:41, drill:'self' }),
+  'manual-field-ground': Object.freeze({ mapId:'meadow', level:35, seed:41, drill:'ground' }),
   'cue-review': Object.freeze({ mapId:'meadow', level:70, seed:1 }),
   'double-strafe-review': Object.freeze({ mapId:'orc-village', level:70, seed:0 }),
 });
@@ -15,6 +21,7 @@ export function combatPlaytestSpec(id) {
 export function buildCombatPlaytest(id) {
   const spec = combatPlaytestSpec(id);
   if (!spec) throw new Error('Choose a combat playtest.');
+  if (spec.drill) return buildManualField(spec);
   if (id==='cue-review'||id==='double-strafe-review') return buildCueReview(spec,id==='double-strafe-review');
   const s=createGame(spec.seed), ids=s.characters.map(c=>c.id);
   for (const [i,c] of s.characters.entries()) {
@@ -78,5 +85,28 @@ function buildCueReview({mapId,level,seed},doubleStrafe=false){
   Object.assign(target,contact,{home:contact,...doubleStrafe?{}:{hp:10000},timer:90,stopped:90});
   s.maps[mapId].monsters=[target];
   if(doubleStrafe){s.characters=[hunter,assassin];s.seed=seed;}
+  return s;
+}
+
+function buildManualField({seed,mapId,level,drill}){
+  const s=createGame(seed),[actor,peer]=s.characters;
+  const [job,skill,weapon]=({melee:['knight','bash','sword'],bow:['hunter','double_strafe','bow'],ground:['wizard','meteor_storm','rod'],support:['sorcerer','so_warmer','rod'],mobility:['shadowChaser','sc_dimensional_door','knife'],self:['wizard','frost_nova','rod']})[drill];
+  Object.assign(actor,defaultSkills(job),{job,level,jobLevel:27,skills:{[skill]:5},manualHotbar:[skill,...Array(7).fill(null)],
+    activeSkills:[skill],activeSkill:skill,autoBuffEnabled:false});
+  actor.gear.weapon={uid:'manual-review-'+weapon,itemId:weapon,refine:0,affixes:[],cards:[]};
+  for(const c of [actor,peer]){
+    const error=command(s,{type:'deploy',ids:[c.id],mapId});if(error)throw new Error(error);
+    c.hp=stats(c).hp;c.sp=stats(c).sp;
+    c.tactics={...c.tactics,autoSkill:false,potionAt:0,spPotionAt:0,retreatAt:0};
+    c.autoBuffEnabled=false;
+  }
+  if(drill==='support')actor.hp=Math.round(stats(actor).hp*.5);
+  const p=snapToFloor(mapId,actor),points=[[3.5,0],[5,1],[-4,2],[10,0]].map(([x,y])=>snapToFloor(mapId,{x:p.x+x,y:p.y+y}));
+  Object.assign(actor,p,{home:{...p},order:drill==='melee'?'hold':'farm',attackTimer:0,autoBattle:{...actor.autoBattle,enabled:false}});
+  const other=snapToFloor(mapId,{x:p.x-8,y:p.y-5});
+  Object.assign(peer,other,{home:{...other},order:'hold',attackTimer:95,autoBattle:{...peer.autoBattle,enabled:false}});
+  const mobs=s.maps[mapId].monsters.filter(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp).slice(0,4);
+  mobs.forEach((m,i)=>Object.assign(m,points[i],{home:{...points[i]},timer:90,statuses:{stun:{remaining:25,potency:0,sourceId:actor.id}}}));
+  s.maps[mapId].monsters=mobs;
   return s;
 }

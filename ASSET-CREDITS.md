@@ -324,3 +324,11 @@ IDs 4380 and 27159. Card definitions follow the
 art and original effects remain the respective rights holders' property.
 These cards are not available for ordinary rewards unless the separately
 configured, account-scoped pilot is enabled.
+
+## Manual field controls
+
+The cursor frames, destination tile texture, and ground targeting circle use
+original Ragnarok Online artwork, decoded from the client sources listed in
+[`public/assets/manual-field-ui/ro-native-ui-provenance.json`](public/assets/manual-field-ui/ro-native-ui-provenance.json).
+The file records the source hashes and which game-side scaling and tinting were
+applied. This does not change the rights in the source artwork.
