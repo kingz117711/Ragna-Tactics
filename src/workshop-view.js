@@ -16,18 +16,16 @@ const statsRows=(roll,label)=>Array.from({length:3},(_,i)=>{
 export function enchantWorkbench({item,preview,dust,cost,action,claim='',status='',statLabel}) {
   if(!preview)return `<div class="craft-empty"><h3>Select equipment</h3><p>Choose an item to see its current enchantments, possible stats and roll cost.</p></div>${claim}`;
   const {applied,proposed,normal,specials,sets,chancePercent,untilGuarantee,losesSpecial}=preview;
-  const pools=preview.focuses||[{id:'default',name:'Default',normal,specials}];
-  const focus=pools.find(f=>f.id===preview.selectedFocus)||pools[0];
-  const info=(pool,body)=>`<div data-focus-info="${x(pool.id)}" ${pool===focus?'':'hidden'}>${body}</div>`;
+  const [min,max]=normal[0].range;
   const bonus=(k,n)=>`${x(statLabel(k))} +${n}${statSuffix(k)}`;
   const effects=roll=>roll?.label?`<strong>${x(roll.label)}</strong><small>${Object.entries(roll.effects).map(([k,n])=>`${x(statLabel(k))} +${n}${statSuffix(k)}`).join(' · ')}</small>`:'<span>No special enchant</span>';
   const pane=(title,roll,sub)=>`<section class="affix-card"><h4>${title}</h4><p>${sub}</p><ul>${statsRows(roll,statLabel)}</ul><div class="affix-special${roll?.label?' has-special':''}">${effects(roll)}</div></section>`;
   return `<section class="enchant-desk" data-forge-enchant-preview data-pending-roll="${!!proposed}">
     <header class="craft-item"><div class="craft-item-art">${image(item.icon,44)}</div><div><p class="craft-kicker">${x(item.slot)}</p><h3 class="camp-forge-item-name">${x(item.name)}</h3><p>${x(item.context)}</p></div></header>
-    ${proposed?'':`<div class="enchant-focus">
-      <label>Enchant focus <select data-enchant-focus data-uid="${x(preview.uid)}">${pools.map(v=>`<option value="${x(v.id)}" ${v===focus?'selected':''}>${x(v.name)}</option>`).join('')}</select></label>
-      <div aria-live="polite">${pools.map(v=>info(v,`<strong>Roll 3 of ${v.normal.length}</strong> · ${v.normal.map(o=>x(statLabel(o.stat))).join(' · ')}`)).join('')}</div>
-    </div>`}
+    <div class="enchant-stats">
+      <strong>3 different stats · +${min} to +${max} each</strong>
+      <span>${normal.map(o=>x(statLabel(o.stat))).join(' · ')}</span>
+    </div>
     <div class="affix-compare">
       ${pane('Current enchant',applied,applied?'Active on this item':'No enchants applied')}
       ${pane('New roll',proposed,proposed?'Not applied yet':'Roll to preview your result')}
@@ -37,13 +35,9 @@ export function enchantWorkbench({item,preview,dust,cost,action,claim='',status=
     <footer class="enchant-decision"><div><strong>${count(dust)} Dust owned</strong>${cost?`<small>${count(cost)} Dust per roll</small>`:''}</div><div>${action}</div></footer>
     ${status?`<p class="craft-note">${x(status)}</p>`:''}
     <details class="craft-reference"><summary>Possible enchants &amp; guarantee</summary>
-      <p>Each roll includes at least one primary stat. Choose Attributes for three primary stats. The equipment level sets the ranges. Each roll has a ${chancePercent}% chance of a special fourth line, guaranteed within ${untilGuarantee} paid roll${untilGuarantee===1?'':'s'} on this item. Type and rank are random.</p>
-      ${pools.map(v=>{
-        const lines=v.normal.map(o=>`<li>${x(statLabel(o.stat))} +${o.range[0]} to +${o.range[1]}${statSuffix(o.stat)}</li>`).join('');
-        const ranks=v.specials.map(o=>`<li><strong>${x(o.label||o.name)}</strong> · ${Object.entries(o.effectsPerRank||{}).map(([k,n])=>bonus(k,n)).join(' · ')} per rank</li>`).join('');
-        const body=`<strong>${x(v.name)}</strong><ul>${lines}</ul>Special · Rank 1–4<ul>${ranks}</ul>`;
-        return proposed?body:info(v,body);
-      }).join('')}
+      <p>Each roll picks three different stats. Equipment level sets their values. Only the advanced fourth line rolls percentage bonuses. The fourth line is guaranteed within ${untilGuarantee} paid roll${untilGuarantee===1?'':'s'} on this item. Type and rank are random.</p>
+      <strong>Advanced effects · Rank 1–4</strong>
+      <ul>${specials.map(o=>`<li><strong>${x(o.label||o.name)}</strong> · ${Object.entries(o.effectsPerRank||{}).map(([k,n])=>bonus(k,n)).join(' · ')} per rank</li>`).join('')}</ul>
     </details>
     ${sets.length?`<details class="craft-reference"><summary>Equipment sets</summary><ul>${sets.map(({set,active,detail,pieces})=>`<li><strong>${x(set.name)}</strong> · ${active?'Active':'Not active'}<br>${x(detail)}<br>${x(pieces)}</li>`).join('')}</ul><p>Enchanting does not change set bonuses.</p></details>`:''}
     ${claim}

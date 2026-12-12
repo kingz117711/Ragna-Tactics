@@ -18,7 +18,7 @@ the chosen item's own icon remains on the anvil. Icon and audio byte sources
 are in the asset manifest. All 23 insignias have individual art and the
 Forge/Vault/Rewards jump row scrolls away with the content.
 
-## Equipment specialties and enchant focus
+## Equipment specialties and enchant rolls
 
 Search Gear or the Forge by skill name. For example, search for Sonic Blow to find the Katars that strengthen it. Weapon specialties work in the main hand only. A dagger in the other hand retains its usual attack, refinement, card and enchant rules. Two weapons with identical ATK can now favor different rotations.
 
@@ -35,17 +35,19 @@ At Base Lv. 150 the role pieces have these individual bonuses. Wear any combinat
 
 A ground or area skill still qualifies against one target. A strike is determined by the skill definition, even for multiple hits. The named weapon, boss and skill category bonuses add together on the matching direct attack. Summons and secondary card hits skip that bonus. Cast time reduction from equipment is capped at 40%. Existing attack speed limits apply.
 
-In Camp → Enchant, choose a copy and select a focus before spending Dust. See **Possible enchants & guarantee** for the six possible stats, their ranges and both ranked effects. Choose **Attributes** to roll three different primary stats from STR, AGI, VIT, INT, DEX and LUK. For example, a Katar can roll STR, AGI and LUK together. Each other focus offers four primary stats and two percentage bonuses, guaranteeing at least one primary stat. These are equipment bonuses, so they do not spend points or count toward the allocation cap.
+In Camp → Enchant, select an equipment copy and press **Roll enchant**. The Forge draws three different stats from STR, AGI, VIT, INT, DEX and LUK. Each of the 20 combinations is equally likely. The item's required level sets the range for each line. Bonuses count toward combat without spending points or changing allocation caps.
 
 | Equipment level | Primary stat per line |
 | --- | --- |
-| 1–49 | +1 to +2 |
-| 50–89 | +1 to +3 |
-| 90–114 | +2 to +3 |
-| 115–139 | +2 to +4 |
-| 140–150 | +3 to +5 |
+| 1–49 | +2 to +4 |
+| 50–89 | +3 to +6 |
+| 90–114 | +4 to +7 |
+| 115–139 | +5 to +9 |
+| 140–150 | +6 to +10 |
 
-The Attributes option keeps the first focus’s pair of possible special effects. Each focus gives 20 possible three-stat combinations. The selected focus controls the options, and the server rolls three distinct lines plus an independent 5% chance of a ranked fourth line. After 49 misses, the next paid roll on that copy guarantees a special. Changing focus keeps that counter. Seeing a special resets it even if you decline the roll. Applying replaces the whole previous roll. Keeping costs the same Dust and preserves the old result.
+Only the advanced fourth line can roll percentage effects such as Farshot’s ranged damage or Quickspell’s cast reduction. The equipment family determines which advanced effects are possible. Open **Possible enchants & guarantee** to see the effects and bonuses per rank.
+
+A paid attempt has a 5% chance of a rank 1–4 advanced line. After 49 misses on the same item, the next attempt guarantees one. Seeing an advanced line resets the counter even if you decline it. Applying replaces the entire previous roll. Keeping preserves the old result and consumes the same Dust. Earlier saved and pending results retain their original values.
 
 ### Design references
 

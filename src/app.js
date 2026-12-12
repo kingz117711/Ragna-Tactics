@@ -15,7 +15,7 @@ import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {appliedEnchantStats} from './gear-enchant-save.js';
 import {resolveForgeMutationIntent,validForgeMutationReadback,readForgeCheckpoint} from './forge-enchant-client.js';
-import {ENCHANT_MATERIAL,enchantOptions} from './gear-enchant-rules.js';
+import {ENCHANT_MATERIAL,normalEnchantOptions} from './gear-enchant-rules.js';
 import {forgeEnchantPreview} from './forge-enchant-preview.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
 import {SKILL_RANK_SAVE_PROTOCOL,needsExpandedSkillReader} from './skill-rank-save-protocol.js';
@@ -417,12 +417,6 @@ modal.addEventListener('pointerdown',event => {
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
-  if(event.target.matches('[data-enchant-focus]')){
-    const focus=event.target.value;
-    forgeFocus={uid:event.target.dataset.uid,focus};
-    for(const el of modal.querySelectorAll('[data-focus-info]'))el.hidden=el.dataset.focusInfo!==focus;
-    return;
-  }
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
@@ -816,13 +810,13 @@ async function commitCardChange(cmd) {
 }
 // Hold the click lock from the first synchronous turn, including the
 // checkpoint flush. Stale buttons cannot enqueue a second paid action.
-let forgeActionInFlight=false,forgeFocus=null;
+let forgeActionInFlight=false;
 function startForgeAction(button){
   if(button.disabled||forgeActionInFlight||releaseSaving||cardCommitPending||cardCommitNeedsReload)return;
   const {uid,forgeEnchantAction:action}=button.dataset;
   const labels={roll:'Rolling…',accept:'Applying…',keep:'Keeping current roll…','claim-field':'Collecting…'};
   if(!Object.hasOwn(labels,action))return;
-  const enabled=[...modal.querySelectorAll('[data-forge-enchant-action]:not(:disabled),[data-enchant-focus]:not(:disabled)')];
+  const enabled=[...modal.querySelectorAll('[data-forge-enchant-action]:not(:disabled)')];
   const label=button.textContent;
   forgeActionInFlight=true;
   for(const control of enabled)control.disabled=true;
@@ -845,7 +839,7 @@ async function commitForgeEnchant(uid, action) {
     (!pending&&(state.inventory.materials?.[ENCHANT_MATERIAL]??0)<gearEnchantCost)))return;
   const before=state, keys=currentKeys, session=currentSession;
   const payload=claim?{action:'claim-field'}:{uid,itemId:item.itemId,expectedSequence:item.enchant?.sequence??0,
-    ...(pending?{action:'settle',accept:action==='accept'}:{action:'roll',focus:modal.querySelector('[data-enchant-focus]')?.value})};
+    ...(pending?{action:'settle',accept:action==='accept'}:{action:'roll'})};
   const saved=await saveForRelease();
   if(!saved.ok||before!==state||keys!==currentKeys||session!==currentSession||
     !Number.isSafeInteger(cloudToken)||cloudToken<=0||document.hidden){
@@ -4352,7 +4346,7 @@ function availableForgeItems(c){
   return [...new Map(available.map(it=>[it.uid,it])).values()];
 }
 function forgePickerResults(c,choices=availableForgeItems(c)){
-  if(forgeSection==='enchant')choices=choices.filter(it=>enchantOptions(GEAR_ITEMS[it.itemId]).length);
+  if(forgeSection==='enchant')choices=choices.filter(it=>normalEnchantOptions(GEAR_ITEMS[it.itemId]).length);
   const worn=new Set(Object.values(c?.gear||{}).map(it=>it?.uid));
   const terms=forgeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches=choices.filter(it=>{
@@ -4376,7 +4370,7 @@ function dedicatedEnchant(c,instance){
  const demo=currentSession?.mode==='test'&&currentSession.profileId==='interface-workshop-demo'&&instance?.itemId==='knife';
  const example=demo?{...instance,enchant:{version:1,sequence:2,misses:1,
    applied:{normal:[{id:'force',value:3},{id:'focus',value:2},{id:'reserve',value:4}],special:{id:'razor_focus',rank:2}},
-   pending:{sequence:2,guaranteed:false,result:{normal:[{id:'force',value:5},{id:'focus',value:1},{id:'reserve',value:6}],special:null}}}}:instance;
+   pending:{sequence:2,guaranteed:false,result:{normal:[{id:'str',value:4},{id:'agi',value:3},{id:'luk',value:4}],special:null}}}}:instance;
  const preview=forgeEnchantPreview(c,base,example);
  const dust=state.inventory.materials?.[ENCHANT_MATERIAL]??0;
  const readyHere=c&&!c.mapId&&c.status!=='down', cloud=gearEnchantV1&&cloudReady()&&!soloActive;
@@ -4386,7 +4380,7 @@ function dedicatedEnchant(c,instance){
  const kills=fieldEnchantDust?pendingFieldEnchantKills(state):0;
  const claim=fieldEnchantDust?`<section class="craft-dust"><span><strong>Field Dust</strong> · ${number(kills)} defeats to check</span>${button('claim-field','Collect field Dust',cloud&&kills>0)}</section>`:'';
  const status=demo?'Example comparison. This preview does not change the item or spend Dust.':!gearEnchantV1?'Enchanting needs a compatible signed-in save.':preview?.legacy?'This copy has legacy bonuses. They cannot be rerolled.':!readyHere?'Choose a recovered adventurer at camp.':!cloud?'Confirm your cloud save before enchanting.':preview?.proposed?'Refine, card sockets and set effects stay unchanged.':!gearEnchantCost?'New rolls are paused.':dust<gearEnchantCost?'Not enough Enchanting Dust.':'Roll a result, then choose which enchant to keep. Paid rolls are not refunded.';
- const model=preview?{...preview,uid:instance.uid,selectedFocus:forgeFocus?.uid===instance.uid?forgeFocus.focus:null,sets:preview.sets.map(entry=>({...entry,detail:setBonusText(entry.set),pieces:entry.set.items.map(gearSetPieceName).join(' + ')}))}:null;
+ const model=preview?{...preview,sets:preview.sets.map(entry=>({...entry,detail:setBonusText(entry.set),pieces:entry.set.items.map(gearSetPieceName).join(' + ')}))}:null;
  return enchantWorkbench({item:base?{name:gearInstanceTitle(instance),icon:gearIconPath(base),slot:GEAR_SLOTS[base.slot]||base.kind,context:demo?'Preview example':[base.equipLevel?`Base Lv. ${base.equipLevel}`:'Equipment',traitText(base,SKILLS)].filter(Boolean).join(' · ')}:null,preview:model,dust,cost:gearEnchantCost,action,claim,status,
    statLabel:key=>SET_STAT_LABELS[key]||({healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage'}[key]??key)});
 }
@@ -4498,7 +4492,7 @@ function bag() {
         <div class="exchange-desk"><section class="craft-detail"><h3>Advanced ore exchange</h3><p>Trade three Oridecon or Elunium and 50,000 Zeny for one advanced ore.</p>${refineExchanges}</section>
         <section class="craft-detail"><h3>Ore in your bag</h3><div class="camp-forge-ores">${refineOres}</div></section></div>`;
     }else{
-      const choices=forgeSection==='enchant'?refineChoices.filter(instance=>enchantOptions(GEAR_ITEMS[instance.itemId]).length):refineChoices;
+      const choices=forgeSection==='enchant'?refineChoices.filter(instance=>normalEnchantOptions(GEAR_ITEMS[instance.itemId]).length):refineChoices;
       if(!choices.some(instance=>instance.uid===bagInspectUid))bagInspectUid=choices[0]?.uid||'';
       const selected=choices.find(instance=>instance.uid===bagInspectUid);
       content=workstation({name,owner:`${charPicker}<strong>${number(state.inventory.zeny)} Zeny</strong>`,picker:forgePicker(activeChar,choices),

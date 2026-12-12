@@ -9,7 +9,7 @@ import {saveNeedsFieldCardReader,preservesStagedFieldSupply} from '../src/field-
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {fieldEnchantLedger,preservesFieldEnchantLedger} from '../src/field-enchant-dust.js';
 import {GEAR_ITEMS} from '../src/data.js';
-import {enchantOptions,focusedDraws} from '../src/gear-enchant-rules.js';
+import {forgeDraws} from '../src/gear-enchant-rules.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState,sameProtectedGearEnchantState} from '../src/gear-enchant-save.js';
 import {commitGearEnchant} from './gear-enchant-commit.js';
@@ -107,18 +107,11 @@ const enchantCost=(env,user)=>{
   return env.GEAR_ENCHANT_PILOT==='1'&&forgePilotOwner(env,user)&&Number.isSafeInteger(n)&&n>0?n:0;
 };
 const fieldEnchantEnabled=(env,user)=>env.GEAR_ENCHANT_FIELD_DUST==='1'&&Boolean(enchantCost(env,user));
-function forgeRoll(cost,itemId,focus){
+function forgeRoll(cost,itemId){
   if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
-  if(focus!==undefined){
-    const random=Array.from(crypto.getRandomValues(new Uint32Array(9)),n=>n/2**32);
-    const draws=focusedDraws(GEAR_ITEMS[itemId],focus,random);
-    return draws?{cost,draws}:null;
-  }
-  // Older clients understand only the original line IDs.
-  const normalIds=enchantOptions(GEAR_ITEMS[itemId]).map(v=>v.id);
-  if(normalIds.length!==3)return null;
-  const [a,b,c,gateDraw,pickDraw,rankDraw]=Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>n/2**32);
-  return {cost,draws:{normalIds,normalDraws:[a,b,c],gateDraw,pickDraw,rankDraw}};
+  const random=Array.from(crypto.getRandomValues(new Uint32Array(9)),n=>n/2**32);
+  const draws=forgeDraws(GEAR_ITEMS[itemId],random);
+  return draws?{cost,draws}:null;
 }
 const CATALOG_ROW_SQL=`substr(envelope,1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
 export const TRAVEL_PACK_PREFIX='rt-card-v5:';
@@ -534,7 +527,6 @@ export default {
           if(fieldReader&&input?.fieldCardSaveProtocol!==1)return json({error:CARD_RELOAD},428,headers);
           const fields=['action','uid','itemId','expectedSequence','accept','expectedCheckpoint','cardSaveProtocol','potionCarryProtocol','travelPackProtocol','skillRankSaveProtocol','gearEnchantProtocol'];
           if(fieldReader)fields.push('fieldCardSaveProtocol');
-          if(input?.action==='roll'&&typeof input.focus==='string')fields.push('focus');
           const claim=input?.action==='claim-field';
           if(!enchantRequest(input)||Object.keys(input).some(k=>!fields.includes(k))||
             (!claim&&(!['roll','settle'].includes(input.action)||!Number.isSafeInteger(input.expectedSequence)))||
@@ -543,7 +535,7 @@ export default {
             return json({error:'Invalid Forge request.'},400,headers);
           if((input.action==='roll'&&!cost)||(claim&&!fieldEnchantEnabled(env,user)))return json({error:'Paid enchanting is not enabled.'},404,headers);
           const result=await commitGearEnchant(db,{ownerId:user.id,slot,checkpoint:input.expectedCheckpoint,
-            command:input,armoryReader,catchUpReader,readEnvelope:raw=>readStoredEnvelope(fieldReader?raw.slice(FIELD_CARD_ROW_PREFIX.length):raw),fieldReader,allowFieldClaim:claim,quoteRoll:(_state,_uid,itemId)=>forgeRoll(cost,itemId,input.focus)});
+            command:input,armoryReader,catchUpReader,readEnvelope:raw=>readStoredEnvelope(fieldReader?raw.slice(FIELD_CARD_ROW_PREFIX.length):raw),fieldReader,allowFieldClaim:claim,quoteRoll:(_state,_uid,itemId)=>forgeRoll(cost,itemId)});
           if(!result.ok)return json({error:result.status===409?'Cloud save changed. Reload the Forge before trying again.':'Enchant could not be saved. Dust was not spent.'},result.status,headers);
           return json(result,200,{...headers,'Cache-Control':'private, no-store'});
         }

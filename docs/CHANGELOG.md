@@ -949,3 +949,8 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 
 - Replace flat resources, attack and defenses in focused normal rolls with equipment-level primary stats. Choose Attributes for three different primary stats or a build focus for a mix with percentage bonuses.
 - Include accepted bonuses in combat, the character sheet, comparisons and Auto Gear. Keep the previous flat rolls and pending previews readable. Special rank, chance, pity, Dust cost and core equipment values are unchanged.
+
+## 2026-12-13 — One normal stat pool and advanced fourth lines
+
+- Remove the enchant selector. Roll three different primary stats automatically and increase per-line values from +2–4 on starter gear to +6–10 on endgame gear.
+- Reserve percentage effects for the advanced fourth enchant. Preserve existing paid results, Dust costs, the 5% chance, ranks and 50th-roll guarantee.

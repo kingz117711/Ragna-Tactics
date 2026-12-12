@@ -7,7 +7,8 @@ const medium=[[1,2],[1,3],[2,4],[2,5],[3,6]];
 // Attribute bonuses follow the equipment requirement, never the wearer.
 // Keep the original flat IDs and ranges below for saved and pending rolls.
 const attributes=['str','agi','vit','int','dex','luk'];
-const attributeRanges=[[1,2],[1,3],[2,3],[2,4],[3,5]];
+const attributeRanges=[[2,4],[3,6],[4,7],[5,9],[6,10]];
+const oldAttributeRanges=[[1,2],[1,3],[2,3],[2,4],[3,5]];
 const ranges = {
   ...Object.fromEntries(attributes.map(key=>[key,attributeRanges])),
   fortitude:small,
@@ -42,10 +43,8 @@ export function enchantOptions(item){
   const normal=slot==='weapon'?['force','focus','reserve']:acc.includes(slot)?['focus','vitality','reserve']:['guard','vitality','reserve'];
   return normal.map(id=>({id,stat:ENCHANT_STATS[id],range:[...ranges[id][at]]}));
 }
-// Each paid roll draws three different attributes from ONE focus.
-// Only the focus ID comes from the browser. Values and types are server draws.
-// Four primary stats and two percentage effects guarantee at least one
-// attribute on every three-line roll, with no change to the draw odds.
+// Historical pools remain valid only for reading paid and pending rolls.
+// Their special IDs determine which fourth lines suit each equipment family.
 const focuses={
   assault:['Assault','str dex vit agi duel cleave','iron_force hunter'],
   duelist:['Duelist','str agi luk dex precision critical','razor_focus flurry'],
@@ -89,8 +88,6 @@ function focusKeys(item){
     if(item.matk)pairs.push('sorcery');
     return pairs;
   }
-  // Offensive armor lines live on the chest only, so a matching robe,
-  // cloak and boots cannot triple a damage line.
   const chest=item.slot==='armor'&&({assault:'brawler',duelist:'predator',marksman:'scout',sorcery:'arcane'})[preferred];
   if(chest)return [chest,'guard','agility','sustain'];
   const first=['devotion','sorcery'].includes(preferred)?'sustain':['duelist','marksman','assault'].includes(preferred)?'agility':'guard';
@@ -100,15 +97,13 @@ function optionsFor(item,ids){
   const at=tier(item.equipLevel??1);
   return ids.map(id=>({id,stat:ENCHANT_STATS[id],range:[...ranges[id][at]]}));
 }
-export function enchantFocuses(item){
-  const specials=specialEnchantOptions(item,true);
-  const pools=focusKeys(item).map(id=>{
-    const [name,stats,rare]=focuses[id];
-    return {id,name,normal:optionsFor(item,stats.split(' ')),specials:specials.filter(s=>rare.split(' ').includes(s.id))};
-  });
-  // A pure attribute roll uses the item's usual special pair.
-  if(pools.length)pools.push({id:'attributes',name:'Attributes',normal:optionsFor(item,attributes),specials:pools[0].specials});
-  return pools;
+export function normalEnchantOptions(item){
+  return mainSlots.includes(item?.slot)&&tier(item.equipLevel??1)>=0?optionsFor(item,attributes):[];
+}
+export function advancedEnchantOptions(item){
+  const ids=new Set(focusKeys(item).flatMap(k=>focuses[k][2].split(' ')));
+  if(ids.size&&(item.slot==='weapon'||acc.includes(item.slot)))ids.add('onslaught');
+  return specialEnchantOptions(item,true).filter(o=>ids.has(o.id));
 }
 const optionCache=new WeakMap();
 function allowedOptions(item){
@@ -119,16 +114,18 @@ function allowedOptions(item){
   if(keys.length)pools.push(attributes);
   for(const id of keys)pools.push(focuses[id][1].split(' '),previousPools[id].split(' '));
   const byId=new Map(optionsFor(item,[...new Set(pools.flat())]).map(o=>[o.id,o]));
-  const rules={byId,pools};
+  const rules={byId,pools,oldRange:oldAttributeRanges[tier(item.equipLevel??1)]};
   optionCache.set(item,rules);
   return rules;
 }
-export function focusedDraws(item,focus,draws){
-  if(draws?.length!==9||!draws.every(validDraw))return null;
-  const pool=enchantFocuses(item).find(f=>f.id===focus);
-  if(!pool)return null;
-  const normalIds=draws.slice(0,3).map(x=>pool.normal.splice(Math.floor(x*pool.normal.length),1)[0].id);
-  return {focus,normalIds,normalDraws:draws.slice(3,6),gateDraw:draws[6],pickDraw:draws[7],rankDraw:draws[8]};
+// Three independent type draws without replacement, three magnitudes,
+// then the advanced chance, type and rank. No player-selected pool.
+export function forgeDraws(item,draws){
+  if(!Array.isArray(draws)||draws.length!==9||!draws.every(validDraw))return null;
+  const pool=normalEnchantOptions(item);
+  if(!pool.length)return null;
+  const normalIds=draws.slice(0,3).map(x=>pool.splice(Math.floor(x*pool.length),1)[0].id);
+  return {normalIds,normalDraws:draws.slice(3,6),gateDraw:draws[6],pickDraw:draws[7],rankDraw:draws[8]};
 }
 export function enchantLine(item,id,draw) {
   const opt=allowedOptions(item).byId.get(id);
@@ -138,9 +135,13 @@ export function enchantLine(item,id,draw) {
 }
 export function validEnchantLines(item,lines){
   if(!Array.isArray(lines)||lines.length!==ENCHANT_LINES||new Set(lines.map(l=>l?.id)).size!==ENCHANT_LINES)return false;
-  const {byId:by,pools}=allowedOptions(item);
-  if(!lines.every(l=>{const o=by.get(l?.id);return o&&Number.isSafeInteger(l.value)&&l.value>=o.range[0]&&l.value<=o.range[1];}))return false;
-  return pools.some(ids=>lines.every(l=>ids.includes(l.id)));
+  const {byId,pools,oldRange}=allowedOptions(item);
+  if(!lines.every(l=>byId.has(l?.id)&&Number.isSafeInteger(l.value)))return false;
+  const within=(n,[lo,hi])=>n>=lo&&n<=hi;
+  if(lines.every(l=>attributes.includes(l.id))&&lines.every(l=>within(l.value,byId.get(l.id).range)))return true;
+  // A historical record must fit one entire old pool and the old bounds.
+  return pools.some(ids=>lines.every(l=>ids.includes(l.id)))&&
+    lines.every(l=>within(l.value,attributes.includes(l.id)?oldRange:byId.get(l.id).range));
 }
 // Rank is independent of normal attribute strength.
 const SPECIAL_RANK_RANGE=[1,4];
@@ -158,6 +159,7 @@ const specialCatalog=[
   ['quickspell','Quickspell',[...offensiveSlots,'armor'],{castCutPct:1,spRegenPct:2}],
   ['benediction','Benediction',mainSlots,{healPct:1,spRegenPct:2}],
   ['fleetfoot','Fleetfoot',protectiveSlots,{flee:3,speedPct:1}],
+  ['onslaught','Onslaught',offensiveSlots,{strikePct:1,areaPct:1}],
 ];
 export function specialEnchantOptions(item,expanded=false){
   if(tier(item?.equipLevel??1)<0)return [];
@@ -169,7 +171,7 @@ export function validSpecialEnchant(item,line){
   if(line===null)return true;
   const option=specialEnchantOptions(item,true).find(x=>x.id===line?.id);
   if(option&&!specialCatalog.slice(0,6).some(([id])=>id===line.id)&&
-     !focusKeys(item).some(k=>focuses[k][2].split(' ').includes(line.id)))return false;
+     !advancedEnchantOptions(item).some(o=>o.id===line.id))return false;
   return !!option&&Number.isSafeInteger(line.rank)&&line.rank>=option.range[0]&&line.rank<=option.range[1];
 }
 // The Forge and gear tooltip share the same rank labels.
@@ -186,14 +188,12 @@ export function specialEnchantEffects(item,line){
 // Only a server-authorized paid attempt can award a roll.
 // A proposal never inherits an old fourth line. Keeping the current item
 // cancels the whole proposal; accepting replaces the complete enchant roll.
-export function rollEnchantProposal(item,{focus,normalIds,normalDraws,specialChance,gateDraw,pickDraw,rankDraw}={}){
+export function rollEnchantProposal(item,{normalIds,normalDraws,specialChance,gateDraw,pickDraw,rankDraw}={}){
   if(!Array.isArray(normalIds)||normalIds.length!==ENCHANT_LINES||!Array.isArray(normalDraws)||normalDraws.length!==ENCHANT_LINES||
     !Number.isFinite(specialChance)||specialChance<0||specialChance>1||![gateDraw,pickDraw,rankDraw].every(validDraw))return null;
   const normal=normalIds.map((id,i)=>enchantLine(item,id,normalDraws[i]));
   if(!validEnchantLines(item,normal))return null;
-  const pool=focus===undefined?null:enchantFocuses(item).find(f=>f.id===focus);
-  if(focus!==undefined&&(!pool||normalIds.some(id=>!pool.normal.some(o=>o.id===id))))return null;
-  const options=pool?.specials??specialEnchantOptions(item);
+  const options=normalIds.every(id=>attributes.includes(id))?advancedEnchantOptions(item):specialEnchantOptions(item);
   const special=options.length&&gateDraw<specialChance?options[Math.floor(pickDraw*options.length)]:null;
   return {normal,special:special?{id:special.id,rank:special.range[0]+Math.floor(rankDraw*(special.range[1]-special.range[0]+1))}:null};
 }
