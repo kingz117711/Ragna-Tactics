@@ -920,3 +920,8 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 
 - Fit the six Gunslinger and five Rebellion presets to their stage budgets and preserve rifle training preferences at promotion.
 - Compare final goal ranks across cap promotion and immediate earlier-job catch-up with the full-route diagnostic.
+
+## 2026-12-12 — Full-route preset budgets
+
+- Fit the remaining 31 presets to available ranks, preserving elemental and role-specific priorities and Warlock prerequisites.
+- Check all 185 presets for unmet final targets, missing rotation skills and unspent points, including early promotion with and without catch-up.

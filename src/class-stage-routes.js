@@ -45,7 +45,7 @@ const routes={
  gypsy:{
   'dancer-wanderer':{
    name:'Gypsy Dance Support',fullBudget:true,ancestralFallback:true,rotationSkills:['gypsy_tarot','gypsy_card','ugly_dance','marionette_control','dance_of_vigour'],
-   goals:[['performer_encore',10],['marionette_control',10],['performer_breath_control',10],['gypsy_tarot',10],['gypsy_card',10],['gypsy_arrow_vulcan',10]],
+   goals:[['performer_encore',10],['marionette_control',10],['performer_breath_control',10],['gypsy_tarot',10],['gypsy_card',10]],
    prioritySkills:['performer_encore','marionette_control','performer_breath_control','gypsy_tarot','gypsy_card'],
    approach:'Use Marionette Control near your group. Curse packs with Tarot Card of Fate, and use Gypsy’s Kiss to stop one priority foe.'
   },
@@ -165,16 +165,16 @@ const routes={
    {wl_soul_expansion:10,wl_crimson_rock:5,wl_tetra_vortex:10,wl_jack_frost:5,wl_frost_misty:5,chain_lightning:10,wl_hell_inferno:5,wl_earth_strain:5,comet:10,wl_summon_fire_ball:1,wl_summon_water_ball:1,wl_summon_lightning_ball:1,wl_summon_stone:1},
    'Keep Summon Fire Ball, Summon Water Ball, Summon Lightning Ball and Summon Stone on Auto-Buffs. Tetra Vortex waits for all four spheres, then consumes them. It hits a single high-level MVP hardest; the splash does not get that bonus. Use Crimson Rock or Soul Expansion between bursts.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion']}),
   'wl-frost-pair':path('Warlock Frost Chain',['wl_frost_misty','wl_jack_frost','wl_soul_expansion','wl_summon_water_ball'],
-   {wl_summon_water_ball:2,wl_frost_misty:5,wl_jack_frost:5,wl_soul_expansion:10,chain_lightning:10,wl_crimson_rock:5,wl_hell_inferno:5,wl_earth_strain:5,comet:10,wl_tetra_vortex:10,wl_summon_fire_ball:2,wl_summon_lightning_ball:2,wl_summon_stone:2},
+   {wl_summon_water_ball:2,wl_frost_misty:5,wl_jack_frost:5,wl_soul_expansion:10,chain_lightning:10,wl_crimson_rock:5,wl_hell_inferno:5,wl_earth_strain:5,comet:10,wl_tetra_vortex:10,wl_summon_fire_ball:1,wl_summon_lightning_ball:1,wl_summon_stone:1},
    'Chill close groups with Frost Misty, then follow with Jack Frost. Soul Expansion gives you another option when the frost spells are cooling.',{gearRole:'Magic',statStyle:'caster'}),
   'wizard-storm':path('Warlock Storm Artillery',['comet','chain_lightning','wl_crimson_rock','wl_soul_expansion'],
-   {comet:10,chain_lightning:10,wl_crimson_rock:5,wl_soul_expansion:10,wl_hell_inferno:5,wl_earth_strain:5,wl_frost_misty:5,wl_jack_frost:5,wl_tetra_vortex:10,wl_summon_fire_ball:2,wl_summon_water_ball:2,wl_summon_lightning_ball:2,wl_summon_stone:2},
+   {comet:10,chain_lightning:10,wl_crimson_rock:5,wl_soul_expansion:10,wl_hell_inferno:5,wl_earth_strain:5,wl_frost_misty:5,wl_jack_frost:5,wl_tetra_vortex:10,wl_summon_fire_ball:2,wl_summon_water_ball:1,wl_summon_lightning_ball:1,wl_summon_stone:1},
    'Use Jupitel Thunder between Comets until Chain Lightning is ready. Then use Chain Lightning on durable targets and fill gaps with Crimson Rock or Soul Expansion.',{gearRole:'Magic',statStyle:'caster',trainingFallback:{untilLearned:'chain_lightning',skill:'jupitel_thunder'}})
  },
  kagerou:{
   get 'ninja-magic'(){return this['kagerou-ice'];}, get 'ninja-physical'(){return this['kagerou-blade'];},
   'kagerou-ice':path('Kagerou Frost Caster',['ninja_ice','ko_shadow_snare','nj_ice_spear','nj_wind_blade','ninja_sixteenth_night'],
-   {ko_shadow_snare:10,ko_spell_form:10,ninja_ice:10,ninja_sixteenth_night:10,kagerou_shuriken:5,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
+   {ko_shadow_snare:10,ko_spell_form:10,ninja_ice:10,ninja_sixteenth_night:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10,kagerou_shuriken:5,ko_kunai_explosion:10},
    'Freeze ordinary packs with Frost Weave and use the inherited elemental spells at range. Sixteenth Night shortens variable casting only.',{gearRole:'Magic',statStyle:'caster'}),
   'kagerou-blade':path('Kagerou Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
    {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,kagerou_shuriken:5,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
@@ -183,7 +183,7 @@ const routes={
  oboro:{
   get 'ninja-magic'(){return this['oboro-illusion'];}, get 'ninja-physical'(){return this['oboro-blade'];},
   'oboro-illusion':path('Oboro Veil Caster',['oboro_dance','ko_shadow_snare','nj_ice_spear','nj_wind_blade','ninja_sixteenth_night'],
-   {ko_shadow_snare:10,ko_spell_form:10,oboro_dance:10,ninja_sixteenth_night:10,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
+   {ko_shadow_snare:10,ko_spell_form:10,oboro_dance:10,ninja_sixteenth_night:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10,ko_kunai_explosion:10,ko_kunai_splash:5},
    'Use Veil Dance to slow enemies near you and elemental spells at range. Sixteenth Night helps variable cast time.',{gearRole:'Magic',statStyle:'caster'}),
   'oboro-blade':path('Oboro Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
    {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,oboro_dance:10,ninja_sixteenth_night:5,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
@@ -287,18 +287,18 @@ const routes={
   get 'soul-linker-support'(){return this['sl-link'];},
   get 'soul-linker-spirit'(){return this['sl-strike'];},
   'sl-link':path('Soul Linker Guardian',['sl_eske','sl_kaahi','soul_link'],
-   {soul_link:5,sl_kaahi:7,sl_guardian_spirit:10,sl_eske:10,sl_kaina:10,sl_estun:7,sl_esma:10},
+   {soul_link:5,sl_kaahi:7,sl_guardian_spirit:10,sl_eske:10,sl_kaina:10,sl_estun:7,sl_esma:1},
    'Keep Kaahi active for recovery against ordinary attacks, and Soul Link for party support.',{gearRole:'Support',statStyle:'caster',prioritySkills:['soul_link','sl_kaahi','sl_guardian_spirit','sl_eske','sl_kaina']}),
   'sl-strike':path('Soul Linker Spirit Caster',['sl_esma','sl_estun','sl_eske','sl_kaina'],
-   {sl_kaina:10,sl_estun:7,sl_esma:10,sl_projection:10,sl_eske:10,soul_link:5,sl_kaahi:7},
+   {sl_kaina:10,sl_estun:7,sl_esma:10,sl_projection:10,sl_eske:10,soul_link:2,sl_kaahi:1},
    'Land Estun then spend its opening on Esma. Use Eske while the combo is unavailable.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['sl_kaina','sl_estun','sl_esma','sl_projection','sl_eske']})
  },
  crusader:{
   'crusader-shield':path('Crusader Shield Guardian',['shield_charge','provoke','heal_crusader','divine_protection_crusader'],
-   {shield_charge:5,faith:10,smite:6,heal_crusader:10,divine_protection_crusader:10,grand_cross:10},
+   {shield_charge:5,faith:10,smite:6,heal_crusader:10,divine_protection_crusader:10,grand_cross:9},
    'Use Provoke to draw an enemy off allies, then Shield Charge and Heal. Grand Cross is an alternate skill for close packs.',{gear:'One-handed weapon and shield',stats:'VIT and STR',gearRole:'Tank',prioritySkills:['shield_charge','faith','smite']}),
   'crusader-spear':path('Crusader Holy Vanguard',['grand_cross','smite','heal_crusader'],
-   {faith:10,smite:10,grand_cross:10,heal_crusader:10,divine_protection_crusader:10,shield_charge:5},
+   {faith:10,smite:10,grand_cross:10,heal_crusader:10,divine_protection_crusader:5,shield_charge:5},
    'Train Faith and Smite before Grand Cross. Use Grand Cross on tight packs and Smite against one enemy.',{gear:'One-handed sword with MATK',gearRole:'Magic',stats:'INT, then VIT',prioritySkills:['shield_charge','faith','smite']})
  },
  monk:{
@@ -314,7 +314,7 @@ const routes={
  },
  sage:{
   'sage-elemental':path('Sage Elemental Control',['magnetic_earth','spell_breaker','cold_bolt','lightning_bolt'],
-   {advanced_book:10,spell_breaker:10,magnetic_earth:10,dispell:10,sage_ley_focus:10},
+   {advanced_book:10,spell_breaker:10,magnetic_earth:10,dispell:9,sage_ley_focus:10,cast_cancel:1},
    'Slow close groups with Magnetic Earth and follow with Spell Breaker. Use your Mage bolts against enemies at range.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['advanced_book','spell_breaker','magnetic_earth','dispell','sage_ley_focus']}),
   'sage-enchanter':path('Sage Field Enchanter',['magnetic_earth','dispell','endow_blade','fire_bolt'],
    {endow_blade:10,magnetic_earth:10,dispell:10,advanced_book:10,cast_cancel:5,spell_breaker:5},
@@ -362,14 +362,14 @@ const routes={
   'knight-spear':{
    name:'Lord Knight Spiral Spear',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'One-Handed Spear',stats:'STR and VIT',
    rotationSkills:['spiral_pierce','brandish_spear','joint_beat','concentration_knight'],
-   goals:[['spiral_pierce',10],['lk_spear_form',10],['joint_beat',10],['concentration_knight',10],['head_crush',10],['parry',10],['berserk',1]],
+   goals:[['spiral_pierce',10],['lk_spear_form',10],['joint_beat',10],['concentration_knight',10],['head_crush',10]],
    prioritySkills:['spiral_pierce','lk_spear_form','joint_beat','concentration_knight','head_crush'],
    approach:'Spiral Form strengthens Spiral Pierce against priority targets and Brandish Spear against packs. Use Joint Beat to slow a close enemy.'
   },
   'knight-dragon':{
    name:'Lord Knight Parry Blade',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Two-Handed Sword',stats:'STR and AGI',
    rotationSkills:['bowling_bash','head_crush','joint_beat','parry','berserk'],
-   goals:[['parry',10],['lk_iron_guard',10],['head_crush',10],['joint_beat',10],['concentration_knight',10],['berserk',1]],
+   goals:[['parry',10],['lk_iron_guard',10],['head_crush',10],['joint_beat',10],['concentration_knight',8],['spiral_pierce',1],['berserk',1]],
    prioritySkills:['parry','lk_iron_guard','head_crush','joint_beat','concentration_knight','berserk'],
    approach:'Wield a two-handed sword to gain Iron Guard. Use Bowling Bash on packs and alternate Head Crush and Joint Beat on tougher targets. Dragon Breath still belongs to Rune Knight.'
   }
@@ -394,13 +394,13 @@ const routes={
   'wizard-storm':{
    name:'Wizard Elemental Storm',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['storm_gust','lord_of_vermilion','meteor_storm','jupitel_thunder'],
-   goals:[['spell_mastery',10],['storm_gust',10],['lord_of_vermilion',10],['meteor_storm',10],['jupitel_thunder',10],['frost_nova',10]],
+   goals:[['spell_mastery',10],['storm_gust',10],['lord_of_vermilion',10],['meteor_storm',10],['jupitel_thunder',10]],
    approach:'Lead with wide storms on packs. Use Jupitel Thunder as a single-target stun while the storms recharge.'
   },
   'wizard-control':{
    name:'Wizard Frost and Lightning',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['jupitel_thunder','frost_nova','storm_gust'],
-   goals:[['jupitel_thunder',10],['frost_nova',10],['storm_gust',10],['spell_mastery',10],['lord_of_vermilion',10],['meteor_storm',10]],
+   goals:[['jupitel_thunder',10],['frost_nova',10],['storm_gust',10],['spell_mastery',10],['lord_of_vermilion',9],['meteor_storm',1]],
    approach:'Use Jupitel Thunder on one target. Frost Nova controls nearby threats and Storm Gust covers a larger group.'
   }
  },
@@ -409,14 +409,14 @@ const routes={
    name:'High Wizard Amplified Storm',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['hw_gravity_field','storm_gust','lord_of_vermilion','meteor_storm','mystical_amplification'],
    trainingFallback:{untilLearned:'hw_gravity_field',skill:'jupitel_thunder'},
-   goals:[['hw_gravity_field',10],['mystical_amplification',10],['amplify_magic_power',10],['hw_stormcraft',10],['napalm_vulcan',10],['hw_stave_crasher',10]],
+   goals:[['hw_gravity_field',10],['mystical_amplification',10],['amplify_magic_power',10],['hw_stormcraft',10],['napalm_vulcan',10]],
    prioritySkills:['hw_gravity_field','mystical_amplification','amplify_magic_power','hw_stormcraft','napalm_vulcan'],
    approach:'Until you learn Gravity Field, use Jupitel Thunder between storms. Then open on packs with Gravity Field and amplify your magic when needed.'
   },
   'wizard-control':{
    name:'High Wizard Ghost Control',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['napalm_vulcan','hw_stave_crasher','jupitel_thunder','frost_nova','mystical_amplification'],
-   goals:[['napalm_vulcan',10],['hw_stave_crasher',10],['amplify_magic_power',10],['mystical_amplification',10],['hw_gravity_field',10],['hw_stormcraft',10]],
+   goals:[['napalm_vulcan',10],['hw_stave_crasher',10],['amplify_magic_power',10],['mystical_amplification',10],['hw_gravity_field',10]],
    prioritySkills:['napalm_vulcan','hw_stave_crasher','amplify_magic_power','mystical_amplification','hw_gravity_field'],
    approach:'Use Napalm Vulcan on close packs and Stave Crasher on priority targets at range. Keep a Wizard control spell for enemies that resist Ghost.'
   }
@@ -476,7 +476,7 @@ const routes={
   'alchemist-homunculus':{
    name:'Alchemist Flora Support',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',
    rotationSkills:['potion_pitcher','summon_flora','acid_terror'],
-   goals:[['learning_potion',10],['potion_pitcher',10],['al_potion_craft',10],['summon_flora',5],['acid_terror',10],['demonstration',10]],
+   goals:[['learning_potion',10],['potion_pitcher',10],['al_potion_craft',10],['summon_flora',5],['acid_terror',10],['demonstration',5]],
    prioritySkills:['learning_potion','potion_pitcher','al_potion_craft','summon_flora','acid_terror'],
    approach:'Summon Flora for damage and train Restorative Formula to get more healing from Potion Pitcher.'
   },
@@ -670,25 +670,25 @@ const routes={
    name:'Sorcerer Elemental Control',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['diamond_dust','psychic_wave','so_varetyr_spear','so_earth_grave','so_vacuum'],
    trainingFallback:{untilLearned:'psychic_wave',skill:'lightning_bolt'},
-   goals:[['diamond_dust',5],['psychic_wave',10],['so_varetyr_spear',10],['so_earth_grave',10],['so_vacuum',5],['so_cloud_kill',5],['so_poison_buster',5],['so_spell_fist',10],['so_warmer',5],['so_striking',10]],
+   goals:[['diamond_dust',5],['psychic_wave',10],['so_varetyr_spear',10],['so_earth_grave',10],['so_vacuum',5],['so_cloud_kill',5],['so_poison_buster',5],['so_spell_fist',10],['so_warmer',5],['so_striking',5]],
    approach:'Freeze with Diamond Dust, and use Lightning Bolt before Psychic Wave is ready. Put Vacuum Extreme on the manual hotbar to pin ordinary packs.'
   },
   'sage-enchanter':{
    name:'Sorcerer Party Enchanter',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
    rotationSkills:['diamond_dust','so_earth_grave','so_striking','so_warmer','so_vacuum'],
-   goals:[['so_warmer',5],['so_striking',10],['so_earth_grave',10],['so_vacuum',5],['diamond_dust',5],['psychic_wave',10],['so_varetyr_spear',10],['so_cloud_kill',5],['so_poison_buster',5],['so_spell_fist',10]],
+   goals:[['so_warmer',5],['so_striking',10],['so_earth_grave',10],['so_vacuum',5],['diamond_dust',5],['psychic_wave',10],['so_varetyr_spear',10],['so_cloud_kill',5],['so_poison_buster',5],['so_spell_fist',5]],
    approach:'Use Striking on one physical attacker. Place Warmer by hand where injured allies can stand. Vacuum Extreme pins ordinary enemies, not bosses.'
   },
   'sorc-poison':{
    name:'Sorcerer Poison Burst',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['so_poison_buster','so_cloud_kill','so_earth_grave','psychic_wave'],
-   goals:[['so_cloud_kill',5],['so_poison_buster',5],['so_earth_grave',10],['psychic_wave',10],['diamond_dust',5],['so_varetyr_spear',10],['so_vacuum',5],['so_spell_fist',10],['so_warmer',5],['so_striking',10]],
+   goals:[['so_cloud_kill',5],['so_poison_buster',5],['so_earth_grave',10],['psychic_wave',10],['diamond_dust',5],['so_varetyr_spear',10],['so_vacuum',5],['so_spell_fist',10],['so_warmer',5],['so_striking',5]],
    approach:'Catch enemies in Cloud Kill. Use Poison Buster on a poisoned priority target; its landed blast consumes that target’s poison.'
   },
   'sorc-fist':{
    name:'Sorcerer Spell Fist',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Hybrid',
    rotationSkills:['so_spell_fist','so_warmer'],
-   goals:[['so_spell_fist',10],['so_warmer',5],['so_striking',10],['diamond_dust',5],['so_earth_grave',10],['so_vacuum',5],['psychic_wave',10],['so_varetyr_spear',10],['so_cloud_kill',5],['so_poison_buster',5]],
+   goals:[['so_spell_fist',10],['so_warmer',5],['so_striking',10],['diamond_dust',5],['so_earth_grave',10],['so_vacuum',5],['psychic_wave',10],['so_varetyr_spear',10],['so_cloud_kill',3],['so_poison_buster',2]],
    approach:'Train elemental bolts through the Mage line. Spell Fist puts the strongest learned bolt into your basic attacks for a limited number of hits. Warmer is an optional manual heal.'
   }
  },
@@ -731,19 +731,19 @@ const routes={
   'supernovice-mix':{
    name:'Super Novice Elementalist',fullBudget:true,statStyle:'caster',gearRole:'Magic',gear:'Spellblade or another compatible MATK weapon',stats:'INT, then DEX',
    rotationSkills:['sn_bolt','sn_cold_bolt','sn_heal'],exactRotation:true,
-   goals:[['sn_bolt',10],['sn_cold_bolt',10],['sn_heal',10],['sn_blessing',10],['sn_magnum',5],['sn_bash',10]],
+   goals:[['sn_bolt',10],['sn_cold_bolt',10],['sn_heal',10],['sn_blessing',10],['sn_magnum',5],['sn_bash',5]],
    approach:'When casting manually, use Bolt of Choice against fire-weak enemies and Cold Bolt against water-weak enemies. Auto Skills use the order you set. Novice Aid is a backup when a teammate is hurt.'
   },
   'sn-generalist':{
    name:'Super Novice Sword and Dagger',fullBudget:true,gear:'One-handed sword or dagger',stats:'STR, then AGI',gearWeaponKind:'One-Handed Sword',gearRole:'Physical',
    rotationSkills:['sn_bash','sn_magnum','sn_heal','sn_blessing'],exactRotation:true,
-   goals:[['sn_bash',10],['sn_magnum',5],['sn_heal',10],['sn_blessing',10],['sn_cold_bolt',10],['sn_bolt',10]],
+   goals:[['sn_bash',10],['sn_magnum',5],['sn_heal',10],['sn_blessing',10],['sn_cold_bolt',10],['sn_bolt',5]],
    approach:'Bash a priority target or use Novice Magnum on nearby groups. Blessing supports your physical attacks; use Novice Aid if you take damage.'
   },
   'sn-survivor':{
    name:'Super Novice Field Medic',fullBudget:true,statStyle:'caster',gearRole:'Magic',gear:'Rod or another compatible MATK weapon',stats:'VIT and INT',
    rotationSkills:['sn_heal','sn_cold_bolt','sn_blessing'],exactRotation:true,
-   goals:[['sn_heal',10],['sn_blessing',10],['sn_cold_bolt',10],['sn_bolt',10],['sn_magnum',5],['sn_bash',10]],
+   goals:[['sn_heal',10],['sn_blessing',10],['sn_cold_bolt',10],['sn_bolt',10],['sn_magnum',5],['sn_bash',5]],
    approach:'Heal nearby allies, bless physical attackers and use Cold Bolt to slow ordinary enemies while the frontline holds them.'
   }
  },
@@ -832,13 +832,13 @@ const routes={
  paladin:{
   'crusader-shield':{
    name:'Paladin Shield Guardian',fullBudget:true,gear:'One-handed weapon and shield',stats:'VIT, then STR',rotationSkills:['rapid_smiting','shield_charge','devotion','gospel'],
-   goals:[['rapid_smiting',8],['devotion',10],['pal_guardian_vow',10],['gospel',10],['sacrifice_paladin',5],['martyrs_reckoning',10],['gloria_domini',8]],
+   goals:[['rapid_smiting',8],['devotion',10],['pal_guardian_vow',10],['gospel',10],['sacrifice_paladin',3],['martyrs_reckoning',9]],
    prioritySkills:['rapid_smiting','devotion','pal_guardian_vow','gospel','martyrs_reckoning'],
    approach:'Equip a shield for Rapid Smiting, interrupt with Shield Charge and use Devotion to protect one nearby teammate.'
   },
   'crusader-spear':{
    name:'Paladin Holy Vanguard',fullBudget:true,statStyle:'caster',gearRole:'Magic',gearWeaponKind:'One-Handed Sword',gear:'One-handed sword with MATK; shield optional',stats:'INT, then DEX and VIT',rotationSkills:['gloria_domini','sacrifice_paladin','smite'],
-   goals:[['gloria_domini',8],['sacrifice_paladin',5],['pal_holy_focus',10],['gospel',10],['martyrs_reckoning',10],['devotion',10]],
+   goals:[['gloria_domini',8],['sacrifice_paladin',5],['pal_holy_focus',10],['gospel',10],['martyrs_reckoning',10],['devotion',7]],
    prioritySkills:['gloria_domini','sacrifice_paladin','pal_holy_focus','gospel','martyrs_reckoning'],
    approach:'Use Gloria Domini for one priority target and Sacrifice for packs. Invest in INT for the holy spell. Holy Conviction improves both signature Holy attacks without a shield.'
   }

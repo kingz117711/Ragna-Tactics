@@ -12,6 +12,14 @@ function routeReport(mode){
   return report;
 }
 
+const earlyDeficits=new Map([
+  ['rebellion/reb-desperado',['gunslinger_desperado']],
+  ['kagerou/ninja-magic',['ko_kunai_explosion']],
+  ['kagerou/kagerou-ice',['ko_kunai_explosion']],
+  ['oboro/ninja-magic',['ko_kunai_explosion','ko_kunai_splash']],
+  ['oboro/oboro-illusion',['ko_kunai_explosion','ko_kunai_splash']],
+]);
+
 for(const mode of ['cap','early','catch-up'])test(`full-route diagnostic runs every preset with ${mode} promotion`,()=>{
   const report=routeReport(mode);
   const expected=Object.keys(JOBS).flatMap(job=>classBuilds(job).map(build=>`${job}/${build.id}`));
@@ -26,11 +34,29 @@ for(const mode of ['cap','early','catch-up'])test(`full-route diagnostic runs ev
       const cap=routeReport('cap').routes.find(r=>r.job===route.job&&r.build===route.build);
       assert.deepEqual(route.stages.at(-1).achieved,cap.stages.at(-1).achieved,`${route.job}/${route.build} catch-up goals`);
     }
-    if(route.job==='gunslinger'||(route.job==='rebellion'&&!(mode==='early'&&route.build==='reb-desperado'))||
-      ['priest','highPriest','champion','ninja','hunter','sniper','archBishop','swordsman','mage','archer','thief','knight','assassin'].includes(route.job)||
-      (['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)))
-      assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
-    const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
+    const label=`${route.job}/${route.build}`;
+    const final=route.stages.at(-1);
+    assert.ok(final.achieved.length,`${label}: no training targets`);
+    assert.equal(final.unspent,0,`${label}: unspent points`);
+    assert.deepEqual(route.missingRotation,[],`${label}: missing rotation skills`);
+    // Without catching up, the missing earlier levels can cost off-role
+    // Kunai ranks or inherited Desperado ranks, never a whole rotation skill.
+    const allowed=mode==='early'?earlyDeficits.get(label)??[]:[];
+    assert.deepEqual(final.missing.map(g=>g.id),allowed,`${label}: unmet targets`);
+    const achieved=Object.fromEntries(final.achieved.map(g=>[g.id,g.rank]));
+    if(route.job==='wizard'){
+      assert.equal(achieved.jupitel_thunder,10);
+      assert.equal(achieved.storm_gust,10);
+      assert.ok(achieved.meteor_storm>=1,'reserve the Warlock fire sphere prerequisite');
+    }
+    if(route.job==='warlock'){
+      assert.equal(achieved.wl_tetra_vortex,10);
+      for(const sphere of ['fire_ball','water_ball','lightning_ball','stone'])assert.ok(achieved['wl_summon_'+sphere]>=1);
+    }
+    if(['kagerou','oboro'].includes(route.job)&&['ninja-magic','kagerou-ice','oboro-illusion'].includes(route.build)){
+      for(const id of ['ko_spell_form','ninja_sixteenth_night','nj_mastery','nj_ice_spear','nj_wind_blade','ninja_fire','ninja_lightning'])
+        assert.equal(achieved[id],10,`${label}: ${id}`);
+    }
     if(route.job==='swordsman')assert.equal(achieved.bash,10);
     if(route.job==='mage'&&route.build==='mage-bolts'){
       assert.equal(achieved.fire_bolt,10);assert.equal(achieved.cold_bolt,10);
@@ -119,6 +145,10 @@ for(const mode of ['cap','early','catch-up'])test(`full-route diagnostic runs ev
     for(const [index,stage] of route.stages.entries()){
       const isFinal=index===route.stages.length-1;
       assert.equal(stage.level,isFinal||mode==='cap'?JOBS[stage.job].jobLevelCap:promotionRequirement(stage.job).jobLevel);
+      if(mode==='cap'){
+        assert.deepEqual(stage.missing,[],`${label}: unmet ${stage.job} goals`);
+        assert.equal(stage.unspent,0,`${label}: unspent ${stage.job} points`);
+      }
       if(mode==='catch-up'&&stage.level<JOBS[stage.job].jobLevelCap){
         assert.equal(stage.catchUp.start,stage.level);
         assert.equal(stage.catchUp.level,JOBS[stage.job].jobLevelCap);

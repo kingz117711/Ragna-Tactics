@@ -5,7 +5,7 @@
 import {JOBS,classBuilds,promotionRequirement,skillPointsFor,jobNeed} from '../src/data.js';
 import {createGame,command,gainExp,setJobCatchUpAdmission} from '../src/sim.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from '../src/skill-training.js';
-import {foundationBuildId} from '../src/class-stage-routes.js';
+import {foundationBuildId,stageBuildRoute} from '../src/class-stage-routes.js';
 
 const mode=process.argv.includes('--catch-up')?'catch-up':process.argv.includes('--early')?'early':'cap';
 setJobCatchUpAdmission(mode==='catch-up');
@@ -72,7 +72,9 @@ function run(job,build){
       }
     }
   }
-  return {job,build:build.id,stages};
+  const rotation=stageBuildRoute(job,build.id).rotationSkills??[];
+  const missingRotation=rotation.filter(id=>!c.skills[id]);
+  return {job,build:build.id,stages,missingRotation};
 }
 const routes=[];
 for(const job of Object.keys(JOBS))for(const build of classBuilds(job))routes.push(run(job,build));

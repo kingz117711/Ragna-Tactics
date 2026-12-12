@@ -253,3 +253,45 @@ non-goal rank or prove delayed, manual, cloud or rollback histories.
   continues to `reb-rifle` with auto-training still opt-in.
 - No existing ranks are refunded. No skill coefficients or monster stats changed.
   Review the remaining 14 jobs separately; keep the rollout safeguards above.
+
+### 2026-12-12 — Remaining 14 jobs: complete route budgets
+
+This pass supersedes the 31-preset shortfall count. The diagnostic starts at
+Novice, opts into each chosen stage, and uses the matched, mapped or default
+foundation described above. It checks **1,498 final targets across 185 presets**.
+
+| Training history | Presets missing a final target | Presets missing a rotation skill | Unspent final points |
+|---|---:|---:|---:|
+| Promote at cap | 0 | 0 | 0 |
+| Promote early and immediately finish each earlier job | 0 | 0 | 0 |
+| Promote early without catch-up | 5 | 0 | 0 |
+
+The cap run also met every intermediate stage target. `missingRotation` checks
+learned ranks independently of the target list; it does not test gear, slot
+selection, timing or damage. The no-catch-up exceptions are `reb-desperado`
+(Desperado 7), Kagerou's two caster presets (Kunai Explosion 4) and Oboro's
+two caster presets (Kunai Explosion 8, Kunai Splash 1). All four Ninja caster
+paths finish Mastery and their elemental spells before off-role attacks.
+
+Budget decisions (preset targets only, **not** new skill caps):
+
+- Wizard Storm finishes Jupitel Thunder rather than opening Frost Nova. Control
+  keeps Meteor Storm 1 for Warlock's fire sphere. High Wizard specializes in
+  Stormcraft or Stave Crasher. Warlock keeps all four summons, one enhanced
+  sphere on Storm/Frost and Tetra Vortex 10.
+- Sage accounts for the Cast Cancel starter and favors Ley Focus over the last
+  Dispell rank. Sorcerer trims secondary Striking, Spell Fist or poison ranks
+  according to the preset, not the selected rotation.
+- Lord Knight keeps the spear and blade specialties separate and accounts for
+  the Spiral Pierce starter on blade. Crusader and Paladin reserve the main
+  shield or holy attacks before spending on alternate offense or defense.
+- Gypsy support leaves Arrow Vulcan to whip. Alchemist Flora keeps Demonstration
+  5. Super Novice limits the secondary Bash or Bolt to 5. Soul Linker chooses
+  between full defensive support and full Estun/Esma damage.
+- Kagerou and Oboro casters avoid the Huuma prerequisite chain; physical paths
+  retain all three throwing skills at 10. Existing trained ranks are not reset.
+
+Run `node --test tests/full-build-route-audit.test.js` to enforce these results.
+This is not a guarantee for a late preset switch, a different foundation,
+manual investments or delayed catch-up. Old-reader rollback, authoritative
+settlement and version-by-version skill cap research remain separate work.
