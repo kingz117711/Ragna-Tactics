@@ -1,6 +1,5 @@
-// Pure accounting for optional earlier-job catch-up. This module is not yet
-// connected to live XP, the skill trainer or saves: all three must use the
-// same ledger before it is safe to enable the feature for players.
+// Accounting for optional earlier-job catch-up. Simulation integration is
+// experimental and disabled by default until save/cloud/UI admission is ready.
 import {JOBS,SKILLS,jobNeed,promotionRequirement,canLearnSkill,learnedRank,skillUnlockLevel,missingPrereqs,inheritedSkillPointCredit,selectedBuild} from './data.js';
 import {skillRefundProgress} from './skill-refund.js';
 import {firstJobTrainingGate,mayTrainSkillRank} from './skill-training.js';
@@ -19,6 +18,8 @@ export function validCatchUpLedger(job,ledger){
   for(const [id,row] of Object.entries(stages)){
     if(!ancestors.includes(id)||!row||typeof row!=='object'||Array.isArray(row))return false;
     const cap=JOBS[id].jobLevelCap,minimum=promotionRequirement(id).jobLevel;
+    if(row.buildId!==undefined&&(typeof row.buildId!=='string'||selectedBuild(id,row.buildId)?.id!==row.buildId))return false;
+    if(row.auto!==undefined&&(typeof row.auto!=='boolean'||row.auto&&!row.buildId))return false;
     if(!Number.isSafeInteger(row.start)||row.start<minimum||row.start>=cap||
        !Number.isSafeInteger(row.level)||row.level<row.start||row.level>cap||
        !Number.isSafeInteger(row.points)||row.points<0||row.points>row.level-row.start||
@@ -26,7 +27,7 @@ export function validCatchUpLedger(job,ledger){
   }
   return true;
 }
-export function recordEarlyPromotion(ledger,fromJob,toJob,level){
+export function recordEarlyPromotion(ledger,fromJob,toJob,level,training=null){
   if(!JOBS[fromJob]||JOBS[toJob]?.parent!==fromJob||!Number.isSafeInteger(level)||
      level<promotionRequirement(fromJob).jobLevel||level>JOBS[fromJob].jobLevelCap)throw new Error('Invalid promotion');
   const source=ledger??{version:1,selected:null,stages:{}};
@@ -35,6 +36,10 @@ export function recordEarlyPromotion(ledger,fromJob,toJob,level){
   if(level<JOBS[fromJob].jobLevelCap){
     if(own(result.stages,fromJob))throw new Error('Catch-up stage already exists');
     result.stages[fromJob]={start:level,level,exp:0,points:0};
+    if(training?.buildId&&selectedBuild(fromJob,training.buildId)?.id===training.buildId){
+      result.stages[fromJob].buildId=training.buildId;
+      result.stages[fromJob].auto=training.auto===true;
+    }
   }
   return result;
 }

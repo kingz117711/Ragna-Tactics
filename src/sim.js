@@ -1,3 +1,4 @@
+import {recordEarlyPromotion,selectCatchUp,applyCatchUpExperience,catchUpTrainingError,applyCatchUpRank,planCatchUpRanks,validCatchUpLedger} from './job-catch-up.js';
 import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
 import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
 import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
@@ -1634,6 +1635,12 @@ function applyCommand(s, cmd) {
     if(autoSkillEnabled(c)&&autoSkillPlan(c)?.futureReserved)
       return 'Automatic training is holding skill points for later ranks. Train them manually before advancing, or keep levelling to preserve the build plan.';
     const wasNovice=c.job==='novice';
+    let catchUp=null;
+    if(catchUpAdmission&&(c.jobCatchUp||c.jobLevel<JOBS[c.job].jobLevelCap)){
+      try{catchUp=recordEarlyPromotion(c.jobCatchUp,c.job,cmd.job,c.jobLevel,
+        {buildId:c.buildId,auto:autoSkillEnabled(c)});}
+      catch{return 'Earlier-job training data is invalid; promotion was not applied.';}
+    }
     // A shared ID or an explicitly mapped successor denotes the same build.
     // Never infer a new build or enable auto-training without an existing opt-in.
     const successor=successorBuildId(c.job,cmd.job,c.buildId);
@@ -1648,6 +1655,7 @@ function applyCommand(s, cmd) {
     delete c.skillResetJob;
     delete c.skillRefundJob;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = matchingBuild ?? defaultBuild(cmd.job);
+    if(catchUp&&Object.keys(catchUp.stages).length)c.jobCatchUp=catchUp;
     if(assassinBowBlocked(c.job,itemOfInstance(c.gear?.weapon))){
       const bow=c.gear.weapon;
       delete c.gear.weapon;
@@ -1909,6 +1917,24 @@ function applyCommand(s, cmd) {
     log(s,c.name+' selected '+preset.name+' for skill allocation.');
     return null;
   }
+  if(cmd.type==='job-catch-up-select'){
+    if(!catchUpAdmission)return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0];
+    if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
+    try{c.jobCatchUp=selectCatchUp(c.job,c.jobCatchUp,cmd.stage??null);}
+    catch{return 'Choose an available earlier-job training stage.';}
+    return null;
+  }
+  if(cmd.type==='job-catch-up-learn'){
+    if(!catchUpAdmission)return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0],error=catchUpTrainingError(c,cmd.stage,cmd.skillId);
+    if(error)return error;
+    trainCatchUpRank(c,cmd.stage,cmd.skillId);
+    log(s,c.name+' trained '+SKILLS[cmd.skillId].name+' using a '+JOBS[cmd.stage].name+' catch-up point.');
+    return null;
+  }
   if (cmd.type === 'skill-learn') {
     if (selected.length !== 1) return 'Select one adventurer to train skills.';
     const c=selected[0],err=trainingError(c,cmd.skillId);
@@ -1930,6 +1956,7 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='full-skill-refund'){
+    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
     const c=selected[0],reset=skillRefundQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review your skills at camp again before resetting.';
@@ -1950,6 +1977,7 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='ordered-skill-rebuild'){
+    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
     if(selected.length!==1)return 'Choose one adventurer to rebuild skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&orderedSkillRebuildStep(c,cmd.stages);
     if(!plan?.ready||plan.key!==cmd.expected)return 'Finish reviewing all earlier job points at camp before resetting.';
@@ -1971,6 +1999,7 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='current-job-skill-reset'){
+    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
     const c=selected[0], reset=!skillRefundProgress(c)&&currentJobSkillResetQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review the current job skills at camp before resetting.';
@@ -1989,6 +2018,7 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='earlier-job-retrain'){
+    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
     if(selected.length!==1)return 'Choose one adventurer to retrain skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
     if(!plan||plan.key!==cmd.expected)return 'Review your earlier job skill changes at camp before applying.';
@@ -2660,12 +2690,19 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
 }
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
 
+// Experimental until the cloud reader and user-facing controls are ready.
+let catchUpAdmission=false;
+export function setJobCatchUpAdmission(enabled){catchUpAdmission=enabled===true;}
+
 // Same rank application for manual and confirmed automatic learning.
 function trainRank(c,id){
   const rank=learnedRank(c,id),next=rank+1;
-    if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
-    if(id==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
-    c.skills = { ...(c.skills || {}), [id]: next };
+  if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
+  if(id==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
+  c.skills = { ...(c.skills || {}), [id]: next };
+  seedTrainedSkillSlots(c,id,rank);
+}
+function seedTrainedSkillSlots(c,id,rank){
     // Only active skills occupy combo slots; passives apply permanently.
     // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
     const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
@@ -2687,6 +2724,31 @@ function trainRank(c,id){
       c.activeSkill = c.activeSkills[0] || null;
     }
 }
+function trainCatchUpRank(c,stage,id){
+  const rank=learnedRank(c,id),draft=applyCatchUpRank(c,stage,id);
+  c.skills=draft.skills;c.skillPointCarry=draft.skillPointCarry;c.jobCatchUp=draft.jobCatchUp;
+  seedTrainedSkillSlots(c,id,rank);
+}
+function autoTrainCatchUp(s,c,stage){
+  const row=c.jobCatchUp.stages[stage];
+  if(!row.auto||!row.buildId)return;
+  const plan=planCatchUpRanks(c,stage,row.buildId);
+  for(const id of plan?.steps??[]){
+    if(catchUpTrainingError(c,stage,id))break;
+    trainCatchUpRank(c,stage,id);
+  }
+  if(plan?.steps.length)log(s,c.name+' trained '+JOBS[stage].name+' catch-up skills.');
+}
+function gainCatchUpExperience(s,c,amount){
+  while(amount>0&&c.jobCatchUp?.selected){
+    const stage=c.jobCatchUp.selected,row=c.jobCatchUp.stages[stage];
+    const take=Math.min(amount,jobNeed(row.level,stage)-row.exp);
+    const result=applyCatchUpExperience(c.job,c.jobCatchUp,take);
+    c.jobCatchUp=result.ledger;amount-=take;
+    if(result.earned)autoTrainCatchUp(s,c,stage);
+  }
+  return amount;
+}
 function applyAutoSkillPlan(s,c,plan){
   if(!plan?.steps.length)return;
   for(const id of plan.steps){if(trainingError(c,id))break;trainRank(c,id);}
@@ -2694,7 +2756,10 @@ function applyAutoSkillPlan(s,c,plan){
 }
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
-  c.exp += exp; c.jobExp += jobExp;
+  c.exp += exp;
+  if(catchUpAdmission&&c.jobCatchUp?.selected&&validCatchUpLedger(c.job,c.jobCatchUp))
+    jobExp=gainCatchUpExperience(s,c,jobExp);
+  c.jobExp += jobExp;
   while (c.level < MAX_BASE_LEVEL && c.exp >= baseNeed(c.level)) {
     c.exp -= baseNeed(c.level); c.level++; c.hp = stats(c).hp; c.sp = stats(c).sp;
     log(s, `${c.name} reached Base Lv. ${c.level}.`);

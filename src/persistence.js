@@ -1,3 +1,4 @@
+import {validCatchUpLedger} from './job-catch-up.js';
 import {isRoutineSpDamageSkill} from './skillcore.js';
 import {validSkillRefund} from './skill-refund.js';
 import {fieldVariantFloor} from './field-route-balance.js';
@@ -238,6 +239,7 @@ export function validateState(s, migration = null) {
     }
     if(c.skillResetJob!==c.job)delete c.skillResetJob;
     valid(validSkillRefund(c));
+    if(Object.hasOwn(c,'jobCatchUp'))valid(validCatchUpLedger(c.job,c.jobCatchUp)&&!c.skillRefundJob);
     const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {
