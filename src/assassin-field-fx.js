@@ -1,3 +1,4 @@
+import {keepsCurrentFieldFx,combinesFieldFx,sonicBlowVisualScale} from './field-fx-review.js';
 import {glow,cut,arc,spark,spray} from './assassin-light.js';
 import {paintSignature} from './assassin-signatures.js';
 // Presentation only. All timing comes from the existing event and attack clocks.
@@ -40,7 +41,8 @@ style('cross_impact','cross',violet,.62,10);
 style('rolling_cutter','spin',violet,.64,6);
 style('cross_ripper_slasher','ripper',blood,.72);
 
-export const isAssassinCast=e=>e.kind==='skill'&&!!e.castName&&styles.has(e.catalogSound);
+export const isAssassinCast=e=>e.kind==='skill'&&!!e.castName&&styles.has(e.catalogSound)&&!keepsCurrentFieldFx(e.catalogSound);
+export const replacesAssassinArt=e=>isAssassinCast(e)&&!combinesFieldFx(e.catalogSound);
 
 function orbit(c,t,ink,kind,small){
   const spin=kind==='spin',storm=kind==='storm';
@@ -171,7 +173,7 @@ export function drawAssassinField(renderer,effects,characters,remainder,back=fal
     const duration=cast?style.length:critical?.22:.155;
     if(age<0||age>=duration)continue;
     if(!cast&&!characters.some(a=>a.id===e.attackAudioActorId&&jobs.has(a.job)&&a.mapId===mapId))continue;
-    const anchor=cast&&self.has(e.catalogSound)?e.castName:e.assassinTarget||e.pronteraTarget||e.fieldNativeFx||e;
+    const anchor=cast&&self.has(e.catalogSound)?e.castName:e.assassinTarget||e.classTarget||e.pronteraTarget||e.renewalTarget||e.fieldNativeFx||e;
     const point=renderer.screen(anchor);
     const scale=Math.max(.48,Math.min(1.56,zoom/.78));
     if(point.x< -260*scale||point.x>renderer.width+260*scale||point.y< -190*scale||point.y>renderer.height+200*scale)continue;
@@ -180,9 +182,9 @@ export function drawAssassinField(renderer,effects,characters,remainder,back=fal
     try{
       if(back)c.setTransform(renderer.dpr,0,0,renderer.dpr,0,0);
       c.translate(point.x,point.y-(cast?2:23)*zoom);
-      const size=scale*(small?.7:1);
+      const size=scale*(small?.7:1)*(e.catalogSound==='sonic_blow'?sonicBlowVisualScale:combinesFieldFx(e.catalogSound)?.88:1);
       c.scale(size,size);
-      c.globalAlpha=clamp((1-age/duration)*4)*(reduced?.48:small?.75:1);
+      c.globalAlpha=clamp((1-age/duration)*4)*(reduced?.48:small?.75:1)*(combinesFieldFx(e.catalogSound)?.68:1);
       if(cast){
         const from=renderer.screen(e.castName);
         const dx=point.x-from.x,dy=point.y-from.y;

@@ -1,5 +1,5 @@
 import {drawClassField,replacesFieldArt} from './field-class-fx.js';
-import {isAssassinCast,drawAssassinField,drawAssassinEcho} from './assassin-field-fx.js';
+import {isAssassinCast,replacesAssassinArt,drawAssassinField,drawAssassinEcho} from './assassin-field-fx.js';
 import {combatFinisherImpulse} from './combat-finisher-feedback.js';
 import {ASURA_CONTACT, SuraFieldVisuals, asuraFieldPose, hasSpiritOrbit, spiritOrbit} from './sura-field-visuals.js';
 import {drawApprovedFieldNativeFx} from './approved-field-native-fx.js';
@@ -999,16 +999,16 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    if(effects.some(e=>e.pronteraFxId&&!e.asuraImpact&&!replacesFieldArt(e)&&!isAssassinCast(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    if(effects.some(e=>e.pronteraFxId&&!e.asuraImpact&&!replacesFieldArt(e)&&!replacesAssassinArt(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
     const assassinActive=effects.some(e=>e.mapId===this.mapId&&isAssassinCast(e));
-    drawClassField(this,effects,frameRemainder);
+    drawClassField(this,effects,frameRemainder,false);
     drawAssassinField(this,effects,characters,frameRemainder);
     const visibleEffects=expandCombatDamageVolleys(effects);
     const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder+1e-7>=(e.delay??0)).slice(-24));
     for (const e of visibleEffects) {
-      if (e.mapId !== this.mapId || isAssassinCast(e) || replacesFieldArt(e)) continue;
+      if (e.mapId !== this.mapId || replacesAssassinArt(e) || replacesFieldArt(e)) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
       // to play a flourish, so they must not respect the combat-text filter.
       const wholeLife=e.life0||EFFECT_LIFETIME,delay=e.delay??0;
@@ -1051,9 +1051,11 @@ export class Renderer {
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       // Self buffs also emit a separate +ATK label at the caster.
-      const pairedBuff=e.fx&&e.kind==='skill'&&!e.castName&&effects.some(v=>(isAssassinCast(v)||replacesFieldArt(v))&&
+      const pairedBuff=e.fx&&e.kind==='skill'&&!e.castName&&effects.some(v=>(replacesAssassinArt(v)||replacesFieldArt(v))&&
         v.mapId===e.mapId&&v.fx===e.fx&&v.x===e.x&&v.y===e.y&&Math.abs(v.life-e.life)<.001);
       if (e.fx&&!pairedBuff&&!fieldArt&&!e.asuraImpact&&e.pronteraFxId!=='sonic_blow') this.drawSkillFx(point, e.fx, age, z);
+      // Draw Tiger Cannon's emblem after the legacy flames, before its label.
+      if(e.catalogSound==='sr_tiger_cannon')drawClassField(this,effects,frameRemainder,e.id);
       if (quiet||!textBudget.has(e)) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;

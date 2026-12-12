@@ -58,8 +58,8 @@ test('Assassin signatures keep distinct silhouettes without colour and leave buf
     const target={x:200,y:200};
     const masks=[],obscured=[];
     const buffs=['gx_weapon_blocking','edp','gx_poisoning_weapon','gc_hallucination_walk'];
-    for(const catalogSound of [...buffs,'gc_dark_claw','grimtooth','envenom','cloaking','dark_illusion',
-      'cross_ripper_slasher','soul_destroyer','gx_poison_smoke','ac_venom_splasher','enchant_poison','hiding']){
+    for(const catalogSound of [...buffs,'gc_dark_claw','envenom','cloaking','dark_illusion',
+      'cross_ripper_slasher','gx_poison_smoke','ac_venom_splasher','enchant_poison','hiding']){
       const mask=[];
       for(const age of [.12,.23,.36]){
         ctx.clearRect(0,0,400,340);
@@ -78,32 +78,18 @@ test('Assassin signatures keep distinct silhouettes without colour and leave buf
     }
     return {distinct:new Set(masks).size,blank:masks.some(mask=>!mask.includes('1')),obscured};
   });
-  expect(result).toEqual({distinct:15,blank:false,obscured:[]});
+  expect(result).toEqual({distinct:13,blank:false,obscured:[]});
 });
 
-test('Soul Destroyer wave travels from caster to mob in either direction',async({page})=>{
+test('Soul Destroyer keeps the existing native route without a new Assassin overlay',async({page})=>{
   await page.goto('/?skip-login=1');
-  const paths=await page.evaluate(async()=>{
-    const {drawAssassinField}=await import('/src/assassin-field-fx.js');
-    const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
-    ctx.canvas.width=400;ctx.canvas.height=240;
-    const r={ctx,dpr:1,width:400,height:240,mapId:'meadow',screen:p=>p,camera:{zoom:.78},reducedMotion:{matches:false}};
-    return [1,-1].map(sign=>{
-      const castName={x:200-100*sign,y:140},fieldNativeFx={x:200+100*sign,y:140};
-      return [.09,.18,.27,.36,.51].map(age=>{
-        ctx.clearRect(0,0,400,240);
-        const cue={kind:'skill',mapId:r.mapId,catalogSound:'soul_destroyer',castName,fieldNativeFx,life:1.1-age};
-        drawAssassinField(r,[cue],[],0);
-        const pixels=ctx.getImageData(0,115,400,1).data;
-        let edge=null;
-        for(let x=0;x<400;x++)if(pixels[4*x+3]>180)
-          edge=Math.max(edge??-Infinity,sign*(x-castName.x));
-        return edge;
-      });
-    });
+  const result=await page.evaluate(async()=>{
+    const {isAssassinCast}=await import('/src/assassin-field-fx.js');
+    const {approvedFieldNativeCue}=await import('/src/approved-field-native-fx.js');
+    const from={x:100,y:140},to={x:320,y:140};
+    const fieldNativeFx=approvedFieldNativeCue('soul_destroyer',from,to,1);
+    return {overlaid:isAssassinCast({kind:'skill',catalogSound:'soul_destroyer',castName:from}),fieldNativeFx};
   });
-  for(const path of paths){
-    for(let i=0;i<4;i++)expect(Math.abs(path[i]-50*(i+1))).toBeLessThan(3);
-    expect(path[4]).toBeNull();
-  }
+  expect(result.overlaid).toBe(false);
+  expect(result.fieldNativeFx).toMatchObject({id:'soul_destroyer',x:320,y:140,from:{x:100,y:140}});
 });

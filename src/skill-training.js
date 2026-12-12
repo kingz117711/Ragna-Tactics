@@ -115,7 +115,7 @@ export function buildTrainingTargets(c){
   return {id:build.id,name:build.name,...policy,targets:policy.goals.map(x=>x.id)};
 }
 
-function planAllocation(c,reserved=[]){
+function planAllocation(c,reserved=[],ceilings=null){
   const build=buildTrainingTargets(c);
   if(!build?.targets.length||c.status==='down')return null;
   const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
@@ -123,7 +123,8 @@ function planAllocation(c,reserved=[]){
   const steps=[],rows=new Map(),byJob=new Map();
   const refund=skillRefundProgress(c);
   let pool=refund?.stage;
-  const legal=id=>!trainingError(draft,id);
+  const withinTarget=id=>!ceilings || learnedRank(draft,id)<(ceilings[id]??0);
+  const legal=id=>withinTarget(id)&&!trainingError(draft,id);
   const root=firstJobFor(c.job);
   const basics=root?skillCatalog(c.job).filter(([,d])=>ownerMatches(root,d)).map(([id])=>id):[];
   const foundation=[...new Set([...build.targets.filter(id=>basics.includes(id)),
@@ -132,7 +133,7 @@ function planAllocation(c,reserved=[]){
     if(trail.has(id)||!canLearnSkill(c.job,id))return null;
     const def=SKILLS[id],rank=learnedRank(draft,id);
     const budget=refund?.stages.find(row=>row.job===refund.ownerOf(id))?.budget??draft.jobLevel;
-    if(rank>=def.maxRank||budget<skillUnlockLevel(id,rank+1))return null;
+    if(rank>=def.maxRank||!withinTarget(id)||budget<skillUnlockLevel(id,rank+1))return null;
     trail=new Set(trail).add(id);
     if(firstJobTrainingGate(draft,id)){
       for(const first of foundation){const action=nextAction(first,trail);if(action)return action;}
@@ -220,7 +221,24 @@ function earlierTrainingPrerequisites(c,reference,refund){
   return [...needed];
 }
 export function autoSkillPlan(c){
-  const plan=planAllocation(c),refund=skillRefundProgress(c);
+  let plan=planAllocation(c),refund=skillRefundProgress(c);
+  if(plan&&!plan.build.trainingOnly&&!refund&&c.jobLevel<JOBS[c.job].jobLevelCap){
+    // Preview the allocation this existing planner would choose at the
+    // job cap, preserving all ranks already invested. Do not spend a point on
+    // another rank if the cap plan needs it for a later unlock. This reserves
+    // points only within the current job; it is not a promise that the authored
+    // goals themselves are affordable or that another job's plan is complete.
+    const future=planAllocation({...c,jobLevel:JOBS[c.job].jobLevelCap});
+    if(future){
+      const ceilings={...c.skills};
+      for(const id of future.steps)ceilings[id]=(ceilings[id]||0)+1;
+      const current=plan,limited=planAllocation(c,[],ceilings);
+      if(limited){
+        limited.futureReserved=Math.max(0,current.steps.length-limited.steps.length);
+        plan=limited;
+      }
+    }
+  }
   if(!plan?.build.trainingOnly||!refund?.stage||refund.stage.job===c.job)return plan;
   const cap=JOBS[c.job].jobLevelCap;
   // Test the same earlier choices at the current job's cap, even if the

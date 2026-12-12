@@ -2,6 +2,10 @@
 
 The field renderer now covers 346 non-passive catalog entries. The 22 Assassin routes remain separate. The other 324 entries use 77 shared animation patterns with explicit colour, scale and accent choices in `src/field-schools.js`. A skill keeps its original school when a later job learns it. The 75 passive entries have no extra cast event.
 
+## Applied FX review (PR #257)
+
+The delivered review has 348 rows: 57 retain current visuals, 17 combine current and new art, and 274 use the PR visuals (including two Assassin basic hit trails). Sonic Blow uses the new flurry at 124% of the PR’s visual scale, without changing beat timings, numbers, sound, or damage. Tiger Cannon keeps the tiger logo and original cast art. Per-skill exceptions are in `src/field-fx-review.js`. The descriptions below concern the original PR proposals; the exception list takes precedence.
+
 ## Visual direction
 
 | Family | Examples to check on the field |

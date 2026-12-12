@@ -1,5 +1,7 @@
 # Renewal job mechanics in Ragna Tactics
 
+> Historical balance snapshot: GX Rolling Cutter/Ripper behavior has since changed. See `docs/SKILL-FIDELITY-PLAYBOOK.md` for current behavior.
+
 These skills use the [iRO Warlock guide](https://renewal.playragnarok.com/gameguide/classes_skill.aspx?c=40),
 [Sorcerer guide](https://renewal.playragnarok.com/gameguide/classes_skill.aspx?c=46),
 [Rune Knight guide](https://renewal.playragnarok.com/gameguide/classes_skill.aspx?c=39),

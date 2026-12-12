@@ -2,6 +2,10 @@
 
 The class rollout includes the approved Assassin set with a revised Soul Destroyer. It applies to the field renderer and leaves the older skill selection galleries intact. Use the staged field preview to judge this pass.
 
+## Applied FX review (PR #257)
+
+The delivered review has 348 rows: 57 retain current visuals, 17 combine current and new art, and 274 use the PR visuals (including two Assassin basic hit trails). Sonic Blow uses the new flurry at 124% of the PR’s visual scale, without changing beat timings, numbers, sound, or damage. Tiger Cannon keeps the tiger logo and original cast art. Per-skill exceptions are in `src/field-fx-review.js`. The descriptions below concern the original PR proposals; the exception list takes precedence.
+
 ## What to watch
 
 | Skill | Field animation |

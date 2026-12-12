@@ -7,6 +7,12 @@ export const SKILL_REFUND_READER='skillRefundReader';
 export const SKILL_REFUND_RELOAD='Reload the game before opening or syncing refunded skill points.';
 const lineage=job=>jobChain(job,JOBS).slice().reverse().filter(id=>id!=='novice'||id===job);
 const owner=(line,def)=>line.includes(def?.job)?def.job:line.find(id=>def?.sharedJobs?.includes(id));
+export function catchUpFullyCompleted(c){
+ const ledger=c?.jobCatchUp;
+ if(!ledger)return true;
+ return !!ledger.stages&&Object.entries(ledger.stages).every(([job,row])=>
+   JOBS[job]&&row?.level===JOBS[job].jobLevelCap&&row.points===0);
+}
 export function skillRefundProgress(c){
   if(!c||c.skillRefundJob!==c.job||!Object.hasOwn(JOBS,c.job))return null;
   const line=lineage(c.job), staged=line.map(job=>({job,budget:job===c.job?c.jobLevel:JOBS[job].jobLevelCap,spent:0}));
@@ -21,7 +27,7 @@ export function skillRefundProgress(c){
     ownerOf:id=>owner(line,SKILLS[id])};
 }
 export function skillRefundQuote(c){
-  if(!c||!Object.hasOwn(JOBS,c.job)||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
+  if(!c||!catchUpFullyCompleted(c)||!Object.hasOwn(JOBS,c.job)||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
   const previous=Object.entries(c.skills??{}).sort(([a],[b])=>a.localeCompare(b));
   if(!previous.some(([id])=>c.job==='novice'||SKILLS[id]?.job!=='novice'))return null;
   const kept=Object.fromEntries(previous.filter(([id])=>c.job!=='novice'&&SKILLS[id]?.job==='novice'));

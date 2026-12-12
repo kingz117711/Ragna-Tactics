@@ -95,6 +95,7 @@ export function skillSp(skill, rank = 1, job) {
   // Keep free actions free and resource finishers, utility and revives at
   // their authored cost. The regular rotation gets the sustain discount.
   if (base <= 0 || skill.renewal?.allySp || skill.renewal?.hpCost || skill.renewal?.revive) return base;
+  if (skill.id === 'rolling_cutter' || skill.id === 'cross_ripper_slasher' || skill.id === 'ninja_kunai') return base;
   if (skill.id === 'holy_light') return job === 'acolyte' ? Math.max(1, base - 6) : base;
   const role = skillDamageRole(skill);
   const rate = skill.shape === 'heal' && skill.id !== 'first_aid' ? .7

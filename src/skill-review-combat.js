@@ -24,6 +24,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   job||=defaultJobs[id];
   Object.assign(caster,{job,level:70,jobLevel:45,skills:{[id]:SKILLS[id].maxRank,...(job==='ranger'&&companionReplay(id)?{falconry_mastery:1,warg_mastery:1}:falconReplay(id)?{falconry_mastery:1}:{})},activeSkills:[id],activeSkill:id,
     tactics:{...caster.tactics,autoSkill:false},attackTimer:20});
+  if(id==='rolling_cutter')caster.gear.weapon={itemId:'infiltrator_1267',refine:0,affixes:[],cards:[]};
   caster.hp=stats(caster).hp;caster.sp=stats(caster).sp;
   const deploy=command(state,{type:'deploy',ids:[caster.id],mapId});
   if(deploy)throw Error(deploy);
@@ -40,12 +41,12 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
     caster.gear.weapon={itemId:'infiltrator_1267',refine:0,affixes:[],cards:[]};
     caster.skills.rolling_cutter=1;
     caster.activeSkills=['rolling_cutter'];caster.activeSkill='rolling_cutter';
-    caster.x=targetStart.x+(reversed?1:-1);
+    m.x=casterStart.x+(reversed?-1:1);
     state.seed=41;
     const preparatory=command(state,{type:'focus',ids:[caster.id],targetId:m.id})||command(state,{type:'skill',ids:[caster.id]});
     if(preparatory)throw Error(preparatory);
     for(let i=0;i<Math.ceil(.9/STEP);i++)tick(state,STEP);
-    Object.assign(caster,casterStart);
+    Object.assign(m,targetStart);
     caster.activeSkills=[id];caster.activeSkill=id;
     state.seed=0;state.effects=[];
   }

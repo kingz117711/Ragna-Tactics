@@ -916,23 +916,25 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
 
-## 2026-12-12 – Assassin field effects review
+## 2026-12-12 — Earlier-job training follow-up
 
-- Added overlapping blade trails, shadow echoes of the equipped actor, poison mist and large visual sweeps to the Assassin progression. The field renderer selects this pass for 22 committed skills and for basic and critical contacts along the Thief to Guillotine Cross path.
-- Preserved the original eight Sonic Blow beats, damage, targeting and skill timers. The new sweeps have no hitboxes. The previous galleries remain available for comparison.
-- Added [review notes](ASSASSIN-FIELD-FX.md) and tests for target placement, hidden numbers and reduced motion.
+- Fit the six Gunslinger and five Rebellion presets to their stage budgets and preserve rifle training preferences at promotion.
+- Compare final goal ranks across cap promotion and immediate earlier-job catch-up with the full-route diagnostic.
 
-## 2026-12-12 – Assassin skill variety preview
+## 2026-12-12 — Full-route preset budgets
 
-- Gave 15 field skills distinct animations, including the hooked Dark Claw, a winged Weapon Blocking crest, a cobra, a fanged skull, a spectral eye and three converging wisps.
-- Kept the rapid attack sequences and their timing. Added browser coverage for distinct silhouettes and face visibility during self buffs.
+- Fit the remaining 31 presets to available ranks, preserving elemental and role-specific priorities and Warlock prerequisites.
+- Check all 185 presets for unmet final targets, missing rotation skills and unspent points, including early promotion with and without catch-up.
 
-## 2026-12-12 – Soul Destroyer
+## 2026-12-12 — Earlier-job save safety
 
-- Replaced the three wisps with one violet wave that widens as it travels from the caster to the mob. Reduced motion holds the wave at the contact. Damage and hit timing are unchanged.
+- Protect catch-up checkpoints and local recovery copies against pre-feature readers. Preserve the appropriate rank, Forge or field generation across writes.
+- Check live Solo MVP settlement against a newer training checkpoint, including stale revisions and duplicate receipts.
+- Add a pinned Renewal cap comparison covering every local skill ID without changing learnable ranks.
 
-## 2026-12-12 – Class field effects and Soul Destroyer
+## Field skill visuals
 
-- Gave Soul Destroyer a single longer cutting edge with a dark centre, moving glints and a contact flash. Removed the wide trailing bands.
-- Added [class field effects](CLASS-FIELD-FX.md) for 324 additional catalog entries, including separate elemental, martial, musical, mechanical, celestial and support animations.
-- Added checks for coverage, reduced motion, crowded casts and delayed Spore Explosion placement.
+- Apply the reviewed effects: 57 current visuals retained, 17 combined, and 274 using the PR visuals.
+- Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
+- Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
+- Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.

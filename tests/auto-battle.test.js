@@ -270,3 +270,64 @@ test('skills-only waits without normal attacks when SP is exhausted', () => {
   for(let i=0;i<15;i++) tick(s,STEP,{idleMaps:idleMaps('hugel-woods')});
   assert.ok(mob.hp<hp);
 });
+
+test('GX can repeatedly auto-cast Rolling Cutter without a nine-second lockout',()=>{
+  const {s,c,mob}=duel({job:'guillotineCross',level:130,mapId:'meadow',slots:['rolling_cutter'],gap:1,standing:true});
+  c.autoBattle.skillsOnly=true;
+  c.sp=stats(c).sp;
+  let casts=0,previous=0;
+  for(let i=0;i<30;i++){
+    tick(s,STEP,{idleMaps:idleMaps('meadow')});
+    const timer=c.skillTimers?.rolling_cutter||0;
+    if(timer>previous+0.01)casts++;
+    previous=timer;
+  }
+  assert.ok(casts>=3,`only ${casts} spins in three seconds`);
+  assert.ok(mob.hp<1e9);
+});
+
+test('Ninja can repeatedly auto-cast Throw Kunai with its short action delay',()=>{
+  const {s,c,mob}=duel({job:'ninja',level:90,mapId:'meadow',slots:['ninja_kunai'],gap:2,standing:true});
+  c.autoBattle.skillsOnly=true;c.sp=stats(c).sp;
+  let casts=0,previous=0;
+  for(let i=0;i<30;i++){
+    tick(s,STEP,{idleMaps:idleMaps('meadow')});
+    const timer=c.skillTimers?.ninja_kunai||0;
+    if(timer>previous+0.01)casts++;
+    previous=timer;
+  }
+  assert.ok(casts>=3,`only ${casts} kunai casts in three seconds`);
+  assert.ok(mob.hp<1e9);
+});
+
+test('GX Ripper-first priority opens with Rolling Cutter and then uses Ripper',()=>{
+  const {s,c}=duel({job:'guillotineCross',level:130,mapId:'meadow',slots:['cross_ripper_slasher','rolling_cutter'],gap:1,standing:true});
+  c.autoBattle.skillsOnly=true;c.sp=stats(c).sp;
+  const seen=[];let previous={};
+  for(let i=0;i<30;i++){
+    tick(s,STEP,{idleMaps:idleMaps('meadow')});
+    for(const id of ['rolling_cutter','cross_ripper_slasher']){
+      const timer=c.skillTimers?.[id]||0;
+      if(timer>(previous[id]||0)+0.01)seen.push(id);
+      previous[id]=timer;
+    }
+  }
+  assert.ok(seen.length>=2,JSON.stringify(seen));
+  assert.deepEqual(seen.slice(0,2),['rolling_cutter','cross_ripper_slasher']);
+});
+
+test('Monk auto priority skips Chain Combo until Trifecta opens it',()=>{
+  const {s,c}=duel({job:'monk',level:90,mapId:'meadow',slots:['chain_combo','raging_trifecta'],gap:1,standing:true});
+  c.autoBattle.skillsOnly=true;c.sp=stats(c).sp;
+  const seen=[];let previous={};
+  for(let i=0;i<70;i++){
+    tick(s,STEP,{idleMaps:idleMaps('meadow')});
+    for(const id of ['raging_trifecta','chain_combo']){
+      const timer=c.skillTimers?.[id]||0;
+      if(timer>(previous[id]||0)+0.01)seen.push(id);
+      previous[id]=timer;
+    }
+  }
+  assert.ok(seen.length>=2,JSON.stringify(seen));
+  assert.deepEqual(seen.slice(0,2),['raging_trifecta','chain_combo']);
+});

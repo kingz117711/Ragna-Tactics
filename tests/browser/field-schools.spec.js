@@ -6,6 +6,7 @@ test('field schools draw on phone canvas, isolate crowded casts and respect redu
   const result=await page.evaluate(async()=>{
     const {drawClassField}=await import('/src/field-class-fx.js');
     const {schoolOf}=await import('/src/field-schools.js');
+    const {keepsCurrentFieldFx}=await import('/src/field-fx-review.js');
     const {SKILLS}=await import('/src/data.js');
     const canvas=document.createElement('canvas');
     canvas.width=390;canvas.height=340;
@@ -22,7 +23,7 @@ test('field schools draw on phone canvas, isolate crowded casts and respect redu
       const pixels=ctx.getImageData(0,0,390,340).data;
       let bright=0;
       for(let i=3;i<pixels.length;i+=4)if(pixels[i]>95&&Math.max(pixels[i-1],pixels[i-2],pixels[i-3])>116)bright++;
-      if(bright<8)empty.push(id);
+      if(keepsCurrentFieldFx(id)?bright!==0:bright<8)empty.push(id);
     }
     const casts=['arrow_storm','wl_tetra_vortex','sr_tiger_cannon','se_falling_stars','heal'].map(cue);
     const frame=dt=>{
