@@ -1,7 +1,10 @@
 // Pure accounting for optional earlier-job catch-up. This module is not yet
 // connected to live XP, the skill trainer or saves: all three must use the
 // same ledger before it is safe to enable the feature for players.
-import {JOBS, jobNeed, promotionRequirement} from './data.js';
+import {JOBS,SKILLS,jobNeed,promotionRequirement,canLearnSkill,learnedRank,skillUnlockLevel,missingPrereqs,inheritedSkillPointCredit,selectedBuild} from './data.js';
+import {skillRefundProgress} from './skill-refund.js';
+import {firstJobTrainingGate,mayTrainSkillRank} from './skill-training.js';
+import {presetTrainingPolicy} from './build-training-policy.js';
 
 const own=(obj,key)=>Object.hasOwn(obj,key);
 const parents=job=>{
@@ -60,4 +63,70 @@ export function applyCatchUpExperience(job,ledger,amount){
 export function spendCatchUpPoint(job,ledger,stage){
   if(!validCatchUpLedger(job,ledger)||!own(ledger.stages,stage)||ledger.stages[stage].points<1)throw new Error('No catch-up point for this stage');
   const result=structuredClone(ledger);result.stages[stage].points--;return result;
+}
+
+// Check an earned earlier-job point independently from the current-job pool.
+// Shared-owner skills are intentionally excluded until their ownership is
+// explicitly represented by the live skill/refund model.
+export function catchUpTrainingError(c,stage,id){
+  const ledger=c?.jobCatchUp,def=SKILLS[id];
+  if(!validCatchUpLedger(c?.job,ledger)||!own(ledger.stages,stage))return 'No earlier-job training for this class.';
+  if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
+  if(c.status==='down')return 'Recover this adventurer before training skills.';
+  if(!def||def.job!==stage||!canLearnSkill(c.job,id)||def.sharedJobs?.length)return 'Choose a skill owned by this earlier job.';
+  const rank=learnedRank(c,id);
+  if(rank>=def.maxRank)return def.name+' is already at its highest rank.';
+  if(!mayTrainSkillRank(id,rank+1))return 'Connect to a compatible cloud save to train this skill rank.';
+  const first=firstJobTrainingGate(c,id);
+  if(first)return def.name+' needs '+first.need+' trained '+first.label+' ranks first ('+first.learned+'/'+first.need+').';
+  const missing=missingPrereqs(c.skills,def);
+  if(missing.length)return def.name+' needs '+missing.join(', ')+' first.';
+  if(ledger.stages[stage].level<skillUnlockLevel(id,rank+1))return def.name+' rank '+(rank+1)+' unlocks at '+JOBS[stage].name+' Job Lv. '+skillUnlockLevel(id,rank+1)+'.';
+  if(ledger.stages[stage].points<1)return 'No '+JOBS[stage].name+' catch-up points left.';
+  return null;
+}
+// Returns a draft character and does not mutate input. The inherited credit
+// increases alongside exactly one earlier-job rank so the current pool stays
+// unchanged. Live integration must use the normal presentation/slot updates.
+export function applyCatchUpRank(c,stage,id){
+  const error=catchUpTrainingError(c,stage,id);
+  if(error)throw new Error(error);
+  const carry=Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c);
+  return {...c,skills:{...c.skills,[id]:learnedRank(c,id)+1},skillPointCarry:carry+1,
+    jobCatchUp:spendCatchUpPoint(c.job,c.jobCatchUp,stage)};
+}
+
+// Preview a former job's selected build without spending unrelated points.
+// This is independent from the live auto-trainer and is not yet wired to it.
+export function planCatchUpRanks(c,stage,buildId){
+  if(!validCatchUpLedger(c?.job,c?.jobCatchUp)||!own(c.jobCatchUp.stages,stage))return null;
+  const build=selectedBuild(stage,buildId);
+  if(!build||build.id!==buildId)return null;
+  const goals=presetTrainingPolicy(stage,build).goals;
+  let draft={...c,skills:{...c.skills},jobCatchUp:structuredClone(c.jobCatchUp)};
+  const steps=[];
+  function nextAction(id,trail=new Set()){
+    if(trail.has(id)||!SKILLS[id]||SKILLS[id].job!==stage)return null;
+    const def=SKILLS[id],rank=learnedRank(draft,id);
+    if(rank>=def.maxRank||skillUnlockLevel(id,rank+1)>draft.jobCatchUp.stages[stage].level)return null;
+    const visited=new Set(trail).add(id);
+    for(const [pre,required] of def.prereq)if(learnedRank(draft,pre)<required)return nextAction(pre,visited);
+    if(def.prereqAny?.length&&!def.prereqAny.some(([pre,rank])=>learnedRank(draft,pre)>=rank)){
+      for(const [pre] of def.prereqAny){const choice=nextAction(pre,visited);if(choice)return choice;}
+      return null;
+    }
+    return catchUpTrainingError(draft,stage,id)?null:id;
+  }
+  while(draft.jobCatchUp.stages[stage].points>0){
+    const ordered=goals.filter(g=>learnedRank(draft,g.id)<g.rank).sort((a,b)=>
+      (Number(b.setup)||0)-(Number(a.setup)||0)||(Number(b.priority)||0)-(Number(a.priority)||0)||
+      Math.min(1,learnedRank(draft,a.id))-Math.min(1,learnedRank(draft,b.id)));
+    let choice=null;
+    for(const goal of ordered){choice=nextAction(goal.id);if(choice)break;}
+    if(!choice)break;
+    draft=applyCatchUpRank(draft,stage,choice);steps.push(choice);
+  }
+  const key=JSON.stringify([c.id,c.job,c.jobLevel,stage,buildId,c.skillPointCarry??null,c.jobCatchUp,
+    Object.entries(c.skills??{}).sort(([a],[b])=>a.localeCompare(b)),steps]);
+  return {stage,buildId,steps,remaining:draft.jobCatchUp.stages[stage].points,key};
 }
