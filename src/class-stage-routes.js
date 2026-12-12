@@ -233,19 +233,19 @@ const routes={
  gunslinger:{
   get 'gunslinger-rifle'(){return this['gun-rifle'];},
   'gunslinger-gatling':path('Gunslinger Gatling Basics',['gunslinger_pistol'],
-   {gun_coin:10,gunslinger_pistol:10,gun_tracking:5,gun_piercing_shot:5,gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10,gun_dust:10,gun_fullbuster:5},
+   {gun_coin:10,gunslinger_pistol:10,gun_tracking:5,gun_piercing_shot:5,gun_chain_action:10,gunslinger_rapid:5,gunslinger_desperado:1,gun_dust:4},
    'Use basic fire and Single Action. Round Trip comes at Rebellion.',{gearWeaponKind:'Gatling Gun'}),
   'gunslinger-grenade':path('Gunslinger Grenade Basics',['gunslinger_pistol'],
-   {gunslinger_pistol:10,gun_coin:10,gun_tracking:5,gun_piercing_shot:5,gun_dust:10,gun_fullbuster:5,gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10},
+   {gunslinger_pistol:10,gun_coin:10,gun_tracking:5,gun_piercing_shot:1,gun_dust:10,gun_fullbuster:5,gun_chain_action:3,gunslinger_rapid:5,gunslinger_desperado:1},
    'Use the launcher’s basic fire and Single Action. Crimson Marker and Dragon Tail come at Rebellion.',{gearWeaponKind:'Grenade Launcher'}),
   'gun-pistol':path('Gunslinger Revolver',['gunslinger_desperado','gunslinger_rapid','gunslinger_pistol'],
-   {gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10,gunslinger_pistol:10,gun_coin:10,gun_tracking:5,gun_piercing_shot:5,gun_dust:10,gun_fullbuster:5},
+   {gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10,gunslinger_pistol:10,gun_coin:4,gun_tracking:5,gun_piercing_shot:1},
    'Use a revolver for Desperado on close groups and Rapid Shower on one target.',{gearWeaponKind:'Revolver'}),
   'gun-rifle':path('Gunslinger Rifle',['gun_piercing_shot','gun_tracking','gunslinger_pistol'],
-   {gunslinger_pistol:10,gun_tracking:5,gun_piercing_shot:5,gun_coin:10,gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10,gun_dust:10,gun_fullbuster:5},
+   {gunslinger_pistol:10,gun_tracking:5,gun_piercing_shot:5,gun_coin:10,gun_chain_action:10,gunslinger_rapid:5,gunslinger_desperado:1,gun_dust:4},
    'Use Tracking to blind one enemy and Piercing Shot against armored enemies.',{gearWeaponKind:'Rifle'}),
   'gun-shotgun':path('Gunslinger Shotgun',['gun_fullbuster','gun_dust','gunslinger_pistol'],
-   {gunslinger_pistol:10,gun_dust:10,gun_fullbuster:5,gun_coin:10,gun_tracking:5,gun_piercing_shot:5,gun_chain_action:10,gunslinger_rapid:10,gunslinger_desperado:10},
+   {gunslinger_pistol:10,gun_dust:10,gun_fullbuster:5,gun_coin:10,gun_tracking:5,gun_piercing_shot:1,gun_chain_action:3,gunslinger_rapid:5,gunslinger_desperado:1},
    'Use Full Buster against a priority enemy and Dust to knock back an ordinary foe.',{gearWeaponKind:'Shotgun'})
  },
  rogue:{
@@ -621,25 +621,25 @@ const routes={
   'reb-rifle':{
    name:'Rebellion Rifleman',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Rifle',
    rotationSkills:['rl_anti_material_blast','rl_mass_spiral','gun_piercing_shot'],
-   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_mass_spiral',10],['rl_anti_material_blast',10],['rl_fire_dance',10],['rl_round_trip',10],['rl_crimson_marker',5],['rl_dragon_tail',10],['gun_piercing_shot',5]],
+   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_mass_spiral',10],['rl_anti_material_blast',10],['rl_fire_dance',10],['rl_round_trip',10],['rl_crimson_marker',5],['rl_dragon_tail',5],['gun_piercing_shot',5]],
    approach:'Use a rifle for armored priority targets. Mass Spiral applies bleeding and Anti-Material Blast pierces part of their defense.'
   },
   'gunslinger-gatling':{
    name:'Rebellion Gatling Sweep',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Gatling Gun',
    rotationSkills:['rl_round_trip'],
-   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_round_trip',10],['rl_fire_dance',10],['rl_mass_spiral',10],['rl_anti_material_blast',10],['rl_crimson_marker',5],['rl_dragon_tail',10]],
+   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_round_trip',10],['rl_fire_dance',10],['rl_mass_spiral',10],['rl_anti_material_blast',10],['rl_crimson_marker',5],['rl_dragon_tail',5]],
    approach:'Use Gatling basic attacks between Round Trips. Round Trip clears space around you by pushing ordinary enemies along walkable ground.'
   },
   'gunslinger-grenade':{
    name:'Rebellion Grenade Control',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Grenade Launcher',
    rotationSkills:['rl_dragon_tail','rl_crimson_marker'],
-   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_crimson_marker',5],['rl_dragon_tail',10],['rl_round_trip',10],['rl_fire_dance',10],['rl_mass_spiral',10],['rl_anti_material_blast',10]],
+   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_crimson_marker',5],['rl_dragon_tail',10],['rl_round_trip',10],['rl_fire_dance',10],['rl_mass_spiral',10],['rl_anti_material_blast',5]],
    approach:'Mark a living target with Crimson Marker, then spend that mark on Dragon Tail to hit nearby enemies.'
   },
   'reb-desperado':{
    name:'Rebellion Revolver Dance',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Revolver',
    rotationSkills:['rl_fire_dance','gunslinger_desperado','gunslinger_rapid'],
-   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_fire_dance',10],['rl_round_trip',10],['rl_crimson_marker',5],['rl_dragon_tail',10],['rl_mass_spiral',10],['rl_anti_material_blast',10],['gunslinger_rapid',10],['gunslinger_desperado',10]],
+   goals:[['rl_weapon_drill',10],['rl_field_guard',10],['rl_fire_dance',10],['rl_round_trip',10],['rl_crimson_marker',5],['rl_dragon_tail',10],['rl_mass_spiral',10],['rl_anti_material_blast',5],['gunslinger_rapid',10],['gunslinger_desperado',10]],
    approach:'Equip a revolver, use Fire Dance and Desperado in close packs, and keep Rapid Shower for individual enemies.'
   }
  },
@@ -887,6 +887,7 @@ export const stageBuildRoute=(job,id)=>{
 
 // Explicit successors only: never infer equivalence from similar names.
 export function successorBuildId(fromJob,toJob,id){
+ if(fromJob==='gunslinger'&&toJob==='rebellion'&&id==='gun-rifle')return 'reb-rifle';
  if(fromJob==='gunslinger'&&toJob==='rebellion'&&id==='gun-pistol')return 'reb-desperado';
  if(fromJob==='ninja'&&['kagerou','oboro'].includes(toJob)){
   if(id==='ninja-shuriken')return 'ninja-physical';
@@ -897,6 +898,7 @@ export function successorBuildId(fromJob,toJob,id){
 
 // Full-route audit: identify compatible foundations for later cards.
 export function foundationBuildId(finalJob,stage,id){
+ if(finalJob==='rebellion'&&stage==='gunslinger'&&id==='reb-rifle')return 'gun-rifle';
  if(finalJob==='rebellion'&&stage==='gunslinger'&&id==='reb-desperado')return 'gun-pistol';
  if(finalJob==='runeKnight'&&['knight','lordKnight'].includes(stage)&&id==='rk-blade')return 'knight-dragon';
  if(stage==='ninja'&&['kagerou','oboro'].includes(finalJob)){

@@ -915,3 +915,8 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## 2026-12-12 — Earlier-job training follow-up
+
+- Fit the six Gunslinger and five Rebellion presets to their stage budgets and preserve rifle training preferences at promotion.
+- Compare final goal ranks across cap promotion and immediate earlier-job catch-up with the full-route diagnostic.

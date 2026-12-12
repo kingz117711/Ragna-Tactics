@@ -3,11 +3,12 @@
 // stage default is used.
 // This is an explicit approximation, not evidence of a designed full route.
 import {JOBS,classBuilds,promotionRequirement,skillPointsFor,jobNeed} from '../src/data.js';
-import {createGame,command,gainExp} from '../src/sim.js';
+import {createGame,command,gainExp,setJobCatchUpAdmission} from '../src/sim.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from '../src/skill-training.js';
 import {foundationBuildId} from '../src/class-stage-routes.js';
 
-const mode=process.argv.includes('--early')?'early':'cap';
+const mode=process.argv.includes('--catch-up')?'catch-up':process.argv.includes('--early')?'early':'cap';
+setJobCatchUpAdmission(mode==='catch-up');
 const root=createGame(18);
 function run(job,build){
   const s={...root,characters:structuredClone(root.characters),maps:{},journal:[],inventory:structuredClone(root.inventory)};
@@ -44,7 +45,7 @@ function run(job,build){
     const plan=autoSkillPlan(c);
     if(plan?.build.trainingOnly)apply('skill-auto-apply');
     else if(plan)apply('skill-auto-enable');
-    const stop=next?(mode==='early'?promotionRequirement(stage).jobLevel:JOBS[stage].jobLevelCap):JOBS[stage].jobLevelCap;
+    const stop=next?(mode!=='cap'?promotionRequirement(stage).jobLevel:JOBS[stage].jobLevelCap):JOBS[stage].jobLevelCap;
     advance(stop);
     // Novice does not have persistent auto-training; handle its points once.
     if(!autoSkillEnabled(c))apply('skill-auto-apply');
@@ -55,6 +56,20 @@ function run(job,build){
     if(next){
       const error=command(s,{type:'promote',ids:[c.id],job:next});
       if(error)throw new Error(`${stage}->${next}: ${error}`);
+      // Complete the recorded track immediately after promotion, before
+      // earning any XP on the new job. Never grant ranks or edit the ledger.
+      if(mode==='catch-up'&&stop<JOBS[stage].jobLevelCap){
+        const currentPoints=skillPointsFor(c);
+        const selectError=command(s,{type:'job-catch-up-select',ids:[c.id],stage});
+        if(selectError)throw new Error(`${job}/${build.id} ${stage}: ${selectError}`);
+        for(let level=stop;level<JOBS[stage].jobLevelCap;level++){
+          gainExp(s,c,0,jobNeed(level,stage));
+          if(c.jobCatchUp.stages[stage].level!==level+1||c.jobLevel!==1||c.jobExp!==0||skillPointsFor(c)!==currentPoints)
+            throw new Error(`${job}/${build.id} ${stage}: incorrect XP or point pool at ${level}`);
+        }
+        if(c.jobCatchUp.selected!==null)throw new Error(`${stage}: track still selected at cap`);
+        stages.at(-1).catchUp=c.jobCatchUp.stages[stage];
+      }
     }
   }
   return {job,build:build.id,stages};

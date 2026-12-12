@@ -223,3 +223,33 @@ The UI and replay are now wired: a compatible signed-in session can record an ac
 Cloud admission requires negotiated reader, skill-rank and checkpoint support. An affected save cannot be opened/imported without the compatible session, and new early promotion is blocked rather than silently losing the track if admission is absent. Browser tests cover early promotion, mobile/desktop controls, cloud save/readback, and native worker replay; compatibility-worker and authoritative MVP payout fixtures also exercise catch-up XP. This does **not** establish that rollback to an older deployed Worker or old local client is safe: the ledger shares an existing rank-row generation and an older rank-capable reader may not recognize it. A coordinated deployment and further old-reader/rollback and in-flight authoritative writer verification are required before release. Validation establishes bounded shape, not a server-side proof of XP.
 
 The 185-preset route diagnostic above still does not model complete real-game catch-up or prove every build reaches every goal. Its 42 reported final-stage shortfalls need individual review; optional goals, preset selection and actual point budgets differ. Likewise, not all class skill caps have received a version-specific source audit. Keep this PR in draft until those items and deployment compatibility are resolved. Skill damage is already ramped and still being tested; the changes in this integration do not retune monsters or alter skill coefficients.
+
+### 2026-12-12 — Gunslinger and Rebellion budgets; immediate catch-up
+
+These results supersede the 42-route and Desperado 4 figures above. Run
+`node scripts/audit-full-build-routes.mjs` with the following options:
+
+| Promotion history | Final presets with an unmet target |
+|---|---:|
+| At cap (no flag) | 31/185 |
+| At minimum level without catch-up (`--early`) | 32/185 |
+| At minimum level, then immediately complete each earlier job (`--catch-up`) | 31/185 |
+
+The third run enables admission in the diagnostic process, selects each track
+through the simulation command and earns one level per XP award. Across 157
+tracks (1,570 levels), no earlier points remained. The new job stayed at level
+1 with zero XP and unchanged spendable points during catch-up. Final **goal
+ranks** matched cap promotion for all presets; this does not compare every
+non-goal rank or prove delayed, manual, cloud or rollback histories.
+
+- Gunslinger previously targeted 75 ranks with 50 points. Preserve the chosen
+  rotation and prerequisites for all Rebellion branches instead of targeting
+  every off-weapon rank. Revolver now reaches Rapid Shower 10 and Desperado 7
+  at 40, then Desperado 10 at cap or after catch-up. Without catch-up those
+  three ranks account for the extra missing preset in the early run.
+- Rebellion previously targeted 75 new ranks with 70 points. Rifle and Gatling
+  stop at Dragon Tail 5; Grenade and Revolver stop at Anti-Material Blast 5.
+  These are training targets, not changes to learnable caps. `gun-rifle` now
+  continues to `reb-rifle` with auto-training still opt-in.
+- No existing ranks are refunded. No skill coefficients or monster stats changed.
+  Review the remaining 14 jobs separately; keep the rollout safeguards above.

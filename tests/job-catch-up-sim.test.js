@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,command,gainExp,setJobCatchUpAdmission} from '../src/sim.js';
-import {autoSkillPlan} from '../src/skill-training.js';
+import {autoSkillPlan,autoSkillEnabled} from '../src/skill-training.js';
 import {skillRefundQuote,skillRefundProgress} from '../src/skill-refund.js';
 import {jobNeed,skillPointsFor} from '../src/data.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 
-function prepare({auto=true}={}){
+function prepare({auto=true,buildId='gun-pistol'}={}){
  const s=createGame(18),c=s.characters[0];c.level=99;c.jobLevel=10;
  assert.equal(command(s,{type:'promote',ids:[c.id],job:'gunslinger'}),null);
- assert.equal(command(s,{type:'build',ids:[c.id],buildId:'gun-pistol'}),null);
+ assert.equal(command(s,{type:'build',ids:[c.id],buildId}),null);
  if(auto)assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
  while(c.jobLevel<40)gainExp(s,c,0,jobNeed(c.jobLevel,c.job)-c.jobExp);
  assert.equal(command(s,{type:'promote',ids:[c.id],job:'rebellion'}),null);
@@ -21,6 +21,16 @@ test('catch-up runtime is unavailable by default',()=>{
  const s=createGame(),c=s.characters[0];
  assert.match(command(s,{type:'job-catch-up-select',ids:[c.id],stage:'gunslinger'}),/not available/);
 });
+
+test('rifle promotion keeps the explicit successor and the original training opt-in',()=>withAdmission(()=>{
+ for(const auto of [true,false]){
+  const {c}=prepare({auto,buildId:'gun-rifle'});
+  assert.equal(c.buildId,'reb-rifle');
+  assert.equal(autoSkillEnabled(c),auto);
+  assert.equal(c.jobCatchUp.stages.gunslinger.buildId,'gun-rifle');
+  assert.equal(c.jobCatchUp.stages.gunslinger.auto,auto);
+ }
+}));
 
 test('experimental live promotion and XP preserve pools, gain skills per level, and handle overflow',()=>withAdmission(()=>{
  const {s,c}=prepare(),before={...c.skills},current=skillPointsFor(c);

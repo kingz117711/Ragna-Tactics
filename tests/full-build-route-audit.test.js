@@ -3,9 +3,17 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {JOBS,classBuilds,promotionRequirement} from '../src/data.js';
 
-for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset with ${mode} promotion`,()=>{
-  const args=['scripts/audit-full-build-routes.mjs',...(mode==='early'?['--early']:[])];
+const reports=new Map();
+function routeReport(mode){
+  if(reports.has(mode))return reports.get(mode);
+  const args=['scripts/audit-full-build-routes.mjs',...(mode==='cap'?[]:[`--${mode}`])];
   const report=JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8',maxBuffer:8*1024*1024}));
+  reports.set(mode,report);
+  return report;
+}
+
+for(const mode of ['cap','early','catch-up'])test(`full-route diagnostic runs every preset with ${mode} promotion`,()=>{
+  const report=routeReport(mode);
   const expected=Object.keys(JOBS).flatMap(job=>classBuilds(job).map(build=>`${job}/${build.id}`));
   assert.equal(report.mode,mode);
   assert.deepEqual(report.routes.map(r=>`${r.job}/${r.build}`).sort(),expected.sort());
@@ -14,7 +22,12 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     assert.equal(route.stages.at(-1).job,route.job);
     assert.equal(route.stages.at(-1).build,route.build);
     assert.equal(route.stages.at(-1).matched,true);
-    if(['priest','highPriest','champion','ninja','hunter','sniper','archBishop','swordsman','mage','archer','thief','knight','assassin'].includes(route.job)||
+    if(mode==='catch-up'){
+      const cap=routeReport('cap').routes.find(r=>r.job===route.job&&r.build===route.build);
+      assert.deepEqual(route.stages.at(-1).achieved,cap.stages.at(-1).achieved,`${route.job}/${route.build} catch-up goals`);
+    }
+    if(route.job==='gunslinger'||(route.job==='rebellion'&&!(mode==='early'&&route.build==='reb-desperado'))||
+      ['priest','highPriest','champion','ninja','hunter','sniper','archBishop','swordsman','mage','archer','thief','knight','assassin'].includes(route.job)||
       (['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)))
       assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
     const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
@@ -52,7 +65,18 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
       assert.equal(foundation.build,'gun-pistol');
       const goals=Object.fromEntries(foundation.achieved.map(g=>[g.id,g.rank]));
       assert.equal(goals.gunslinger_rapid,10);
-      assert.equal(achieved.gunslinger_desperado,mode==='cap'?10:4);
+      assert.equal(achieved.gunslinger_desperado,mode==='early'?7:10);
+    }
+    if(route.job==='rebellion'){
+      const foundation=route.stages.at(-2);
+      if(route.build==='reb-rifle')assert.equal(foundation.build,'gun-rifle');
+      for(const id of {
+        'reb-rifle':['rl_mass_spiral','rl_anti_material_blast'],
+        'gunslinger-rifle':['rl_mass_spiral','rl_anti_material_blast'],
+        'gunslinger-gatling':['rl_round_trip'],
+        'gunslinger-grenade':['rl_dragon_tail'],
+        'reb-desperado':['rl_fire_dance'],
+      }[route.build])assert.equal(achieved[id],10);
     }
     if(route.job==='archBishop'){
       for(const id of ['coluceo_heal','highness_heal','praefatio'])assert.equal(achieved[id],10,`${route.build} ${id}`);
@@ -95,6 +119,12 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     for(const [index,stage] of route.stages.entries()){
       const isFinal=index===route.stages.length-1;
       assert.equal(stage.level,isFinal||mode==='cap'?JOBS[stage.job].jobLevelCap:promotionRequirement(stage.job).jobLevel);
+      if(mode==='catch-up'&&stage.level<JOBS[stage.job].jobLevelCap){
+        assert.equal(stage.catchUp.start,stage.level);
+        assert.equal(stage.catchUp.level,JOBS[stage.job].jobLevelCap);
+        assert.equal(stage.catchUp.exp,0);
+        assert.equal(stage.catchUp.points,0,`${route.job}/${route.build}: unspent ${stage.job} points`);
+      }else assert.equal(stage.catchUp,undefined);
       assert.ok(stage.unspent>=0);
       if(index>0)assert.equal(JOBS[stage.job].parent??'novice',route.stages[index-1].job);
       for(const goal of stage.missing)assert.ok(goal.rank<goal.target);
