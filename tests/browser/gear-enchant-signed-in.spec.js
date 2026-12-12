@@ -14,7 +14,8 @@ for(const width of [1440,390])test(`Forge rolls and cloud recovery at ${width}px
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  const mf=new Miniflare(opts);
  const base='https://restock.local.invalid',slot='/save-protocol/v4/slots/1';
- const account={username:'SupplyTester',email:'supplytest@example.invalid',password:'isolated test passphrase'};
+ const username='Forge'+crypto.randomUUID().slice(0,8);
+ const account={username,email:username+'@example.invalid',password:crypto.randomUUID()};
  let dropReply=false,failReadAfterAction=null,dropNextRead=false,failedReadbacks=0;const errors=[],traffic=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const db=await mf.getD1Database('DB');
@@ -115,12 +116,16 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     await page.locator('[data-bag-char="c2"]').click();
     await page.locator('[data-forge-pick="forge_fixture"]').click();
   }
+  await expect(panel.locator('select')).toHaveCount(0);
+  await expect(panel.locator('.enchant-stats')).toContainText('STR · AGI · VIT · INT · DEX · LUK');
+  await expect(panel.locator('.enchant-stats')).toContainText('+2 to +4 each');
   if(width===390)dropReply=true;
   else failReadAfterAction='roll';
   await panel.getByRole('button',{name:rollName}).click();
   if(width===390)panel=await reloadForge();
   await expect(panel.getByRole('heading',{name:'New roll'})).toBeVisible();
   await expect(panel).toHaveAttribute('data-pending-roll','true');
+  await page.screenshot({path:`artifacts/forge-stats-${width}.png`});
   if(width===1440)expect(failedReadbacks).toBe(1);
   if(width===390)await panel.getByRole('button',{name:'Keep current roll'}).click();
   else{
@@ -150,6 +155,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   const {envelope}=await saved.json();
   const item=envelope.state.inventory.gearItems.find(v=>v.uid==='forge_fixture');
   expect(item.enchant.sequence).toBe(1);
+  if(width===1440)expect(item.enchant.applied.normal.every(x=>['str','dex','vit','agi','int','luk'].includes(x.id)&&x.value>=2&&x.value<=4)).toBe(true);
   expect(item.enchant.pending).toBeNull();
   expect(item.enchant.applied?.normal?.length??0).toBe(width===390?0:3);
   expect(envelope.state.inventory.materials['Enchanting Dust']).toBe(3);
@@ -158,6 +164,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     expect([retained.refine,retained.cards,retained.enchant.applied.special,retained.enchant.pending])
       .toEqual([7,['drops'],{id:'razor_focus',rank:4},null]);
   }
+  await page.screenshot({path:`artifacts/forge-stats-${width}.png`});
   if(width===1440)expect(failedReadbacks).toBe(2);
   expect(traffic.filter(v=>v[0].includes('/save-protocol/v4/')&&v[2]==='POST')).toHaveLength(width===390?4:3);
   expect(errors).toEqual([]);

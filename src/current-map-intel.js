@@ -1,6 +1,6 @@
-import { MAPS, MONSTERS, EQUIPMENT, GEAR_ITEMS, CARDS, gearIconPath, mapLevels, monsterLevel, supplyIconPath } from './data.js';
+import { MAPS, MONSTERS, EQUIPMENT, GEAR_ITEMS, reservedGear, CARDS, gearIconPath, mapLevels, monsterLevel, supplyIconPath } from './data.js';
 import { fieldMvpForMap } from './field-mvp.js';
-import { fieldSpeciesGearPool, regionalGearPool, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import { miniGearFor, fieldSpeciesGearPool, regionalGearPool, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { armoryTierForMap, armoryLootPool } from './armory.js';
 
 import { cardForMonster, fieldCardDropOdds } from './field-card-expansion.js';
@@ -33,11 +33,14 @@ export function currentMapIntel(mapId, field, {armory = false, forgeGear = false
     if (!map.boss) {
       add('Field equipment','Random from this monster’s pool, regardless of your roster.',
         fieldSpeciesGearPool(mapId,row.id,{armory,forgeGear}),mob=>mob.key===row.key);
+      const reward=armory&&row.kind==='miniboss'&&miniGearFor(mapId,row.id);
+      if(reward)add('Miniboss specialty','Can replace the miniboss Armory drop.',[reward],mob=>mob.key===row.key);
       continue;
     }
-    add('Field equipment','Random equipment from this expedition encounter.',regionalGearPool(mapId),mob=>mob.key===row.key);
+    if(row.kind==='boss')add('Expedition rewards','Equipment earned by defeating the MVP.',regionalGearPool(mapId),mob=>mob.key===row.key);
     const extra=MONSTERS[row.id].gearDrop;
-    if (extra?.chance>0) add(row.name,'Extra drops specific to this monster.',extra.pool,mob=>mob.key===row.key);
+    if (extra?.chance>0) add(row.name,'Extra drops specific to this monster.',
+      extra.pool.filter(id=>row.kind==='boss'||!reservedGear(id)),mob=>mob.key===row.key);
   }
   if (mobs.some(mob=>mob.kind==='fieldMvp')) {
     const enc=fieldMvpForMap(mapId);

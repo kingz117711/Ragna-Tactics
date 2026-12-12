@@ -1,3 +1,5 @@
+import {gearTrait} from './gear-traits.js';
+import {appliedEnchantStats} from './gear-enchant-save.js';
 import {fieldLoadoutError} from './field-loadout.js';
 import {CARDS, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
   characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild, gearUsesBothHands} from './data.js';
@@ -5,13 +7,11 @@ import {ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference} fro
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
 
 const SLOT_ORDER=['weapon',OFFHAND_DAGGER_SLOT,'shield','armor','head','garment','footwear','accessory1','accessory2'];
-const OTHER_BUILD_TWO_HANDS=/^(Two-Handed |Rifle$|Shotgun$|Gatling Gun$|Grenade Launcher$|Huuma Shuriken$)/i;
-const useBothHands=item=>gearUsesBothHands(item)||OTHER_BUILD_TWO_HANDS.test(item?.kind||'');
 const FEEDS_OFFHAND = new Set(['gc-wound','gc-sustain']);
 const SHORTLIST = 12;
 const EPSILON=.01;
 
-const instanceMark = i => i && typeof i==='object' ? [i.uid,i.itemId,i.refine||0,i.affixes||[],i.cards||[],i.cardStars||[],gearSaleLocked(i)] : i??null;
+const instanceMark = i => i && typeof i==='object' ? [i.uid,i.itemId,i.refine||0,i.affixes||[],i.cards||[],i.cardStars||[],i.enchant?.applied,gearSaleLocked(i)] : i??null;
 const logicMark = c => [c.id,c.job,c.level,c.buildId,c.attributes,c.skills,c.activeSkill,c.activeSkills,c.techniques?.ranks,c.techniques?.slots,c.equipment,c.refine,c.card,c.pet,c.element,
   SLOT_ORDER.map(k=>instanceMark(c.gear?.[k]))];
 
@@ -24,13 +24,16 @@ function roleFor(build,family) {
   if(build?.style==='ranged'||/bow|rifle|revolver|gatling|shotgun|grenade/.test(family||''))return 'Ranged';
   return 'Physical';
 }
-function score(st,role) {
+function score(st,role,active) {
+  const signature=st.signature?.skills.some(id=>active.has(id))?st.signature.skillPct:0;
+  const attacks=.35*st.basicPct+.3*st.strikePct+.35*st.areaPct+.2*st.bossPct+.35*signature;
+  const skills=.4*st.strikePct+.6*st.areaPct+.2*st.bossPct+.35*signature;
   const mobility=(st.footwearWalkPct||0)*.65;
-  const combat = st.atk*(1+(st.crit||0)*(st.criticalHitMultiplier-1))
+  const combat = st.atk*(1+attacks/100)*(1+st.enchantPhysicalDamagePct/100)*(1+(st.crit||0)*(st.criticalHitMultiplier-1))
     *(1 + Math.max(0,(st.aspdExact||0)-150)*.008);
-  const magic = st.matk * st.magicDamageMultiplier;
+  const magic = st.matk * st.magicDamageMultiplier * (1+skills/100);
   const toughness=st.def+.62*st.mdef+.055*st.hp+st.flee*25;
-  const utility=st.sp*.09+st.skillBonus*.45+st.hit*32+st.blindRes*.3+st.skillCritChance*(40+st.skillBonus);
+  const utility=st.regen*3+st.sp*.09+st.skillBonus*.45+st.hit*32+st.blindRes*.3+st.skillCritChance*(40+st.skillBonus);
   if(role==='Support')return mobility+.35*combat+.85*magic*st.healingMultiplier+1.15*toughness+2*utility-10*st.castTime;
   if(role==='Tank')return mobility+.75*combat+.26*magic+2*toughness+utility;
   if(role==='Magic')return mobility+.18*combat+1.36*magic+.65*toughness+utility-16*st.castTime;
@@ -43,17 +46,27 @@ function rawRank(i,item,role,refineBonuses,slot) {
   for(const id of i.cards||[]) for(const stat of ['atk','matk','def','hp','sp','crit','speed']) {
     value[stat]=(value[stat]||0)+(CARDS[id]?.[stat]||0);
   }
+  const bonus=appliedEnchantStats(item,i);
+  const innate=slot===OFFHAND_DAGGER_SLOT?null:gearTrait(item);
+  for(const source of [innate?.stats,bonus]){
+    if(source)for(const k in source)value[k]=(value[k]||0)+source[k];
+  }
+  const utility=(value.basicPct||0)+(value.strikePct||0)+(value.areaPct||0)+(value.bossPct||0)
+    +(value.speedPct||0)+(value.critDamagePct||0)*.5+(value.castCutPct||0)+(value.spRegenPct||0)*.25
+    +(role==='Support'?(value.healPct||0)*2:0)+(role==='Ranged'?(value.rangedDamagePct||0)*2:0)
+    +(role==='Magic'?(value.magicDamagePct||0)*2:0)+(value.hpPct||0)+(value.defPct||0);
   const physical=role==='Support'||role==='Magic' ? .38 : 1.15, magical=role==='Support'||role==='Magic'?1.35:role==='Hybrid' ? .85 : .28;
-  return physical*value.atk*(slot===OFFHAND_DAGGER_SLOT ? .5 : 1)+magical*value.matk
+  const attribute=key=>(item[key]||0)+(value[key]||0);
+  return utility*4+.6*(value.mdef||0)+physical*value.atk*(slot===OFFHAND_DAGGER_SLOT ? .5 : 1)+magical*value.matk
     +(role==='Tank'?2:1)*(value.def+.6*(item.mdef||0)+.055*((item.hp||0)+(value.hp||0)))
-    +(value.sp||0)*.13+(item.int||0)*(magical*3)+(item.str||0)*(physical*2)
-    +(item.dex||0)*(role==='Ranged'?3.3:1.3)+(item.agi||0)*1.7+(item.vit||0)*1.7
+    +(value.sp||0)*.13+attribute('int')*(magical*3)+attribute('str')*(physical*2)
+    +attribute('dex')*(role==='Ranged'?3.3:1.3)+attribute('agi')*1.7+attribute('vit')*1.7+attribute('luk')*1.4
     +(item.walkSpeedPct||0)*.65+(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
 }
 function eligibleSlot(slot,item,gear,dual,unarmed) {
-  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!useBothHands(item));
+  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!gearUsesBothHands(item));
   if(slot===OFFHAND_DAGGER_SLOT)return !unarmed&&dual&&!gear.shield&&isDaggerGear(gearItemFor(gear.weapon));
-  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!useBothHands(gearItemFor(gear.weapon))
+  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!gearUsesBothHands(gearItemFor(gear.weapon))
     &&!(dual&&isDaggerGear(gearItemFor(gear.weapon)));
   return true;
 }
@@ -86,6 +99,7 @@ export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,active
       choices.push({i,item,fit:slot==='weapon'?affinity(item,preferred,novice):1,rank:rawRank(i,item,role,refineBonuses,slot)});
     }
   }
+  const active=new Set([c.activeSkill,...(c.activeSkills||[])]);
   const baseline=stats({...c,gear});
   let before=baseline;
   for(const [slot,choices] of pool) {
@@ -100,11 +114,11 @@ export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,active
     // Bounded exact stat evaluation; the top pieces are selected using this role’s
     // approximate weights, then checked with real derived stats and set gates.
     const shortlisted=[...comparable.filter(x=>x.fit===2).slice(0,SHORTLIST), ...comparable.filter(x=>x.fit===1).slice(0,SHORTLIST)];
-    let winner=null, best=score(before,role);
+    let winner=null, best=score(before,role,active);
     for(const {i,item,fit} of shortlisted) {
       if(winner&&fit<winner.fit)break;
       const candidate={...c,gear:{...gear,[slot]:i}};
-      const next=stats(candidate), value=score(next,role);
+      const next=stats(candidate), value=score(next,role,active);
       if(value<=best+EPSILON)continue;
       if(currentSets.length&&!currentSets.every(set=>activeGearSets(candidate).some(x=>x.id===set.id)))continue;
       if(!currentCombos.every(combo=>activeCardCombos(candidate).some(x=>x.id===combo.id)))continue;

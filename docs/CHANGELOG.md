@@ -938,3 +938,26 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
 - Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
 - Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.
+
+## 2026-12-13 — Equipment specialties and targeted enchanting
+
+- Give weapons main-hand skill specialties and separate armor, garment and boot bonuses by role. Show specialties in comparisons and make skill names searchable.
+- Let players choose an enchant focus, inspect ranges, and roll three distinct lines. Keep server-owned payment, existing Dust costs, rank 1–4 special lines, pity and pending previews.
+- Include applied enchants in Auto Gear selection and preserve saved items, card slots, refinement levels and existing set rules.
+
+## 2026-12-13 — Primary stat enchants
+
+- Replace flat resources, attack and defenses in focused normal rolls with equipment-level primary stats. Choose Attributes for three different primary stats or a build focus for a mix with percentage bonuses.
+- Include accepted bonuses in combat, the character sheet, comparisons and Auto Gear. Keep the previous flat rolls and pending previews readable. Special rank, chance, pity, Dust cost and core equipment values are unchanged.
+
+## 2026-12-13 — One normal stat pool and advanced fourth lines
+
+- Remove the enchant selector. Roll three different primary stats automatically and increase per-line values from +2–4 on starter gear to +6–10 on endgame gear.
+- Reserve percentage effects for the advanced fourth enchant. Preserve existing paid results, Dust costs, the 5% chance, ranks and 50th-roll guarantee.
+
+## 2026-12-13 — Weapon progression and hunt gear
+
+- Tune base ATK and MATK by weapon family across all eight Armory tiers. Strengthen dual-dagger basic attacks and keep Katar skill burst competitive.
+- Consolidate two-handed equipment rules and preserve the original shield instance when a loadout changes.
+- Reserve named hunt equipment for MVP and miniboss rewards. Separate eleven ordinary names and icons from their MVP counterparts and show actual acquisition sources in the Codex and field loot panels.
+- Replace Baphomet's unusable Foxtail reward with Keris. Align the refinement classes of lower-level MVP weapons with their tiers.

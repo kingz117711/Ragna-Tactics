@@ -13,7 +13,7 @@ function setup(job,weapon){
  return {s,c,shield,main,equip};
 }
 
-for(const [job,weapon] of [['assassin','infiltrator_1267'],['assassinCross','infiltrator_1267'],['guillotineCross','infiltrator_1267'],['archer','bow'],['hunter','bow'],['ranger','bow']]){
+for(const [job,weapon] of [['assassin','infiltrator_1267'],['assassinCross','infiltrator_1267'],['guillotineCross','infiltrator_1267'],['archer','bow'],['hunter','bow'],['ranger','bow'],['knight','armory_weapon_greatsword_80'],['blacksmith','armory_weapon_axe_80'],['wizard','armory_weapon_staff_80'],['gunslinger','armory_weapon_rifle_80']]){
  test(job+' blocks a shield and safely returns the exact copy when changing to a two-handed weapon',()=>{
   const {s,c,shield,main,equip}=setup(job,weapon);
   assert.equal(equip('shield',shield),null);

@@ -108,3 +108,62 @@ test('Focus Deadly and an accepted Razor Focus add their separate critical bonus
   assert.ok(Math.abs(after.crit-baseline.crit-.154)<1e-10);
   assert.equal(after.skillCritChance,baseline.skillCritChance);
 });
+
+test('strike armor changes Sonic Blow but leaves Rolling Cutter alone at equal DEF and HP',()=>{
+  const [s,c,armor]=setup('guillotineCross','armory_set_150_critical_armor','armor');
+  c.gear.weapon={uid:'katartest',itemId:'armory_weapon_katar_150',refine:0,affixes:[],cards:[]};
+  const control=structuredClone(s);
+  armor.itemId='armory_set_150_strike_armor';
+  const before=stats(control.characters[0]),after=stats(c);
+  assert.equal(before.hp,after.hp);
+  assert.equal(before.def,after.def);
+  const sonic=hit(control,'sonic_blow',1);
+  assert.ok(sonic>0);
+  assert.ok(hit(s,'sonic_blow',1)>sonic*1.05);
+  const rolling=hit(control,'rolling_cutter',1);
+  assert.ok(rolling>0);
+  assert.equal(hit(s,'rolling_cutter',1),rolling);
+});
+
+test('a paid Sorcery roll persists through reload and changes spell output only after acceptance',()=>{
+  const id='armory_weapon_staff_150';
+  const [s,c,staff]=setup('warlock',id,'weapon');
+  const result={normal:[{id:'tempo',value:3},{id:'surge',value:5},{id:'cleave',value:3}],special:{id:'quickspell',rank:3}};
+  const base=stats(c),damage=hit(s,'storm_gust',1);
+  staff.enchant={version:1,sequence:1,misses:0,pending:{sequence:1,guaranteed:false,result},applied:null};
+  assert.equal(hit(s,'storm_gust',1),damage);
+  staff.enchant={...staff.enchant,pending:null,applied:result};
+  const read=decodeSave(encodeSave(s,1000),1000).state;
+  const st=stats(read.characters[0]);
+  assert.equal(st.castCutPct,6);
+  assert.ok(st.regen>base.regen);
+  assert.equal(st.areaPct,base.areaPct+3);
+  assert.ok(hit(read,'storm_gust',1)>damage);
+});
+
+test('all six attributes affect real combat stats without spending points or increasing allocated caps',()=>{
+  const [s,c,g]=setup('swordsman','armory_trinket_150_trinket1');
+  Object.assign(c,{attributes:{str:119,dex:40,vit:35,int:20,luk:20,agi:20}});
+  const original=structuredClone(c.attributes),baseline=hit(s,'bash',1);
+  const before=stats(c);
+  const roll=ids=>({normal:ids.map(id=>({id,value:5})),special:null});
+  const physical=roll(['str','agi','vit']),mental=roll(['int','dex','luk']);
+  g.enchant={version:1,misses:1,sequence:1,applied:physical,pending:null};
+  const a=stats(c);
+  assert.equal(a.roAttributes.str.total,125);
+  assert.equal(a.roAttributes.str.base,before.roAttributes.str.base);
+  assert.equal(a.roAttributes.str.nextCost,before.roAttributes.str.nextCost);
+  assert.ok(a.atk>before.atk&&a.hp>before.hp&&a.aspdExact>before.aspdExact&&a.flee>before.flee);
+  assert.ok(baseline>0&&hit(s,'bash',1)>baseline);
+  g.enchant={...g.enchant,misses:2,sequence:2,pending:{sequence:2,guaranteed:false,result:mental}};
+  assert.deepEqual(stats(c),a);
+  const loaded=decodeSave(encodeSave(s,1000),1000).state.characters[0];
+  assert.deepEqual(loaded.gear.accessory2.enchant,g.enchant);
+  g.enchant={...g.enchant,pending:null,applied:mental};
+  const b=stats(c);
+  assert.ok(b.matk>before.matk&&b.sp>before.sp&&b.hitScore>before.hitScore&&b.crit>before.crit);
+  assert.deepEqual(c.attributes,original);
+  assert.equal(b.roAttributes.str.bonus,before.roAttributes.str.bonus);
+  delete g.enchant;
+  assert.deepEqual(stats(c),before);
+});

@@ -9,7 +9,7 @@ import {saveNeedsFieldCardReader,preservesStagedFieldSupply} from '../src/field-
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {fieldEnchantLedger,preservesFieldEnchantLedger} from '../src/field-enchant-dust.js';
 import {GEAR_ITEMS} from '../src/data.js';
-import {enchantOptions} from '../src/gear-enchant-rules.js';
+import {forgeDraws} from '../src/gear-enchant-rules.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState,sameProtectedGearEnchantState} from '../src/gear-enchant-save.js';
 import {commitGearEnchant} from './gear-enchant-commit.js';
@@ -109,10 +109,9 @@ const enchantCost=(env,user)=>{
 const fieldEnchantEnabled=(env,user)=>env.GEAR_ENCHANT_FIELD_DUST==='1'&&Boolean(enchantCost(env,user));
 function forgeRoll(cost,itemId){
   if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
-  const normalIds=enchantOptions(GEAR_ITEMS[itemId]).map(v=>v.id);
-  if(normalIds.length!==3)return null;
-  const [a,b,c,gateDraw,pickDraw,rankDraw]=Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>n/2**32);
-  return {cost,draws:{normalIds,normalDraws:[a,b,c],gateDraw,pickDraw,rankDraw}};
+  const random=Array.from(crypto.getRandomValues(new Uint32Array(9)),n=>n/2**32);
+  const draws=forgeDraws(GEAR_ITEMS[itemId],random);
+  return draws?{cost,draws}:null;
 }
 const CATALOG_ROW_SQL=`substr(envelope,1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
 export const TRAVEL_PACK_PREFIX='rt-card-v5:';

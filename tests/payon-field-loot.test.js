@@ -1,14 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FORGE,GEAR_SHOP,MONSTERS,MAPS,STEP,monsterMaxHp} from '../src/data.js';
+import {FORGE,GEAR_SHOP,GEAR_ITEMS,reservedGear,MONSTERS,MAPS,STEP,monsterMaxHp} from '../src/data.js';
 import {advance,command,createGame,stats,tick} from '../src/sim.js';
 import {onFloor,planManualRoute} from '../src/dungeon-navigation.js';
 import {currentMapIntel,currentMapIntelMarkup} from '../src/current-map-intel.js';
-import {FIELD_MVP_GEAR_POOLS,fieldGearResidents,fieldGearTier,fieldSpeciesGearPool,regionalGearPool} from '../src/field-loot-policy.js';
+import {FIELD_MVP_GEAR_POOLS,fieldGearResidents,fieldGearTier,fieldSpeciesGearPool,regionalGearPool,miniGearFor} from '../src/field-loot-policy.js';
 import {armoryLootItem,armoryLootPool,armoryDraw} from '../src/armory.js';
 import {codexIndexPage} from '../src/codex-index.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
+function indexedItem(id,options){
+ const first=codexIndexPage(id,'items',0,options);
+ for(let page=0;page<first.pages;page++){
+  const result=page===0?first:codexIndexPage(id,'items',page,options);
+  const match=result.entries.find(entry=>entry.id===id);
+  if(match)return match;
+ }
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 test('Payon gets 56 walkable ordinary enemies, without moving or duplicating existing saved monsters',()=>{
   const s=createGame(41),old=structuredClone(s),id='forest',field=old.maps[id],entry=MAPS[id].deploy;
@@ -97,7 +105,7 @@ test('actual monster deaths cannot grant a starter relic but do grant per-specie
   assert.ok(dropped.length>0);assert.ok(dropped.every(x=>fieldSpeciesGearPool(id,m.kind,{armory:true}).includes(x.itemId)));
 });
 
-test('all resident ordinary, elite and minibosses show exactly 2–3 total rewards in every admission mode',()=>{
+test('resident monsters show their 2–3 field rewards and any named miniboss specialty',()=>{
   const s=createGame(33);
   for(const options of [{armory:true,forgeGear:true},{armory:true},{}]){
     const shared=new Map();
@@ -118,20 +126,24 @@ test('all resident ordinary, elite and minibosses show exactly 2–3 total rewar
         assert.equal(new Set(pool).size,pool.length,label);
         assert.deepEqual(pool,shared.get(key)??pool,label);
         shared.set(key,pool);
-        for(const m of row)assert.deepEqual(m.loot.flatMap(x=>x.items),pool,label);
+        for(const m of row){
+          const specialty=options.armory&&m.kind==='miniboss'&&miniGearFor(id,kind);
+          assert.deepEqual(m.loot.flatMap(x=>x.items),specialty?[...pool,specialty]:pool,label);
+          if(specialty)assert.equal(GEAR_ITEMS[specialty].hunt,'Miniboss',label);
+        }
         const place=`Drop: ${MONSTERS[kind].name} (${map.name})`;
         for(const item of pool){
           available.add(item);
-          const entry=codexIndexPage(item,'items',0,{armory:!!options.armory,forge:!!options.forgeGear}).entries.find(e=>e.id===item);
+          const entry=indexedItem(item,{armory:!!options.armory,forge:!!options.forgeGear});
           assert.ok(entry?.sources.includes(place),label+' '+item);
         }
         for(const item of [...regionalGearPool(id),...(MONSTERS[kind].gearDrop?.pool??[])])old.add(item);
       }
     }
-    assert.deepEqual([...old].filter(id=>!available.has(id)),[],'No legacy equipment source disappeared');
+    assert.deepEqual([...old].filter(id=>!available.has(id)&&!reservedGear(id)),[],'All ordinary legacy equipment retains a source');
     if(options.armory)for(const tier of new Set([...shared.keys()].map(k=>+k.split(':')[0]))){
       for(const item of armoryLootPool(tier,options)){
-        const entry=codexIndexPage(item,'items',0,{armory:true,forge:!!options.forgeGear}).entries.find(e=>e.id===item);
+        const entry=indexedItem(item,{armory:true,forge:!!options.forgeGear});
         assert.ok(entry?.sources.length,item);
       }
     }
@@ -156,6 +168,9 @@ test('real elite and miniboss kills with old extra monster drops cannot bypass t
     }
     const dropped=s.inventory.gearItems.slice(start);
     assert.ok(dropped.length>=4,m.kind);
-    assert.ok(dropped.every(x=>fieldSpeciesGearPool(id,m.kind,{armory:true}).includes(x.itemId)),m.kind);
+    const allowed=fieldSpeciesGearPool(id,m.kind,{armory:true});
+    const specialty=m.isMiniBoss&&miniGearFor(id,m.kind);
+    assert.ok(dropped.every(x=>allowed.includes(x.itemId)||(specialty&&x.itemId===specialty)),m.kind);
+    if(specialty)assert.ok(dropped.some(x=>x.itemId===specialty),'the miniboss can award its advertised specialty');
   }
 });
