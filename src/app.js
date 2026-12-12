@@ -72,7 +72,7 @@ import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, 
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
-import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave, MAX_SAVE_CHARACTERS, isSaveStorageQuotaError } from './persistence.js';
+import { protectedBackup, SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave, MAX_SAVE_CHARACTERS, isSaveStorageQuotaError } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
@@ -7146,11 +7146,11 @@ async function enterGame(session, {newRegistration=false} = {}) {
               // bytes as a protected backup and install only the verified result.
               if(overflowSaves.hasProtectedMeta(currentKeys.saveKey)){
                 const prior=savedDevice.getItem(currentKeys.saveKey);
-                if(prior&&prior!==rawCloud)await overflowSaves.put(currentKeys.backupKey,prior,{held:false});
+                if(prior&&prior!==rawCloud)await overflowSaves.put(currentKeys.backupKey,protectedBackup(prior,remote.state),{held:false});
                 await overflowSaves.put(currentKeys.saveKey,rawCloud,{held:false});
               }else {
                 const prior=savedDevice.getItem(currentKeys.saveKey);
-                if(prior&&prior!==rawCloud)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
+                if(prior&&prior!==rawCloud)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,protectedBackup(prior,remote.state));}catch{}
                 localStorage.setItem(currentKeys.saveKey,rawCloud);
               }
               if(savedDevice.getItem(currentKeys.saveKey)!==rawCloud)throw new Error('Could not verify the protected checkpoint.');

@@ -1,4 +1,4 @@
-import {JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../../src/job-catch-up-protocol.js';
+import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../../src/job-catch-up-protocol.js';
 import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader} from '../../src/armory-save-admission.js';
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
@@ -113,6 +113,7 @@ export class SoloStartEnd {
    if(prior?.result)return reply(JSON.parse(prior.result));
   }
   let row=await db.prepare('SELECT * FROM solo_mvp_attempts WHERE owner=? AND kind=? ORDER BY generation DESC LIMIT 1').bind(owner,kind).first();
+  if(row&&!row.result&&!catchUpReader&&JSON.parse(row.roster).requiresCatchUpReader)return reply({error:JOB_CATCH_UP_RELOAD},428);
   if(action==='start'){
    if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol','fieldCardSaveProtocol'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
       (!Number.isSafeInteger(input.saveRevision)||input.saveRevision<1)||
@@ -130,7 +131,9 @@ export class SoloStartEnd {
     try{const read=await readSoloEnvelope(current.envelope);
       if(!armoryReader&&needsArmoryReader(read.state))return reply({error:ARMORY_RELOAD},428);
       if(!catchUpReader&&hasJobCatchUp(read.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
-      roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
+      roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});
+      // Pin admission, never the ledger: payout must use the latest checkpoint.
+      if(hasJobCatchUp(read.state))roster.requiresCatchUpReader=true;}
     catch{return reply({error:'roster not on this map'},409);}
    }
    let replaceUnfinished=false;
@@ -265,9 +268,13 @@ export class SoloStartEnd {
   nextEnvelope.savedAt=at;
   const newGear=needsForgeGearReader(nextEnvelope.state)||needsArmoryReader(nextEnvelope.state);
   if(newGear&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
-  const prefix=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
+  const generation=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
     save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'');
-  if(prefix!==FIELD_CARD_ROW_PREFIX&&prefix!==SKILL_RANK_ROW_PREFIX&&prefix!==GEAR_ENCHANT_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
+  const protectedRank=generation===FIELD_CARD_ROW_PREFIX||generation===GEAR_ENCHANT_ROW_PREFIX||generation===SKILL_RANK_ROW_PREFIX;
+  const catchUp=hasJobCatchUp(nextEnvelope.state);
+  if(!protectedRank&&(catchUp||needsExpandedSkillReader(nextEnvelope.state)))return reply({error:'new save data requires a compatible checkpoint'},428);
+  const prefix=!catchUp?generation:generation===FIELD_CARD_ROW_PREFIX?CATCH_UP_FIELD_PREFIX:
+    generation===GEAR_ENCHANT_ROW_PREFIX?CATCH_UP_GEAR_PREFIX:CATCH_UP_RANK_PREFIX;
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);
   if(save.envelope.includes('rt-gzip-v1:')){

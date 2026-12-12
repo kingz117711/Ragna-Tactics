@@ -1,3 +1,4 @@
+import {hasJobCatchUp,CATCH_UP_ENVELOPE_VERSION} from './job-catch-up-protocol.js';
 import {validCatchUpLedger} from './job-catch-up.js';
 import {isRoutineSpDamageSkill} from './skillcore.js';
 import {validSkillRefund} from './skill-refund.js';
@@ -951,7 +952,10 @@ export const isSaveStorageQuotaError = error => error?.name === 'QuotaExceededEr
 export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   valid(typeof raw === 'string' && raw.length <= MAX_SAVE_CHARACTERS);
   const envelope = JSON.parse(raw);
-  valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
+  // V2 also protects the last pre-promotion backup. Its state remains v1;
+  // a rollback client must not silently restore it over a newer v2 primary.
+  const supported=envelope.version===VERSION||envelope.version===CATCH_UP_ENVELOPE_VERSION;
+  valid(envelope.format==='ragna-tactics'&&supported&&finite(envelope.savedAt,0,1e15));
   valid(validExpandedSkillShape(envelope.state,{footwearOnly:true}));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
     for(const [id,field] of Object.entries(envelope.state.maps)){
@@ -992,6 +996,18 @@ export function loadGame(storage, now = Date.now(), keys = null) {
   if (!error) return { state: createGame(), elapsed: 0, fresh: true };
   throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause:error });
 }
+// Call only for already validated checkpoints. Keep the original wire state,
+// timestamp and progress; do not re-encode the simulation or advance time.
+export function protectedBackup(raw,nextState){
+  if(!hasJobCatchUp(nextState))return raw;
+  // The common path already has a protected header. Avoid parsing a second
+  // full save on every autosave. Never reinterpret an unknown generation.
+  if(raw.startsWith(`{"format":"ragna-tactics","version":${CATCH_UP_ENVELOPE_VERSION},`))return raw;
+  const envelope=JSON.parse(raw);
+  if(envelope.version!==VERSION||envelope.format!=='ragna-tactics')return raw;
+  envelope.version=CATCH_UP_ENVELOPE_VERSION;
+  return JSON.stringify(envelope);
+}
 export function saveGame(storage, state, now = Date.now(), keys = null) {
   const saveKey = keys?.saveKey || SAVE_KEY;
   const backupKey = keys?.backupKey || BACKUP_KEY;
@@ -999,6 +1015,16 @@ export function saveGame(storage, state, now = Date.now(), keys = null) {
   // Never mark an unreadable checkpoint as saved or displace the recoverable pair.
   decodeSave(snapshot, now);
   const previous = storage.getItem(saveKey);
+  if(hasJobCatchUp(state)){
+    // Fence an existing readable v1 fallback before publishing the primary.
+    // If storage refuses the upgrade, the original primary is still intact.
+    const fallback=storage.getItem(backupKey);
+    if(fallback){
+      let fenced;
+      try{fenced=protectedBackup(fallback,state);if(fenced!==fallback)decodeSave(fallback,now);}catch{fenced=null;/* retain unreadable bytes */}
+      if(fenced&&fenced!==fallback)storage.setItem(backupKey,fenced);
+    }
+  }
   storage.setItem(saveKey, snapshot);
-  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Keep the existing backup if it cannot safely be replaced. */ } }
+  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, protectedBackup(previous,state)); } catch { /* Keep the existing backup if it cannot safely be replaced. */ } }
 }

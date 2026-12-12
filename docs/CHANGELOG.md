@@ -925,3 +925,9 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 
 - Fit the remaining 31 presets to available ranks, preserving elemental and role-specific priorities and Warlock prerequisites.
 - Check all 185 presets for unmet final targets, missing rotation skills and unspent points, including early promotion with and without catch-up.
+
+## 2026-12-12 — Earlier-job save safety
+
+- Protect catch-up checkpoints and local recovery copies against pre-feature readers. Preserve the appropriate rank, Forge or field generation across writes.
+- Check live Solo MVP settlement against a newer training checkpoint, including stale revisions and duplicate receipts.
+- Add a pinned Renewal cap comparison covering every local skill ID without changing learnable ranks.

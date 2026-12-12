@@ -1,4 +1,5 @@
 # Skill fidelity audit — preliminary
+See [the full cap reference](SKILL-CAP-REFERENCE.md) for the later 421-ID cross-check, including passive skills outside the range registry. The original inventory below is historical.
 
 This is an inventory, **not a completed mechanics review**. Tactics has 421 authored skills across 57 skill-owning jobs. Ragnarok Online, iRO Renewal, and Ragnarok Origin differ by patch and server; never assume every skill has ten ranks. For this first comparison the pinned rAthena Renewal database already used by `src/skill-ranges.json` was used as an index, not as proof of identical mechanics.
 

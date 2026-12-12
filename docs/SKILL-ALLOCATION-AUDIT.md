@@ -295,3 +295,33 @@ Run `node --test tests/full-build-route-audit.test.js` to enforce these results.
 This is not a guarantee for a late preset switch, a different foundation,
 manual investments or delayed catch-up. Old-reader rollback, authoritative
 settlement and version-by-version skill cap research remain separate work.
+
+### 2026-12-12 — Save generation and settlement follow-up
+
+This supersedes the shared-generation warning above for **new checkpoints**.
+The simulation stays v1. A ledger-bearing save uses envelope v2 and its last
+valid local backup is fenced with the same header, including when the prior
+checkpoint predates promotion. The current client still accepts v1; the base
+client cannot silently resume a stale backup over a v2 primary.
+
+The cumulative reader still negotiates `jobCatchUpReader=1`. Cloud rows with
+ledgers use `rt-card-vR:` (rank), `rt-card-vG:` (Forge) or `rt-card-vF:` (field)
+so the previous Worker's unknown-generation predicate protects them even from
+checkpoint-matched legacy writes and deletes. A full reset without a ledger
+can return to the underlying generation. An unfinished Solo MVP pins the
+reader requirement, not a second copy of the XP ledger. Native payout uses
+the latest matched cloud snapshot; stale revisions conflict and a replay of
+the receipt cannot pay twice.
+
+Deploy compatible Worker and encounter code before enabling new clients.
+A rollback blocks access to these rows; restore compatible readers to recover,
+never strip the prefix. A Worker that predates all `rt-card-v` protections is
+**not** a supported rollback target. If an experimental deployment wrote
+ledgers under v6/7/8, keep compatible readers live until those rows have been
+rewritten and verified; new prefixes cannot retroactively protect old bytes.
+
+To rerun the actual rollback comparison, extract `src`, `cloudflare` and
+`package.json` from `ba4971c` into a temporary directory and set
+`RT_PREVIOUS_ROOT` to that absolute directory when running
+`node --test tests/job-catch-up-cloud.test.js`. Without this variable the
+suite covers the current Worker and simulated old requests only.

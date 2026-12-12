@@ -1,4 +1,4 @@
-import {hasJobCatchUp} from '../src/job-catch-up-protocol.js';
+import {hasJobCatchUp,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX} from '../src/job-catch-up-protocol.js';
 import {needsArmoryReader} from '../src/armory-save-admission.js';
 import {retainFieldCardGeneration,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {encodeCloudEnvelope} from '../src/save-compression.js';
@@ -34,7 +34,7 @@ export async function commitGearEnchant(db,{
   const state=claim?.state??transactGearEnchant(envelope.state,GEAR_ITEMS,command,authority??{});
   if(!state)return {ok:false,status:422};
   const updated={...envelope,state,savedAt:Math.max(now,envelope.savedAt)};
-  const prefix=retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
+  const prefix=hasJobCatchUp(state)?(fieldReader?CATCH_UP_FIELD_PREFIX:CATCH_UP_GEAR_PREFIX):retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
   const raw=prefix+JSON.stringify(updated);
   if(new TextEncoder().encode(raw).byteLength>MAX_BYTES)return {ok:false,status:413};
   const oldBody=row.envelope.startsWith('rt-card-v')?row.envelope.slice(row.envelope.indexOf(':')+1):row.envelope;

@@ -1,4 +1,4 @@
-import {JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../src/job-catch-up-protocol.js';
+import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../src/job-catch-up-protocol.js';
 import {validJobCatchUpState} from '../src/job-catch-up.js';
 import {SKILL_REFUND_READER,SKILL_REFUND_RELOAD,hasSkillRefund,validSkillRefund} from '../src/skill-refund.js';
 import {hasArmoryCheckpointPermit,issueArmoryCheckpointPermit} from './armory-checkpoint.js';
@@ -97,10 +97,10 @@ const CARD_ROW_PREFIX= CARD_ROW_FAMILY+CARD_SAVE_PROTOCOL+':';
 const CARD_ROW_SQL = `substr(envelope,1,${CARD_ROW_FAMILY.length})='${CARD_ROW_FAMILY}'`;
 const CATALOG_PREFIX=CARD_ROW_FAMILY+MVP_CATALOG_PROTOCOL+':';
 const CARRY_ROW_SQL=`substr(envelope,1,${POTION_CARRY_PREFIX.length})='${POTION_CARRY_PREFIX}'`;
-const SKILL_RANK_ROW_SQL=`substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length})='${SKILL_RANK_ROW_PREFIX}'`;
+const SKILL_RANK_ROW_SQL=`substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length}) IN ('${SKILL_RANK_ROW_PREFIX}','${CATCH_UP_RANK_PREFIX}')`;
 const SKILL_RANK_RELOAD='Reload with the latest game before syncing new skills or footwear rolls.';
 const CARRY_RELOAD='Reload with the latest game before syncing expanded potion supplies.';
-const ENCHANT_ROW_SQL=`substr(envelope,1,${GEAR_ENCHANT_ROW_PREFIX.length})='${GEAR_ENCHANT_ROW_PREFIX}'`;
+const ENCHANT_ROW_SQL=`substr(envelope,1,${GEAR_ENCHANT_ROW_PREFIX.length}) IN ('${GEAR_ENCHANT_ROW_PREFIX}','${CATCH_UP_GEAR_PREFIX}')`;
 const ENCHANT_RELOAD='Reload with the latest game before syncing Forge equipment and enchants.';
 const enchantCost=(env,user)=>{
   const n=Number(env.GEAR_ENCHANT_DUST_COST);
@@ -425,7 +425,7 @@ export default {
         const singlePlayer = await isSingleSaveAccount(db, user.id);
         // Stop admitting new combats without taking away the reader needed
         // by an existing account whose slot has already been upgraded.
-        const fieldRowSql=" OR substr(envelope,1,"+FIELD_CARD_ROW_PREFIX.length+")='"+FIELD_CARD_ROW_PREFIX+"'";
+        const fieldRowSql=` OR substr(envelope,1,${FIELD_CARD_ROW_PREFIX.length}) IN ('${FIELD_CARD_ROW_PREFIX}','${CATCH_UP_FIELD_PREFIX}')`;
         const catalogOn=catalogAllowed(env);
         const priorGenerations=catalogOn?`${CATALOG_ROW_SQL} OR ${CARRY_ROW_SQL} OR ${SKILL_RANK_ROW_SQL} OR ${TRAVEL_ROW_SQL} OR ${ENCHANT_ROW_SQL}`:'0';
         const upgraded = await db.prepare(
@@ -639,7 +639,7 @@ export default {
           const protectedStorage=CARD_ROW_PREFIX+plain;
           const futureStorage=CATALOG_PREFIX+plain;
           const carryStorage=POTION_CARRY_PREFIX+plain;
-          const rankStorage=SKILL_RANK_ROW_PREFIX+plain;
+          const rankStorage=(catchUp?CATCH_UP_RANK_PREFIX:SKILL_RANK_ROW_PREFIX)+plain;
           const packStorage=TRAVEL_PACK_PREFIX+plain;
           // A single marker advertises every capability the row needs.
           // Combining an expanded legacy-carry row with a travel pack also
@@ -705,7 +705,9 @@ export default {
                   return json({error:'A protected item or material changed. Reload the game before saving.'},422,headers);
                 const claim=fieldPilot&&validFieldNonce(nonce)?claimStagedFieldCards(envelope.state,stagedFieldDraw()):null;
                 if(fieldPilot&&!fieldMarked&&!claim)return json({error:"No new field card progress."},428,headers);
-                const rowPrefix=fieldMarked||claim?FIELD_CARD_ROW_PREFIX:GEAR_ENCHANT_ROW_PREFIX;
+                const rowPrefix=fieldMarked||claim
+                  ?(catchUp?CATCH_UP_FIELD_PREFIX:FIELD_CARD_ROW_PREFIX)
+                  :(catchUp?CATCH_UP_GEAR_PREFIX:GEAR_ENCHANT_ROW_PREFIX);
                 if(nonce!==undefined&&!claim)return json({error:'No pending field card claim.'},422,headers);
                 if(claim&&!appendFieldReceipt(claim.state.inventory,{nonce,previousCheckpoint:expected,checkpoint:Math.max(now,expected+1)}))
                   return json({error:'Field card checkpoint could not be verified.'},422,headers);
