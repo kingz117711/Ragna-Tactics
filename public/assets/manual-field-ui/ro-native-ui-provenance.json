@@ -1,0 +1,53 @@
+{
+  "source": {
+    "cursorSprite": "https://grf.robrowser.com/data/sprite/cursors.spr",
+    "cursorActions": "https://grf.robrowser.com/data/sprite/cursors.act",
+    "groundManifest": "https://assets.latam-tools.com.br/maps/prontera/manifest.json",
+    "groundTexture": "https://assets.latam-tools.com.br/maps/_u/4fe0fe33bcd778b9.png",
+    "actionIds": "https://github.com/MrAntares/roBrowserLegacy/blob/master/src/UI/CursorManager.js",
+    "gridTint": "https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Renderer/Map/GridSelector.js",
+    "groundCastCircle": "https://grf.robrowser.com/data/texture/effect/magic_target.tga",
+    "groundCastEffect": "https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Renderer/Effects/MagicTarget.js"
+  },
+  "sha256": {
+    "cursorSprite": "9e1d6c29821328a3b37a8874677aaea045e1c8b67f0e0c191bd65c4d4bca44ce",
+    "cursorActions": "102e91989c88b43f15d99aa2711b394fe322ef4d62a11150f8544ecf9b892d82",
+    "groundTexture": "4fe0fe33bcd778b97d2dff621c5a280dd886af52de0a36056ab7e59815b1af89",
+    "groundCastCircle": "587d71570d22e7edd65e4e369f2e62d09b36e47b8c362710dfd8cdaccb56780a"
+  },
+  "processing": "Original Ragnarok Online indexed SPR + ACT decoded and composited as RGBA (native ACT opacity). Original ground texture PNG rendered with native client 0x6600FFAA tint. No recreated outlines or pixel redraws. RGB and alpha retained for the Ragna Tactics field controls.",
+  "frameMap": {
+    "cell": 80,
+    "origin": [
+      28,
+      38
+    ],
+    "routes": {
+      "default": {
+        "start": 0,
+        "frames": 11,
+        "ms": 100,
+        "action": 0
+      },
+      "attack": {
+        "start": 11,
+        "frames": 1,
+        "ms": 100,
+        "action": 5
+      },
+      "denied": {
+        "start": 12,
+        "frames": 1,
+        "ms": 100,
+        "action": 8
+      },
+      "target": {
+        "start": 13,
+        "frames": 20,
+        "ms": 50,
+        "action": 10
+      }
+    }
+  },
+  "groundCastProcessing": "Original EF_GROUNDSAMPLE texture, original RGB/alpha with dark texels hidden as in its shader. Confirmed cast uses the native spin and opacity pulse; footprint scaled to the Tactics field. Dim pre-cast placement preview is an explicit Tactics adaptation, not a claim about classic RO hover."
+}

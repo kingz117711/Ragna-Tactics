@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS,STEP} from '../src/data.js';
 import {clearFloorLine,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
-import {command,createGame,stats,tick} from '../src/sim.js';
+import {command,createGame,stats,tick,manualSkillAim} from '../src/sim.js';
 
 const mapId='labyrinth-outer';
 const tiles=[];
@@ -44,7 +44,7 @@ for(const [job,skill,skills] of [
    }
    if(manual){
     assert.equal(issue('manual-hotbar-slot',{slot:0,skillId:skill}),null);
-    assert.equal(issue('manual-skill',{skillId:skill,targetId:a.id}),null);
+    assert.equal(issue('manual-skill',{skillId:skill,...(manualSkillAim(c,skill)==='enemy'?{targetId:a.id}:{})}),null);
    }
    const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId));
    for(let i=0;i<60&&!c.skillTimers?.[skill];i++)tick(s,STEP,{idleMaps});

@@ -3843,13 +3843,14 @@ function rangerSkillError(c,id) {
   return null;
 }
 
+const MANUAL_CASTER_AREAS=new Set(['frost_nova','rolling_cutter']);
 export function manualSkillAim(c, id) {
   const def=Object.hasOwn(SKILLS,id)?SKILLS[id]:null;
   if(!def||!isActiveSkill(id))return null;
   if((def.renewal?.origin||def.areaOrigin)==='self')return 'self';
   if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
   if(def.shape==='revive'||def.renewal?.allySp||['devotion','so_striking'].includes(id))return 'ally';
-  if(SELF_SWEEPS.has(id))return 'self';
+  if(SELF_SWEEPS.has(id)||MANUAL_CASTER_AREAS.has(id))return 'self';
   if(def.shape==='heal')return id==='first_aid'||id==='mado_repair'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
   if(def.shape==='buff'||def.shape==='summon')return 'self';
   return 'enemy';
@@ -3897,6 +3898,8 @@ function manualAimError(s,c,def,aim,order,st) {
   const selected=Number(targetId!=null)+Number(allyId!=null)+Number(where!=null);
   if(selected!==(aim==='self'?0:1))return {error:'Choose one valid target for this skill.'};
   if(aim==='self'){
+    if(MANUAL_CASTER_AREAS.has(def.id)&&!skillVictims(s,c,def,c,skillReach(st,def,c),null,learnedRank(c,def.id)).length)
+      return {error:'No eligible enemy within reach.'};
     if(def.shape==='heal'&&!healCandidates(s,c,def,true).some(v=>v.hp<stats(v).hp))return {error:'No valid ally is missing HP.'};
     return {};
   }
@@ -3923,7 +3926,70 @@ function manualAimError(s,c,def,aim,order,st) {
   if(distance(c,target)>reach+1e-6)return {error:'Target is out of range.'};
   if(!onFloor(c.mapId,target)||!sameFloorRoom(c.mapId,c,target)||!clearFloorLine(c.mapId,c,target))
     return {error:'There is no clear line to the target.'};
+  if(aim==='ground'){
+    const result=manualGroundEffect(s,c,def,target,st);
+    return result.error?result:{target,groundEffect:result};
+  }
   return {target};
+}
+
+// Pure targeting query shared by the isolated preview and the existing cast validator.
+export function manualGroundReviewTarget(s,c,id,where){
+  const error=manualSkillReadyError(s,c,id,c?.mapId);
+  if(error)return {error};
+  const def=SKILLS[id];
+  if(manualSkillAim(c,id)!=='ground')return {error:'Choose a ground spell.'};
+  const st=stats(c);
+  const check=manualAimError(s,c,def,'ground',{point:where},st);
+  if(check.error)return check;
+  const condition=renewalReadyError(s,c,def,check.target);
+  if(condition)return {error:condition};
+  return check.groundEffect;
+}
+export function manualGroundReviewStyle(id){
+  const def=SKILLS[id];
+  if(groundMovement.has(id)||groundPlacements.has(id))return {kind:'point',radius:0};
+  if(groundHelp.has(id))return {kind:'support',radius:def.radius};
+  if(id==='ranger_detonator')return {kind:'attack',radius:2.9};
+  return {kind:'attack',radius:groundEnemyRequired.has(id)?def.radius:(def?.radius||2.6)+.4};
+}
+const groundMovement=new Set(['ranger_warg_dash','sc_dimensional_door']);
+const groundHelp=new Set(['so_warmer','epiclesis','cultivate_plant']);
+const groundPlacements=new Set(['cluster_bomb','thorn_trap']);
+const groundEnemyRequired=new Set(['so_vacuum','gen_illusion_doping','gx_poison_smoke','deep_sleep_lullaby']);
+function groundEligibleMonsters(s,c,def,point){
+  const poison=def.id==='gx_poison_smoke';
+  return s.maps[c.mapId].monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&
+    (['so_vacuum','gen_illusion_doping'].includes(def.id)||fieldMvpAllows(m,c))&&distance(point,m)<=def.radius&&sameFloorRoom(c.mapId,point,m)&&clearFloorLine(c.mapId,point,m)&&
+    !(poison&&m.statuses?.poison?.remaining>0)).sort((a,b)=>distance(a,point)-distance(b,point)).slice(0,poison?4:3);
+}
+function selectedArmedTrap(s,c,def,point,st){
+  return rangerTraps(s).filter(t=>t.owner===c.id&&t.mapId===c.mapId&&t.armed<=s.time&&t.expires>s.time&&
+      distance(t,point)<=def.radius&&distance(c,t)<=skillReach(st,def,c)&&sameFloorRoom(c.mapId,c,t)&&clearFloorLine(c.mapId,c,t))
+      .sort((a,b)=>distance(a,point)-distance(b,point))[0];
+}
+function manualGroundEffect(s,c,def,point,st){
+  const id=def.id,style=manualGroundReviewStyle(id);
+  if(groundMovement.has(id))
+    return distance(c,point)<(id==='ranger_warg_dash'?.5:.4)?{error:'Choose a destination farther away.'}:{...style,point,ids:[]};
+  if(id==='ranger_detonator'){
+    const trap=selectedArmedTrap(s,c,def,point,st);
+    if(!trap)return {error:'Choose one of your armed traps.'};
+    const ids=clusterBombCandidates(s,c,trap,false).sort((a,b)=>distance(trap,a)-distance(trap,b)).slice(0,AREA_TARGETS).map(m=>m.id);
+    return {...style,point:{x:trap.x,y:trap.y},ids};
+  }
+  if(groundHelp.has(id)){
+    if(id==='so_warmer'&&supportTimed(c,id))return {error:'Warmer is already active.'};
+    const allies=supportAllies(s,c,point,def.radius,{fallen:id==='epiclesis'}).filter(a=>id==='epiclesis'||a.order!=='retreat');
+    return {...style,point,ids:[],allyIds:allies.map(a=>a.id)};
+  }
+  if(groundPlacements.has(id))return {...style,point,ids:[]};
+  if(groundEnemyRequired.has(id)){
+    const targets=groundEligibleMonsters(s,c,def,point);
+    if(!targets.length)return {error:'No eligible enemy in the selected area.'};
+    return {...style,point,ids:targets.map(m=>m.id)};
+  }
+  return {...style,point,ids:skillVictims(s,c,def,point,skillReach(st,def,c),{ground:point},learnedRank(c,id)).map(v=>v.id)};
 }
 
 function castingCue(c,def,duration){
@@ -4234,7 +4300,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   if(SELF_SWEEPS.has(def.id))target=selfSweepTarget(s,c,def,target);
-  const rule=def.renewal, self=(rule?.origin||def.areaOrigin)==='self';
+  const rule=def.renewal, self=(rule?.origin||def.areaOrigin)==='self'||(manual&&!!direct&&MANUAL_CASTER_AREAS.has(def.id));
   if(renewalReadyError(s,c,def,target))return false;
   if(rule?.orb || rule?.imbue || rule?.personal || rule?.stance){
     const state=renewalState(c);
@@ -4400,9 +4466,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(def.id==='so_vacuum'||def.id==='gen_illusion_doping'){
     if(!manual||!direct?.ground)return false;
     const {ground}=direct;
-    const pinned=map.monsters.filter(m=>ordinaryCombatTarget(m)&&m.hp>0&&distance(m,ground)<=def.radius&&
-      sameFloorRoom(c.mapId,ground,m)&&clearFloorLine(c.mapId,ground,m))
-      .sort((a,b)=>distance(a,ground)-distance(b,ground)).slice(0,3);
+    const pinned=groundEligibleMonsters(s,c,def,ground);
     if(!pinned.length)return false;
     for(const m of pinned)applyStatus(s,c,m,def.id==='so_vacuum'?'immobilize':'blind',1.5+rank*.35);
     finishCast(s,c,def,rank,cost,'idle',{impact:ground,manualCatalog:true});return true;
@@ -4444,9 +4508,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(def.id==='ranger_detonator'){
     if(!manual||!direct?.ground)return false;
     const point=direct.ground;
-    const trap=rangerTraps(s).filter(t=>t.owner===c.id&&t.mapId===c.mapId&&t.armed<=s.time&&t.expires>s.time&&
-      distance(t,point)<=def.radius&&distance(c,t)<=skillReach(st,def,c)&&sameFloorRoom(c.mapId,c,t)&&clearFloorLine(c.mapId,c,t))
-      .sort((a,b)=>distance(a,point)-distance(b,point))[0];
+    const trap=selectedArmedTrap(s,c,def,point,st);
     if(!trap)return false;
     explodeClusterBomb(s,c,trap,clusterBombCandidates(s,c,trap,false));
     stepRangerTraps(s,v=>v!==trap);
@@ -4525,9 +4587,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(def.id==='gx_poison_smoke'){
     const ready=supportTimed(c,'gx_poisoning_weapon');
     if(!manual||!direct?.ground||!(ready?.charges>0))return false;
-    const targets=map.monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&fieldMvpAllows(m,c)&&
-      distance(centre,m)<=def.radius&&sameFloorRoom(c.mapId,centre,m)&&clearFloorLine(c.mapId,centre,m)&&
-      !(m.statuses?.poison?.remaining>0)).sort((a,b)=>distance(a,centre)-distance(b,centre)).slice(0,4);
+    const targets=groundEligibleMonsters(s,c,def,centre);
     if(!targets.length)return false;
     ready.charges--;
     for(const m of targets)applyStatus(s,c,m,'poison',3+.2*rank,ready.potency);
@@ -4535,9 +4595,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if(def.id==='deep_sleep_lullaby'){
     if(!manual||!direct?.ground)return false;
-    const targets=map.monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&fieldMvpAllows(m,c)&&
-      distance(centre,m)<=def.radius&&sameFloorRoom(c.mapId,centre,m)&&clearFloorLine(c.mapId,centre,m))
-      .sort((a,b)=>distance(a,centre)-distance(b,centre)).slice(0,3);
+    const targets=groundEligibleMonsters(s,c,def,centre);
     if(!targets.length)return false;
     for(const m of targets){
       sleepingEnemies.set(m,s.time+1.8+.22*rank);

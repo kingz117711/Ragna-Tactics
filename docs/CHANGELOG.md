@@ -1,5 +1,11 @@
 # Changelog
 
+## Manual field targeting
+
+- Restore direct single-adventurer focus and floor movement, plus original Ragnarok cursor and placement art. Existing group commands stay unchanged.
+- Show different native previews for destinations, hostile areas and ally support, and reject invalid targets before spending SP. Frost Nova and Rolling Cutter cast around the adventurer without a mob click.
+- Keep Double Strafe hit labels separate from the total when a slow frame skips over a beat; retain original sound and damage.
+
 ## Wardrobe coverage and release safety
 
 - Restore all four cosmetic slots across the 57 selectable jobs, preserving original asset pixels and saved accessory IDs.

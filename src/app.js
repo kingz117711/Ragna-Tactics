@@ -1,3 +1,5 @@
+import {primeManualFieldArt,manualFieldCursorReady} from './manual-field-review.js';
+import {manualGroundReviewTarget, manualGroundReviewStyle} from './sim.js';
 import {catchUpControls} from './job-catch-up-ui.js';
 import {hasJobCatchUp} from './job-catch-up-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
@@ -296,12 +298,18 @@ let tavern;
 const bountyGoal = entry => BOUNTIES[entry.id]?.count ?? 0;
 const bountyZeny = entry => BOUNTIES[entry.id]?.zeny ?? 0;
 const gearSaleNeedsConfirmation = item => Boolean(item?.refine>0||item?.cards?.some(Boolean)||item?.affixes?.length);
+// Keep existing group commands intact. A single selected field actor gets
+// manual input; verified localhost fixtures also exercise the lab path.
+const localManualFieldLab=()=>currentSession?.mode==='test'&&/^combat-lab-manual-field-(melee|bow|ground|support|mobility|self)$/.test(currentSession.profileId);
+const manualFieldMode=()=>Boolean(ready&&renderer&&!soloActive&&!mapTransition&&
+  (localManualFieldLab()||selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0).length===1));
+let manualFieldTouchAim=null;
 const manualActor=()=>state&&renderer?selectedCharacters().find(c=>c.mapId===renderer.mapId&&c.hp>0)??null:null;
 const manualHotbar=createManualHotbar({
   state:()=>state,actor:manualActor,mapId:()=>renderer?.mapId,
   canUse:()=>ready&&writable&&!settling&&!mapTransition&&!tavern?.open&&!modal.open&&!workspaceOpen&&$('auto-popover').hidden,
   issue,lockedEnemy:unit=>lockedEnemyFor(unit),rememberEnemy:(c,id)=>rememberManualEnemy(c,state.maps[c.mapId]?.monsters.find(m=>m.id===id)),notify:toast,refresh:renderUI,
-  clearOrder:()=>{orderMode=null;},
+  clearOrder:()=>{orderMode=null;manualFieldTouchAim=null;},explicitTarget:manualFieldMode,
   showAssign:(c,content)=>showModal('Manual skill shortcuts',content+modalError,c.name+' · HOTBAR'),
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
@@ -1591,7 +1599,7 @@ function renderUI() {
   if (autoButton) autoButton.dataset.active = String(!!units.length && units.every(c => c.autoBattle?.enabled !== false));
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
-  $('battlefield').style.cursor = orderMode || manualHotbar.currentAim() ? 'crosshair' : hovered ? 'pointer' : 'grab';
+  $('battlefield').style.cursor = manualFieldMode()&&manualActor()&&manualFieldCursorReady()&&!orderMode?'none':orderMode || manualHotbar.currentAim() ? 'crosshair' : hovered ? 'pointer' : 'grab';
   $('roster-count').textContent = `${state.characters.length} / 5`;
   const focusedPartyMember = document.activeElement?.matches('.party-member') ? document.activeElement.dataset.character : null;
   html('party-overview', partyCards());
@@ -6388,7 +6396,7 @@ canvas.addEventListener('pointerdown', event => {
 canvas.addEventListener('pointermove', event => {
   if (!ready || mapTransition) return;
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
-  previewPointer = { x, y };
+  previewPointer = { x, y, pointerType:event.pointerType };
   hovered = renderer.hit(x, y)?.id || null;
   if (pointer?.down && pointer.id === event.pointerId && pointer.button === 0) {
     if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > pointer.slop) pointer.moved = true;
@@ -6404,6 +6412,7 @@ canvas.addEventListener('pointerup', event => {
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
   if(x<0||y<0||x>=r.width||y>=r.height)return;
   const p=press.floor;
+  const hand=manualFieldMode()?manualActor():null;
   if (orderMode || press.button === 2) {
     const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
     if (issue({ type: orderMode || 'move', radius: Number(radiusControl.value), mapId: renderer.mapId, point: p, ids }, { quiet: true })) {
@@ -6421,12 +6430,27 @@ canvas.addEventListener('pointerup', event => {
     const hero=heroFor(press.picks?.hero)||heroFor(release.hero);
     const hit=(press.picks?.primary?.hero?heroFor(press.picks.primary):enemyFor(press.picks?.primary)) ||
       (release.primary?.hero?heroFor(release.primary):enemyFor(release.primary));
+    if(hand&&localManualFieldLab())renderer.lastManualReviewInput={at:[x,y],hit:hit?.id||null,enemy:enemy?.id||null,
+      pressed:press.picks?.primary?.id||null,released:release.primary?.id||null,gate:renderer.worldGateHit(x,y)};
+    const aim=manualHotbar.currentAim();
+    if(hand&&event.pointerType==='touch'&&aim?.mode==='ground'){
+      const match=manualFieldTouchAim?.skillId===aim.skillId&&manualFieldTouchAim?.owner===hand.id&&
+        manualFieldTouchAim?.mapId===renderer.mapId&&Math.hypot(p.x-manualFieldTouchAim.point.x,p.y-manualFieldTouchAim.point.y)<.78;
+      if(!match){
+        const preview=manualGroundReviewTarget(state,hand,aim.skillId,p);
+        manualFieldTouchAim=preview.error?null:{point:p,skillId:aim.skillId,owner:hand.id,mapId:renderer.mapId};
+        toast(preview.error||'Tap the same point again to cast.');
+        renderUI();return;
+      }
+      const dest=manualFieldTouchAim.point;manualFieldTouchAim=null;
+      consumeManualAim(dest,null,null);renderUI();return;
+    }
     if(consumeManualAim(p,enemy,hero)){renderUI();return;}
     if (renderer.worldGateHit(x,y)) openWorldGate();
     else if (hit && !monsters.includes(hit)) setSelection(hit.id,press.shift||multiSelect);
     else if (hit) {
       selectedMonster = { mapId: renderer.mapId, id: hit.id };
-      const owners=selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
+      const owners=hand?(hand.order==='retreat'?[]:[hand]):selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
       if(owners.length){
         for(const c of owners)rememberManualEnemy(c,hit);
         // A resolved enemy click is a new explicit order, not auto-chase.
@@ -6434,6 +6458,9 @@ canvas.addEventListener('pointerup', event => {
         if(issue({type:'focus',targetId:hit.id,ids:owners.map(c=>c.id)},{quiet:true}))
           acknowledgePoint(event);
       }
+    } else if(hand&&hand.order!=='retreat'&&issue({type:'move',mapId:renderer.mapId,point:p,ids:[hand.id]},{quiet:true})){
+      manualEnemyLock=null;selectedMonster=null;manualFieldTouchAim=null;
+      acknowledgePoint(event);
     }
   }
   renderUI();
@@ -6701,6 +6728,10 @@ function frame(now) {
   while (accumulator >= STEP) {
     renderer.capturePositions(state);
     tick(state);
+    // Observe fresh field cues at the simulation step that made
+    // them. A slow foreground frame can otherwise age a valid hit past the
+    // stale/replay filter before the renderer gets a chance to hear it.
+    if(manualFieldMode()&&!mapTransition&&!resumeScenePending&&!document.hidden)combatAudio.observe(state,renderer.mapId);
     accumulator -= STEP;
   }
   if (advanced) noteCloudProgress();
@@ -6719,6 +6750,31 @@ function frame(now) {
     renderer.manualGroundAim=aim?.mode==='ground'&&previewPointer
       ? {point:renderer.world(previewPointer.x,previewPointer.y),radius:SKILLS[aim.skillId]?.radius||2.6} : null;
     if(renderer.manualGroundAim&&!onFloor(renderer.mapId,renderer.manualGroundAim.point))renderer.manualGroundAim=null;
+    renderer.manualFieldOverlay=null;
+    if(manualFieldMode()){
+      primeManualFieldArt();
+      const hand=manualActor(), mouse=previewPointer?.pointerType==='mouse'?previewPointer:null;
+      const point=mouse?floorPointAt(mouse.x,mouse.y,'mouse'):null;
+      const touch=manualFieldTouchAim?.skillId===aim?.skillId&&manualFieldTouchAim?.owner===hand?.id&&
+        manualFieldTouchAim?.mapId===renderer.mapId?manualFieldTouchAim?.point:null;
+      if(!aim)manualFieldTouchAim=null;
+      const pick=touch||point;
+      const armed=hand&&aim?.mode==='ground'&&pick?manualGroundReviewTarget(state,hand,aim.skillId,pick):null;
+      const activeCast=hand?.cast?.kind==='manual-skill'&&hand.cast.point?hand.cast:null;
+      // Ground-target skills have distinct visuals: movement/placement use the
+      // native tile, while damage and support show their own effect footprint.
+      const activeStyle=activeCast?manualGroundReviewStyle(activeCast.skillId):null;
+      const pointCast=activeStyle?.kind==='point';
+      const aoe=activeCast&&!pointCast
+        ?{...activeStyle,point:activeCast.point,casting:true}
+        :armed&&!armed.error&&armed.kind!=='point'?armed:null;
+      const cursor=aim?(armed?.error?'denied':'target'):((mouse&&renderer.hit(mouse.x,mouse.y)&&!renderer.hit(mouse.x,mouse.y).hero)?'attack':'default');
+      const floor=pointCast?activeCast.point:armed?.kind==='point'?armed.point:!aim&&point&&onFloor(renderer.mapId,point)?point:null;
+      renderer.manualFieldOverlay={aoe,mouse:orderMode?null:mouse,cursor,floor:orderMode?null:floor};
+      const fieldCursor=orderMode?'crosshair':manualFieldCursorReady()?'none':aim?'crosshair':hovered?'pointer':'grab';
+      if(canvas.style.cursor!==fieldCursor)canvas.style.cursor=fieldCursor;
+      renderer.manualGroundAim=null;
+    }else if(canvas.style.cursor==='none')canvas.style.cursor=orderMode||aim?'crosshair':hovered?'pointer':'grab';
     renderer.autoBattlePreview = autoRangePreview();
     // Check even if the owner is currently deselected, so a re-spawn using
     // the same encounter ID cannot revive a previously dead lock.
@@ -7333,6 +7389,10 @@ async function start() {
     const { combatPlaytestSpec,buildCombatPlaytest }=await import('./combat-playtest.js');
     const spec=combatPlaytestSpec(sample);
     if (spec) {
+      if(sample.startsWith('manual-field-')){
+        if(!testLoginHost()){showLogin();return;}
+        primeManualFieldArt();
+      }
       const session={...testSession(),profileId:'combat-lab-'+sample,previewMap:spec.mapId};
       const {saveKey}=saveKeysFor(session.profileId,session.slot);
       if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey,encodeSave(buildCombatPlaytest(sample)));

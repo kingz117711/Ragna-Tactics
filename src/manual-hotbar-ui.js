@@ -6,7 +6,7 @@ import {manualSkillAim, manualSkillCooldown, manualSkillReadyError} from './sim.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const prompts={ground:'Choose a point on the ground',ally:'Choose an adventurer',enemy:'Click a monster to aim'};
 
-export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lockedEnemy,rememberEnemy,notify,refresh,clearOrder}){
+export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lockedEnemy,rememberEnemy,notify,refresh,clearOrder,explicitTarget=()=>false}){
   const $=id=>document.getElementById(id);
   const root=$('manual-hotbar');
   let mode='compact',aim=null,slotsSignature='';
@@ -60,7 +60,7 @@ export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lo
     clearOrder();
     if(mode==='self'){cast(c,id);return true;}
     aim={actorId:c.id,mapId:mapId(),index,skillId:id,mode};
-    const target=mode==='enemy'?lockedEnemy(c):null;
+    const target=mode==='enemy'&&!explicitTarget()?lockedEnemy(c):null;
     if(target)cast(c,id,{targetId:target.id});
     else refresh();
     return true;
