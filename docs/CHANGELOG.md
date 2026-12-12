@@ -954,3 +954,10 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 
 - Remove the enchant selector. Roll three different primary stats automatically and increase per-line values from +2–4 on starter gear to +6–10 on endgame gear.
 - Reserve percentage effects for the advanced fourth enchant. Preserve existing paid results, Dust costs, the 5% chance, ranks and 50th-roll guarantee.
+
+## 2026-12-13 — Weapon progression and hunt gear
+
+- Tune base ATK and MATK by weapon family across all eight Armory tiers. Strengthen dual-dagger basic attacks and keep Katar skill burst competitive.
+- Consolidate two-handed equipment rules and preserve the original shield instance when a loadout changes.
+- Reserve named hunt equipment for MVP and miniboss rewards. Separate eleven ordinary names and icons from their MVP counterparts and show actual acquisition sources in the Codex and field loot panels.
+- Replace Baphomet's unusable Foxtail reward with Keris. Align the refinement classes of lower-level MVP weapons with their tiers.

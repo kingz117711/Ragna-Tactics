@@ -41,15 +41,15 @@ test('GX skills, multi-target, basic and boss bonuses follow the attack and resp
   const weapon=copy('armory_weapon_katar_150');
   const c=wearer('guillotineCross',{weapon,armor:copy('armory_set_150_strike_armor'),garment:copy('armory_set_150_ranged_garment')});
   const st=stats(c);
-  assert.equal(attackTraitPct(st,'skill-hit',SKILLS.sonic_blow,false),20);
-  assert.equal(attackTraitPct(st,'skill-hit',SKILLS.rolling_cutter,true),17);
+  assert.equal(attackTraitPct(st,'skill-hit',SKILLS.sonic_blow,false),23);
+  assert.equal(attackTraitPct(st,'skill-hit',SKILLS.rolling_cutter,true),20);
   assert.equal(attackTraitPct(st,'skill-hit',SKILLS.rolling_cutter,true,{cardSecondary:true}),0);
   assert.equal(attackTraitPct(st,'hit',null,true,{playerTempo:false}),0);
   assert.equal(attackTraitPct(st,'critical',null,false),0);
   assert.equal(stats({...c,level:149}).signature,null);
   assert.equal(stats({...c,job:'mage'}).signature,null);
   const dual=stats(wearer('guillotineCross',{weapon:copy('armory_weapon_dagger_150'),offhand:copy('armory_weapon_dagger_140')}));
-  assert.equal(dual.basicPct,9);
+  assert.equal(dual.basicPct,20);
 });
 test('role armor creates different combat outcomes without changing base stats',()=>{
   const c=wearer('archBishop',{}),bare=stats(c);

@@ -7,8 +7,6 @@ import {ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference} fro
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
 
 const SLOT_ORDER=['weapon',OFFHAND_DAGGER_SLOT,'shield','armor','head','garment','footwear','accessory1','accessory2'];
-const OTHER_BUILD_TWO_HANDS=/^(Two-Handed |Rifle$|Shotgun$|Gatling Gun$|Grenade Launcher$|Huuma Shuriken$)/i;
-const useBothHands=item=>gearUsesBothHands(item)||OTHER_BUILD_TWO_HANDS.test(item?.kind||'');
 const FEEDS_OFFHAND = new Set(['gc-wound','gc-sustain']);
 const SHORTLIST = 12;
 const EPSILON=.01;
@@ -66,9 +64,9 @@ function rawRank(i,item,role,refineBonuses,slot) {
     +(item.walkSpeedPct||0)*.65+(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
 }
 function eligibleSlot(slot,item,gear,dual,unarmed) {
-  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!useBothHands(item));
+  if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!gearUsesBothHands(item));
   if(slot===OFFHAND_DAGGER_SLOT)return !unarmed&&dual&&!gear.shield&&isDaggerGear(gearItemFor(gear.weapon));
-  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!useBothHands(gearItemFor(gear.weapon))
+  if(slot==='shield')return !gear[OFFHAND_DAGGER_SLOT]&&!gearUsesBothHands(gearItemFor(gear.weapon))
     &&!(dual&&isDaggerGear(gearItemFor(gear.weapon)));
   return true;
 }

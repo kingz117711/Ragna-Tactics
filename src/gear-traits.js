@@ -1,5 +1,5 @@
-// Fixed item identities. The catalog and saved instances keep their original
-// base stats. A weapon's named techniques apply only in the main hand.
+// Specialties sit alongside the base stats. The main-hand weapon supplies
+// its named skill bonuses.
 export const TRAIT_LABELS = {
   basicPct:'Basic attacks',areaPct:'Area skills',strikePct:'Strike skills',bossPct:'Boss damage',
   speedPct:'Attack interval reduction',critDamagePct:'Critical damage',crit:'Crit chance',
@@ -17,8 +17,8 @@ const kinds={
 };
 // Name, primary Forge focus, max-level bonus, signature skills, signature bonus.
 const weapons={
-  dagger:['Ambush','duelist',{basicPct:9,flee:10},['back_stab','sc_fatal_menace','ac_venom_edge'],12],
-  katar:['Cross Fang','duelist',{critDamagePct:12},['sonic_blow','rolling_cutter','cross_impact'],14],
+  dagger:['Ambush','duelist',{basicPct:20,flee:10},['back_stab','sc_fatal_menace','ac_venom_edge'],12],
+  katar:['Cross Fang','duelist',{critDamagePct:12},['sonic_blow','rolling_cutter','cross_impact'],17],
   sword:['Swordplay','duelist',{basicPct:6,defPct:3},['bash','rk_sonic_wave','shield_charge'],12],
   greatsword:['Cleave','assault',{areaPct:8},['bowling_bash','rk_wind_cutter','ignition_break'],10],
   spear:['Impale','assault',{bossPct:7},['pierce','spiral_pierce','hundred_spear','rg_overbrand'],12],
@@ -59,17 +59,18 @@ const field={
 };
 const cache=new WeakMap();
 export function gearTrait(item){
-  if(!item||typeof item!=='object'||item.slot?.startsWith('accessory'))return null;
+  if(!item||typeof item!=='object')return null;
   if(cache.has(item))return cache.get(item);
   const family=item.progressionFamily||kinds[item.kind];
   const role=roles[item.progressionRole||item.setPieceId?.match(/^progression_\d+_(\w+?)_/)?.[1]];
   const index=['armor','garment','footwear'].indexOf(item.slot);
-  const profile=item.slot==='weapon'?weapons[family]:role&&index>=0?[role[0],role[1],role[index+2]]:field[item.slot];
+  const profile=item.slot?.startsWith('accessory')&&item.hunt?['Trinket','duelist',{}]:item.slot==='weapon'?weapons[family]:role&&index>=0?[role[0],role[1],role[index+2]]:field[item.slot];
   if(!profile)return null;
   const [name,focus,raw,skills=[],pct=0]=profile;
   const scale=.2+.8*Math.min(150,item.equipLevel||1)/150;
   const stats=Object.fromEntries(Object.entries(raw).map(([key,n])=>[key,Math.max(1,Math.round(n*scale))]));
-  const result=Object.freeze({name,focus,stats:Object.freeze(stats),skills:Object.freeze(skills),skillPct:Math.round(pct*scale)});
+  for(const [key,value] of Object.entries(item.specialty??{}))stats[key]=(stats[key]||0)+value;
+  const result=Object.freeze({name:item.hunt?item.hunt+' · '+name:name,focus,stats:Object.freeze(stats),skills:Object.freeze(skills),skillPct:Math.round(pct*scale)});
   cache.set(item,result);
   return result;
 }

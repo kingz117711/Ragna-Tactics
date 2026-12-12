@@ -56,3 +56,12 @@ A paid attempt has a 5% chance of a rank 1–4 advanced line. After 49 misses on
 - [Ragnarok Origin enchanting guide](https://roo-global.gitbook.io/guide/game-wiki/enchanting) shows possible attributes and special ranks. [Online Station's Origin guide](https://www.online-station.net/mobile-game/659193) describes options such as shorter casts and melee bonuses.
 
 The numbers here are tuned for Ragna Tactics. Origin's separate enchantment level progression is outside this change.
+
+
+### Hunt gear and weapon progression
+
+The required equipment level sets the progression tier. Weapon families also set the base ATK and MATK. At Lv. 150, daggers have 486 ATK, Katars 502, bows 518, swords 540, greatswords 621 and two-handed axes 648. Dual daggers favor basic attacks. Katars retain their refinement scaling and have a stronger Sonic Blow, Rolling Cutter and Cross Impact specialty. Two-handed weapons share one shield rule in manual equip and Auto Gear. Switching to a two-handed weapon returns the exact shield to the Bag.
+
+Named MVP gear comes from the encounters shown in the Codex. Baphomet's pool includes Keris, which many early classes can equip. Expedition retinue cannot drop their boss's named gear. Miniboss specialties have a 35% chance to replace a successful Armory equipment roll in supported bands. They use existing gear IDs and card slots.
+
+Kronos and Staff of Destruction use the refinement class of their most comparable Armory staff. This reduces the high-refine advantage of older boss staves. Existing equipment stays on its original item ID, including its refinement rank, cards, enchant lines and sale lock.

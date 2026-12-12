@@ -11,7 +11,39 @@
 //     an existing save keeps exactly the item it already owns.
 import GEAR from './progression-gear.json' with {type:'json'};
 
-export const ARMORY = GEAR.items;
+import catalog from './gear-catalog.json' with {type:'json'};
+
+// The generated ladder owns the tier curve. Tune both axes independently
+// without changing the pinned import or the IDs stored on player instances.
+const familyPower = {
+  dagger:[.90,1], katar:[.93,1], sword:[1,1], spear:[1.08,1], greatsword:[1.15,1],
+  knuckle:[.95,1], mace:[1.04,1], cartaxe:[1.10,1], axe:[1.20,1],
+  bow:[.96,1], instrument:[.92,1], whip:[.94,1], huuma:[1.06,1],
+  revolver:[.91,1], rifle:[1.09,1], shotgun:[1.13,1], gatling:[.89,1], grenade:[1.17,1],
+  starbook:[1.02,1], book:[1.35,.96], rod:[.90,1], staff:[1,1.08],
+  hybridmace:[1.08,.96], spellblade:[.95,1.07],
+};
+// Retire lookalikes on the ordinary ladder only. Copy presentation, never
+// the native roId, set membership, requirements, socket count or bonuses.
+const fieldIdentities = {
+  armory_weapon_staff_50:2005, armory_weapon_staff_100:2039,
+  armory_set_30_guard_footwear:2415, armory_set_30_critical_garment:20735,
+  armory_set_50_ranged_footwear:22079, armory_set_50_guard_garment:2571,
+  armory_set_50_strike_footwear:2473, armory_set_80_strike_armor:2354,
+  armory_set_80_support_armor:2357, armory_set_100_strike_garment:20734,
+  armory_set_120_arcane_garment:20704,
+};
+function tunedItem(id,base){
+  const item={...base},icon=fieldIdentities[id];
+  if(icon)Object.assign(item,{name:catalog[icon].name,iconRoId:icon});
+  if(item.slot==='weapon'){
+    const [physical,magic]=familyPower[item.progressionFamily];
+    if(item.atk)item.atk=Math.round(item.atk*physical);
+    if(item.matk)item.matk=Math.round(item.matk*magic);
+  }
+  return item;
+}
+export const ARMORY = Object.fromEntries(Object.entries(GEAR.items).map(([id,item])=>[id,tunedItem(id,item)]));
 export const ARMORY_SETS = GEAR.sets;
 export const ARMORY_ACCESSORY_SETS = GEAR.accessorySets ?? [];
 export const ARMORY_TIER_LEVELS = GEAR.tiers.map(row => row.level);

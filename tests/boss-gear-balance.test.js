@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GEAR_ITEMS,GEAR_SHOP} from '../src/data.js';
+import {GEAR_ITEMS,GEAR_SHOP,MAPS,JOBS,jobIsSelectable,gearIconPath,reservedGear} from "../src/data.js";
+import {FIELD_MVP_GEAR_POOLS,fieldSpeciesGearPool,fieldGearResidents,miniGearFor} from "../src/field-loot-policy.js";
+import {codexIndexPage} from "../src/codex-index.js";
 import {stats,activeGearSets,canEquipGear,createGame} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
@@ -39,4 +41,40 @@ test('Spellscale is a relevant, socket-capable two-piece caster option without a
  c.gear.weapon.cards=[];
  delete c.gear.garment;
  assert.ok(power(c)<power(reloaded),'removing the garment removes the boss set boost');
+});
+
+test('named hunt gear is playable, discoverable and absent from ordinary acquisition',()=>{
+ const jobs=Object.keys(JOBS).filter(jobIsSelectable);
+ const fields=new Set();
+ const minis=new Set();
+ for(const [mapId,map] of Object.entries(MAPS)){
+  if(map.boss)continue;
+  for(const kind of fieldGearResidents(map)){
+   for(const options of [{},{armory:true},{armory:true,forgeGear:true}]){
+    const pool=fieldSpeciesGearPool(mapId,kind,options);
+    assert.ok(pool.length>=2,`${mapId}/${kind}`);
+    for(const id of pool)fields.add(id);
+   }
+  }
+  if(map.miniBoss&&map.count>=4)minis.add(miniGearFor(mapId,map.miniBoss));
+ }
+ const mvpIds=new Set([...Object.values(FIELD_MVP_GEAR_POOLS).flat(),...Object.values(MAPS).filter(m=>m.boss).flatMap(m=>m.loot)]);
+ assert.equal(mvpIds.size,31);
+ for(const [id,item] of Object.entries(GEAR_ITEMS)){
+  if(!reservedGear(id))continue;
+  assert.ok(!GEAR_SHOP.includes(id)&&!fields.has(id),id);
+  if(!item.hunt)continue;
+  assert.ok(jobs.some(job=>canEquipGear(job,id,150)),id);
+  assert.match(gearIconPath(item),/equipment-icons\/\d+\.png$/);
+  const sources=codexIndexPage(item.name,'items',0,{obtainableOnly:true}).entries.find(row=>row.id===id)?.sources;
+  assert.ok(sources?.length&&sources.every(source=>source.startsWith(item.hunt+':')),id);
+  if(item.hunt==='MVP')assert.ok(mvpIds.has(id));
+  else assert.ok(minis.has(id)&&item.slots>=1,id);
+ }
+ const bossNames=new Set([...mvpIds].map(id=>GEAR_ITEMS[id].name));
+ const bossIcons=new Set([...mvpIds].map(id=>gearIconPath(GEAR_ITEMS[id])));
+ for(const [id,item] of Object.entries(GEAR_ITEMS)){
+  if(!id.startsWith('armory_'))continue;
+  assert.ok(!bossNames.has(item.name)&&!bossIcons.has(gearIconPath(item)),id);
+ }
 });

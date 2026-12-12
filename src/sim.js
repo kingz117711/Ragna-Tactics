@@ -104,8 +104,8 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERG
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
   armoryLootItem, armorySetStatus } from './armory.js';
-import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,gearUsesBothHands,shieldEquipBlock,assassinBowBlocked,gearJobRestriction} from './data.js';
-import { fieldSpeciesGearPool, regionalGearPool, regionalAffixDrawItem, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import {reservedGear,mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,gearUsesBothHands,shieldEquipBlock,assassinBowBlocked,gearJobRestriction} from './data.js';
+import { MINI_GEAR_SHARE, miniGearFor, fieldSpeciesGearPool, regionalGearPool, regionalAffixDrawItem, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -2957,12 +2957,15 @@ function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear
   const randomField=rank==='normal'||rank==='elite'||rank==='miniboss';
   const held=randomField?null:armoryHeld(s);
   const fieldPool=randomField?fieldSpeciesGearPool(m.mapId,m.kind,{armory:true,forgeGear}):null;
-  const id=armoryLootItem({tier,rank,first,key,fieldPool,
+  const drawn=armoryLootItem({tier,rank,first,key,fieldPool,
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id)),
     owned:()=>held,
     setPieces:()=>armorySetStatus(tier,held),
     forgeGear});
-  if(!id)return;
+  if(!drawn)return;
+  const specialty=rank==='miniboss'&&armoryDraw(key+':mini-specialty')<MINI_GEAR_SHARE
+    ? miniGearFor(m.mapId,m.kind) : null;
+  const id=specialty??drawn;
   if(replace&&rank!=='boss'&&!first&&replace(id,armoryDraw(key+':chance'),ARMORY_DROP_CHANCE[rank]))return;
   if(pickUpFieldGear(s,id))
     log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name}${GEAR_ITEMS[id].tier?` (Lv. ${GEAR_ITEMS[id].tier} armory)`:''}.`);
@@ -3180,7 +3183,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.
     const chance=ordinaryField?ordinaryGearChance('regional',.035):.035*dropMult;
-    if (itemId && (!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
+    if (itemId && (!reservedGear(itemId)||expeditionBoss) && (!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
       const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
       const name=GEAR_ITEMS[itemId].name;
       if(expeditionBoss&&drop.item)paidExpeditionGear=true;
@@ -3205,7 +3208,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
       const pool = speciesPool ?? def.gearDrop.pool;
       const itemId = pool[Math.floor(random(s) * pool.length)];
       const chance=ordinaryField?ordinaryGearChance('species',def.gearDrop.chance):def.gearDrop.chance*dropMult;
-      if (itemId && (!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
+      if (itemId && (!reservedGear(itemId)||expeditionBoss) && (!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
         if(expeditionBoss)paidExpeditionGear=true;
         log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
       }
