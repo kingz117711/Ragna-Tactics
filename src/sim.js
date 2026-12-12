@@ -62,6 +62,7 @@ import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled,mayTrainSkillRank} from './skill-training.js';
+import {successorBuildId} from './class-stage-routes.js';
 import {legacyTrainingPreset} from './skill-build-cards.js';
 import {orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -1633,10 +1634,11 @@ function applyCommand(s, cmd) {
     if(autoSkillEnabled(c)&&autoSkillPlan(c)?.futureReserved)
       return 'Automatic training is holding skill points for later ranks. Train them manually before advancing, or keep levelling to preserve the build plan.';
     const wasNovice=c.job==='novice';
-    // A shared preset ID denotes an authored continuation of the same build.
+    // A shared ID or an explicitly mapped successor denotes the same build.
     // Never infer a new build or enable auto-training without an existing opt-in.
+    const successor=successorBuildId(c.job,cmd.job,c.buildId);
     const matchingBuild=c.buildId && selectedBuild(c.job,c.buildId)?.id===c.buildId &&
-      selectedBuild(cmd.job,c.buildId)?.id===c.buildId ? c.buildId : null;
+      selectedBuild(cmd.job,successor)?.id===successor ? successor : null;
     const keepAuto=!!matchingBuild && autoSkillEnabled(c);
     const starter = wasNovice && FIRST_JOB_KIT[cmd.job];
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;

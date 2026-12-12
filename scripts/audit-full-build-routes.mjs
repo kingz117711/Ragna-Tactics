@@ -1,9 +1,11 @@
 // Diagnostic only: run an end-game preset from Novice through every promotion.
-// Stage IDs are matched when available; otherwise the stage default is used.
+// Stage IDs are matched, or use an explicit Ninja mapping; otherwise the
+// stage default is used.
 // This is an explicit approximation, not evidence of a designed full route.
 import {JOBS,classBuilds,promotionRequirement,skillPointsFor,jobNeed} from '../src/data.js';
 import {createGame,command,gainExp} from '../src/sim.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from '../src/skill-training.js';
+import {foundationBuildId} from '../src/class-stage-routes.js';
 
 const mode=process.argv.includes('--early')?'early':'cap';
 const root=createGame(18);
@@ -29,10 +31,11 @@ function run(job,build){
   }
   for(const next of [...path,null]){
     const stage=c.job;
-    const requested=classBuilds(stage).find(b=>b.id===build.id);
+    const stageId=foundationBuildId(job,stage,build.id);
+    const requested=classBuilds(stage).find(b=>b.id===stageId);
     // Same-ID promotion may already preserve the build and opt-in; unmatched
     // promotion resets to the destination default and stops auto-training.
-    // Select the matching preset where available and opt in at each stage.
+    // Select the matching or explicitly mapped preset and opt in at each stage.
     if(requested){
       const error=command(s,{type:'build',ids:[c.id],buildId:requested.id});
       if(error)throw new Error(`${stage}/${requested.id}: ${error}`);

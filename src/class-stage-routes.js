@@ -177,7 +177,7 @@ const routes={
    {ko_shadow_snare:10,ko_spell_form:10,ninja_ice:10,ninja_sixteenth_night:10,kagerou_shuriken:5,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
    'Freeze ordinary packs with Frost Weave and use the inherited elemental spells at range. Sixteenth Night shortens variable casting only.',{gearRole:'Magic',statStyle:'caster'}),
   'kagerou-blade':path('Kagerou Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
-   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,kagerou_shuriken:5,ninja_ice:10,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5},
+   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,kagerou_shuriken:5,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
    'Equip Huuma Shuriken for Swirling Petal. Lead with Kunai Explosion at range and use Kunai Splash up close.',{gearWeaponKind:'Huuma Shuriken'})
  },
  oboro:{
@@ -186,8 +186,8 @@ const routes={
    {ko_shadow_snare:10,ko_spell_form:10,oboro_dance:10,ninja_sixteenth_night:10,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
    'Use Veil Dance to slow enemies near you and elemental spells at range. Sixteenth Night helps variable cast time.',{gearRole:'Magic',statStyle:'caster'}),
   'oboro-blade':path('Oboro Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
-   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,oboro_dance:10,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5},
-   'Wear Huuma Shuriken for Swirling Petal and follow with a close Kunai Splash or ranged Kunai Explosion.',{gearWeaponKind:'Huuma Shuriken'})
+   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,oboro_dance:10,ninja_sixteenth_night:5,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
+   'Wear Huuma Shuriken for Swirling Petal and follow with a close Kunai Splash or ranged Kunai Explosion.',{gearWeaponKind:'Huuma Shuriken',prioritySkills:['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash','oboro_dance']})
  },
  mechanic:{
   get 'smith-forge'(){return this['mech-axe'];}, get 'mechanic-mado'(){return this['mech-mado'];},
@@ -224,11 +224,11 @@ const routes={
  ninja:{
   get 'ninja-physical'(){return this['ninja-shuriken'];}, get 'ninja-magic'(){return this['ninja-element'];},
   'ninja-shuriken':path('Ninja Throwing Weapons',['nj_huuma','ninja_kunai','ninja_shuriken'],
-   {nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5,nj_mastery:10,ninja_kagebunshin:5,nj_ice_spear:10},
+   {nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5,nj_mastery:10,ninja_kagebunshin:5},
    'Use thrown kunai and shuriken at range. Equip Huuma Shuriken for its group attack.',{gearWeaponKind:'Huuma Shuriken',prioritySkills:['ninja_kunai','nj_huuma','nj_mastery']}),
   'ninja-element':path('Ninja Elemental Arts',['nj_ice_spear','nj_wind_blade','ninja_fire','ninja_lightning'],
-   {nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10,nj_shuriken_training:10,ninja_kunai:5,nj_huuma:5},
-   'Set the element that suits your hunt first. Ninja Mastery improves SP recovery.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['ninja_kunai','nj_huuma','nj_mastery']})
+   {nj_mastery:9,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
+   'Set the element that suits your hunt first. Ninja Mastery improves SP recovery.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['nj_mastery']})
  },
  gunslinger:{
   get 'gunslinger-rifle'(){return this['gun-rifle'];},
@@ -884,3 +884,22 @@ export const stageBuildRoute=(job,id)=>{
  if(job==='starGladiator')id=id==='sg-solar'?'star-emperor-kicks':id==='sg-mark'?'star-emperor-map':id;
  return Object.hasOwn(routes,job)&&Object.hasOwn(routes[job],id)?routes[job][id]:null;
 };
+
+// Explicit successor identities for the duplicate Ninja cards. Never infer
+// equivalence merely from similar names or apply this map to another branch.
+export function successorBuildId(fromJob,toJob,id){
+ if(fromJob==='ninja'&&['kagerou','oboro'].includes(toJob)){
+  if(id==='ninja-shuriken')return 'ninja-physical';
+  if(id==='ninja-element')return 'ninja-magic';
+ }
+ return id;
+}
+
+// Full-route audit: identify the authored Ninja foundation for a later card.
+export function foundationBuildId(finalJob,stage,id){
+ if(stage==='ninja'&&['kagerou','oboro'].includes(finalJob)){
+  if(['kagerou-blade','oboro-blade'].includes(id))return 'ninja-physical';
+  if(['kagerou-ice','oboro-illusion'].includes(id))return 'ninja-magic';
+ }
+ return id;
+}

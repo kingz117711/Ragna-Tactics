@@ -126,3 +126,18 @@ test('matching promotion keeps a selected build but does not opt a player into a
  const before={...c.skills};gainExp(s,c,0,jobNeed(c.jobLevel,c.job));
  assert.deepEqual(c.skills,before);
 });
+
+test('Ninja variant presets continue into the matching Kagerou or Oboro route only with existing opt-in',()=>{
+ for(const [id,expected] of [['ninja-shuriken','ninja-physical'],['ninja-element','ninja-magic']])
+ for(const next of ['kagerou','oboro'])for(const enabled of [true,false]){
+  const s=createGame(),c=promoted(s,'ninja');c.level=99;c.jobLevel=50;
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:id}),null);
+  if(enabled)assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+  const before={...c.skills};
+  assert.equal(command(s,{type:'promote',ids:[c.id],job:next}),null,`${id}->${next}`);
+  assert.equal(c.buildId,expected);assert.equal(autoSkillEnabled(c),enabled);
+  for(const [key,rank] of Object.entries(before))assert.ok((c.skills[key]||0)>=rank,`${key} was removed`);
+  const loaded=decodeSave(encodeSave(s)).state.characters[0];
+  assert.equal(loaded.buildId,expected);assert.equal(autoSkillEnabled(loaded),enabled);
+ }
+});

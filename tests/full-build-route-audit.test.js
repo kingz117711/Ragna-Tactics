@@ -14,9 +14,16 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     assert.equal(route.stages.at(-1).job,route.job);
     assert.equal(route.stages.at(-1).build,route.build);
     assert.equal(route.stages.at(-1).matched,true);
-    if(['priest','highPriest','champion'].includes(route.job))
+    if(['priest','highPriest','champion','ninja'].includes(route.job)||
+      (['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)))
       assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
     const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
+    if(route.job==='ninja'&&['ninja-magic','ninja-element'].includes(route.build)){
+      for(const id of ['nj_ice_spear','nj_wind_blade','ninja_fire','ninja_lightning'])assert.equal(achieved[id],10,`${route.build} ${id}`);
+    }
+    if(['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)){
+      for(const id of ['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'])assert.equal(achieved[id],10,`${route.build} ${id}`);
+    }
     if(route.job==='priest'&&route.build==='priest-support'){
       for(const id of ['sanctuary','kyrie_eleison','blessing_priest','increase_agi'])
         assert.equal(achieved[id],10,`${route.build} needs ${id}`);
