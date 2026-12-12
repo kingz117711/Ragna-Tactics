@@ -30,7 +30,7 @@ function painter(combatText='all',donorReady=false){
   const fills=[],strokes=[],labels=[];
   const gradient={addColorStop(){}};
   const ctx=new Proxy({globalAlpha:1,fill(){fills.push(this.fillStyle);},stroke(){strokes.push(this.strokeStyle);},
-    strokeText(s){labels.push(s);},fillText(s){labels.push(s);},measureText(s){return{width:s.length*12};},createLinearGradient(){return gradient;}},
+    strokeText(s){labels.push(s);},fillText(s){labels.push(s);},measureText(s){return{width:s.length*12};},createLinearGradient(){return gradient;},createRadialGradient(){return gradient;}},
     {get(t,k){return k in t?t[k]:()=>{};}});
   const renderer={ctx,mapId:'meadow',width:640,height:480,camera:{zoom:.64},reducedMotion:{matches:false},combatText,
     screen:()=>point,pronteraField:{beginFrame(){},draw:()=>donorReady},drawSkillFx(){}};
@@ -48,14 +48,19 @@ test('field critical hits use the gold/red explode frame and skill crits use a c
   assert.ok(!p.labels.includes('CRIT'),'no placeholder critical label');
 });
 
-test('cold-load Sonic Blow flashes at the target even when damage text is hidden; native art does not double it',()=>{
-  const p=painter('hidden');
-  p.draw([at(.21),damage('critical')]);
-  assert.ok(p.strokes.includes('#fff1c4'));
-  assert.deepEqual(p.labels,[]);
-  const warm=painter('hidden',true);
-  warm.draw([at(.21)]);
-  assert.ok(!warm.strokes.includes('#fff1c4'));
+test('Sonic Blow paints a single flurry with hidden damage, independent of donor readiness',()=>{
+  const cold=painter('hidden'),warm=painter('hidden',true);
+  for(const p of [cold,warm]){
+    let donors=0;
+    const draw=p.renderer.pronteraField.draw;
+    p.renderer.pronteraField.draw=(...args)=>{donors++;return draw(...args);};
+    p.draw([at(.21),damage('critical')]);
+    assert.equal(donors,0);
+    assert.ok(p.fills.includes('#ffffff'));
+    assert.ok(!p.strokes.includes('#fff1c4'));
+    assert.deepEqual(p.labels,[]);
+  }
+  assert.deepEqual(cold.fills,warm.fills);
 });
 
 test('both actual hits are preserved; eight staggered numbers add up to one exact final number',()=>{

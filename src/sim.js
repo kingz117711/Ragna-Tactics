@@ -2621,6 +2621,9 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
   if(skillId==='asura_strike'&&landedHits>0&&visualAt?.id&&visualAt!==c){
     presentation.asuraImpact={from:{x:c.x,y:c.y},to:{x:visualAt.x,y:visualAt.y},targetId:visualAt.id};
   }
+  // Only the light trails use this fixed contact. Keep the cast label at its source.
+  if(['envenom','meteor_assault','ac_venom_edge','ac_venom_splasher','gx_poison_smoke','gx_counter_slash'].includes(skillId))
+    presentation.assassinTarget={x:visualAt.x,y:visualAt.y};
   if(skillId==='first_aid')presentation.firstAidFx=true;
   const archbishopArt=archbishopFieldKind(skillId);
   if(archbishopArt)presentation.archbishopArt=archbishopArt;
@@ -2638,6 +2641,10 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
       Object.assign(presentation,{fieldNativeFx:original,life:duration,life0:duration});
     }
   }
+  // Capture only the missing contact for a renderer that cannot infer it
+  // from the cast label. Reuse the existing target on routed events.
+  if(skillId&&visualAt!==at&&!presentation.assassinTarget&&!presentation.renewalTarget&&!presentation.pronteraTarget)
+    presentation.classTarget={x:visualAt.x,y:visualAt.y};
   if(damageVolley){
     const duration=Math.max(presentation.life0??1.1,damageVolleyDuration(damageVolley));
     Object.assign(presentation,{damageVolley,life:duration,life0:duration});

@@ -915,3 +915,24 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## 2026-12-12 – Assassin field effects review
+
+- Added overlapping blade trails, shadow echoes of the equipped actor, poison mist and large visual sweeps to the Assassin progression. The field renderer selects this pass for 22 committed skills and for basic and critical contacts along the Thief to Guillotine Cross path.
+- Preserved the original eight Sonic Blow beats, damage, targeting and skill timers. The new sweeps have no hitboxes. The previous galleries remain available for comparison.
+- Added [review notes](ASSASSIN-FIELD-FX.md) and tests for target placement, hidden numbers and reduced motion.
+
+## 2026-12-12 – Assassin skill variety preview
+
+- Gave 15 field skills distinct animations, including the hooked Dark Claw, a winged Weapon Blocking crest, a cobra, a fanged skull, a spectral eye and three converging wisps.
+- Kept the rapid attack sequences and their timing. Added browser coverage for distinct silhouettes and face visibility during self buffs.
+
+## 2026-12-12 – Soul Destroyer
+
+- Replaced the three wisps with one violet wave that widens as it travels from the caster to the mob. Reduced motion holds the wave at the contact. Damage and hit timing are unchanged.
+
+## 2026-12-12 – Class field effects and Soul Destroyer
+
+- Gave Soul Destroyer a single longer cutting edge with a dark centre, moving glints and a contact flash. Removed the wide trailing bands.
+- Added [class field effects](CLASS-FIELD-FX.md) for 324 additional catalog entries, including separate elemental, martial, musical, mechanical, celestial and support animations.
+- Added checks for coverage, reduced motion, crowded casts and delayed Spore Explosion placement.
