@@ -141,3 +141,18 @@ test('Ninja variant presets continue into the matching Kagerou or Oboro route on
   assert.equal(loaded.buildId,expected);assert.equal(autoSkillEnabled(loaded),enabled);
  }
 });
+
+
+test('Gunslinger revolver training continues into Rebellion Dance without changing opt-in or ranks',()=>{
+ for(const enabled of [true,false]){
+  const s=createGame(),c=promoted(s,'gunslinger');c.level=99;c.jobLevel=50;
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:'gun-pistol'}),null);
+  if(enabled)assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+  const before={...c.skills};
+  assert.equal(command(s,{type:'promote',ids:[c.id],job:'rebellion'}),null);
+  assert.equal(c.buildId,'reb-desperado');assert.equal(autoSkillEnabled(c),enabled);
+  for(const [id,rank] of Object.entries(before))assert.ok((c.skills[id]||0)>=rank);
+  const loaded=decodeSave(encodeSave(s)).state.characters[0];
+  assert.equal(loaded.buildId,'reb-desperado');assert.equal(autoSkillEnabled(loaded),enabled);
+ }
+});

@@ -1,5 +1,5 @@
 // Diagnostic only: run an end-game preset from Novice through every promotion.
-// Stage IDs are matched, or use an explicit Ninja mapping; otherwise the
+// Stage IDs are matched, or use an explicit foundation mapping; otherwise the
 // stage default is used.
 // This is an explicit approximation, not evidence of a designed full route.
 import {JOBS,classBuilds,promotionRequirement,skillPointsFor,jobNeed} from '../src/data.js';

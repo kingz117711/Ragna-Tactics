@@ -378,14 +378,14 @@ const routes={
   'mage-bolts':{
    name:'Mage Elemental Bolts',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['fire_bolt','cold_bolt','lightning_bolt'],
-   goals:[['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['frost_diver',1],['fire_bolt',10],['cold_bolt',10],['increase_sp_recovery',10]],
+   goals:[['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['frost_diver',1],['fire_bolt',10],['cold_bolt',10],['increase_sp_recovery',5]],
    prioritySkills:['frost_diver','fire_ball','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
    approach:'Train the three elemental bolts. Set the best element for your hunt first in Auto Skills; invest in SP Recovery for longer fights.'
   },
   'mage-control':{
    name:'Mage Frost Control',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['frost_diver','fire_wall','lightning_bolt','cold_bolt'],
-   goals:[['frost_diver',10],['fire_wall',10],['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['cold_bolt',10],['fire_bolt',10],['increase_sp_recovery',10]],
+   goals:[['frost_diver',10],['fire_wall',10],['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',1],['cold_bolt',5],['fire_bolt',4],['increase_sp_recovery',1]],
    prioritySkills:['frost_diver','fire_ball','fire_wall','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
    approach:'Use Frost Diver on a priority target, then keep close enemies in check with Fire Wall. Save a ranged bolt for open targets.'
   }
@@ -425,13 +425,13 @@ const routes={
   'knight-spear':{
    name:'Knight Spear Vanguard',fullBudget:true,exactRotation:true,gear:'Spear',gearWeaponKind:'One-Handed Spear',stats:'STR and VIT',
    rotationSkills:['brandish_spear','pierce','spear_stab'],
-   goals:[['spear_mastery',10],['pierce',10],['spear_stab',10],['riding',1],['brandish_spear',10],['counter_attack',5],['two_hand_quicken',10],['bowling_bash',10]],
+   goals:[['spear_mastery',10],['pierce',10],['spear_stab',10],['riding',1],['brandish_spear',10],['counter_attack',3],['two_hand_quicken',5],['bowling_bash',1]],
    approach:'Use Pierce on a priority target and Brandish Spear against packs. Bowling Bash is a separate sword path.'
   },
   'knight-dragon':{
    name:'Knight Bowling Bash',fullBudget:true,exactRotation:true,gear:'Two-handed sword',gearWeaponKind:'Two-Handed Sword',stats:'STR and AGI',
    rotationSkills:['bowling_bash','counter_attack','bash'],
-   goals:[['two_hand_quicken',10],['counter_attack',5],['bowling_bash',10],['spear_mastery',10],['pierce',10],['riding',1],['spear_stab',10],['brandish_spear',10]],
+   goals:[['two_hand_quicken',10],['counter_attack',5],['bowling_bash',10],['spear_mastery',10],['pierce',8],['riding',1],['spear_stab',5],['brandish_spear',1]],
    approach:'Start with Two-Hand Quicken and Counter Attack training, then use Bowling Bash against close packs. Dragon skills come later as a Rune Knight.'
   }
  },
@@ -439,13 +439,13 @@ const routes={
   'assassin-katar':{
    name:'Assassin Katar Burst',fullBudget:true,exactRotation:true,gearWeaponKind:'Katar',stats:'STR and AGI, then LUK',
    rotationSkills:['sonic_blow','grimtooth','enchant_poison'],
-   goals:[['katar_mastery',10],['sonic_blow',10],['grimtooth',10],['enchant_poison',10],['meteor_assault',10],['cloaking',10]],
+   goals:[['katar_mastery',10],['sonic_blow',10],['grimtooth',10],['enchant_poison',10],['meteor_assault',9],['cloaking',1]],
    approach:'Use a katar for Sonic Blow and follow with Grimtooth when several enemies are nearby. Katar Mastery supports basic attacks.'
   },
   'assassin-poison':{
    name:'Assassin Dagger Poison',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'AGI and STR',
    rotationSkills:['envenom','meteor_assault','enchant_poison'],
-   goals:[['enchant_poison',10],['meteor_assault',10],['cloaking',10],['sonic_blow',10],['grimtooth',10],['katar_mastery',10]],
+   goals:[['enchant_poison',10],['meteor_assault',10],['cloaking',10],['sonic_blow',10],['grimtooth',9],['katar_mastery',1]],
    approach:'Use dagger basics between Envenom and Meteor Assault. Katar skills are an alternate training path, not part of this rotation.'
   }
  },
@@ -492,14 +492,14 @@ const routes={
   'swordsman-vanguard':{
    name:'Swordsman Vanguard',fullBudget:true,exactRotation:true,gear:'One-handed sword',stats:'STR and AGI',
    rotationSkills:['bash','magnum_break','endure'],
-   goals:[['bash',10],['sword_mastery',10],['magnum_break',10],['provoke',10],['endure',10],['sm_bash_guard',5]],
+   goals:[['bash',10],['sword_mastery',10],['magnum_break',10],['provoke',10],['endure',9],['sm_bash_guard',1]],
    prioritySkills:['bash'],
    approach:'Use Bash on one enemy and Magnum Break when several are close. Invest in Sword Mastery for steady basic attacks.'
   },
   'swordsman-guard':{
    name:'Swordsman Guard',fullBudget:true,exactRotation:true,gear:'One-handed sword and shield',stats:'VIT and STR',
    rotationSkills:['provoke','sm_bash_guard','bash','endure'],
-   goals:[['provoke',10],['sm_bash_guard',5],['endure',10],['bash',10],['sword_mastery',10],['magnum_break',10]],
+   goals:[['provoke',10],['sm_bash_guard',5],['endure',10],['bash',10],['sword_mastery',10],['magnum_break',5]],
    prioritySkills:['bash','provoke'],
    approach:'Provoke a priority enemy when protecting allies. Use the shield strike up close, then Bash between openings.'
   }
@@ -508,13 +508,13 @@ const routes={
   'thief-assassin':{
    name:'Thief Dagger Venom',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'STR and AGI',
    rotationSkills:['envenom','sand_attack'],
-   goals:[['double_attack',10],['envenom',10],['hiding',10],['sand_attack',10],['detoxify',1],['steal',10],['th_throw_stone',7]],
+   goals:[['double_attack',10],['envenom',10],['hiding',10],['sand_attack',10],['detoxify',1],['steal',8],['th_throw_stone',1]],
    approach:'Use a dagger and basic attacks for Double Attack. Envenom leaves damage over time; Sand Attack can blind a target.'
   },
   'thief-trickster':{
    name:'Thief Disruptor',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'AGI and DEX',
    rotationSkills:['sand_attack','th_throw_stone','envenom'],
-   goals:[['sand_attack',10],['th_throw_stone',7],['steal',10],['hiding',10],['double_attack',10],['detoxify',1],['envenom',10]],
+   goals:[['sand_attack',10],['th_throw_stone',7],['steal',10],['hiding',10],['double_attack',7],['detoxify',1],['envenom',5]],
    approach:'Use Sand Attack and Throw Stone to disrupt enemies. Save Hiding and Steal for manual use when needed.'
   }
  },
@@ -522,13 +522,13 @@ const routes={
   'archer-volley':{
    name:'Archer Volley',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['arrow_shower','double_strafe','improve_concentration'],
-   goals:[['double_strafe',10],['arrow_shower',10],['improve_concentration',10],['owls_eye',10],['vultures_eye',10],['charge_arrow',1],['ac_owl',5]],
+   goals:[['double_strafe',10],['arrow_shower',10],['improve_concentration',10],['owls_eye',10],['vultures_eye',8],['charge_arrow',1],['ac_owl',1]],
    approach:'Use Arrow Shower on nearby groups and Double Strafe on one target. Improve Concentration supports your shots.'
   },
   'archer-trapper':{
    name:'Archer Spacing',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['charge_arrow','double_strafe','improve_concentration'],
-   goals:[['charge_arrow',1],['vultures_eye',10],['owls_eye',10],['double_strafe',10],['improve_concentration',10],['ac_owl',5],['arrow_shower',10]],
+   goals:[['charge_arrow',1],['vultures_eye',10],['owls_eye',10],['double_strafe',10],['improve_concentration',10],['ac_owl',5],['arrow_shower',4]],
    approach:'Keep a clear lane and use Charge Arrow when enemies close in. Train real trap skills after becoming a Hunter; they are not in the Archer tree.'
   }
  },
@@ -885,9 +885,9 @@ export const stageBuildRoute=(job,id)=>{
  return Object.hasOwn(routes,job)&&Object.hasOwn(routes[job],id)?routes[job][id]:null;
 };
 
-// Explicit successor identities for the duplicate Ninja cards. Never infer
-// equivalence merely from similar names or apply this map to another branch.
+// Explicit successors only: never infer equivalence from similar names.
 export function successorBuildId(fromJob,toJob,id){
+ if(fromJob==='gunslinger'&&toJob==='rebellion'&&id==='gun-pistol')return 'reb-desperado';
  if(fromJob==='ninja'&&['kagerou','oboro'].includes(toJob)){
   if(id==='ninja-shuriken')return 'ninja-physical';
   if(id==='ninja-element')return 'ninja-magic';
@@ -895,8 +895,10 @@ export function successorBuildId(fromJob,toJob,id){
  return id;
 }
 
-// Full-route audit: identify the authored Ninja foundation for a later card.
+// Full-route audit: identify compatible foundations for later cards.
 export function foundationBuildId(finalJob,stage,id){
+ if(finalJob==='rebellion'&&stage==='gunslinger'&&id==='reb-desperado')return 'gun-pistol';
+ if(finalJob==='runeKnight'&&['knight','lordKnight'].includes(stage)&&id==='rk-blade')return 'knight-dragon';
  if(stage==='ninja'&&['kagerou','oboro'].includes(finalJob)){
   if(['kagerou-blade','oboro-blade'].includes(id))return 'ninja-physical';
   if(['kagerou-ice','oboro-illusion'].includes(id))return 'ninja-magic';

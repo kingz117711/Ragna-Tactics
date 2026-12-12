@@ -14,10 +14,46 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     assert.equal(route.stages.at(-1).job,route.job);
     assert.equal(route.stages.at(-1).build,route.build);
     assert.equal(route.stages.at(-1).matched,true);
-    if(['priest','highPriest','champion','ninja','hunter','sniper','archBishop'].includes(route.job)||
+    if(['priest','highPriest','champion','ninja','hunter','sniper','archBishop','swordsman','mage','archer','thief','knight','assassin'].includes(route.job)||
       (['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)))
       assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
     const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
+    if(route.job==='swordsman')assert.equal(achieved.bash,10);
+    if(route.job==='mage'&&route.build==='mage-bolts'){
+      assert.equal(achieved.fire_bolt,10);assert.equal(achieved.cold_bolt,10);
+    }
+    if(route.job==='mage'&&route.build==='mage-control'){
+      assert.equal(achieved.frost_diver,10);assert.equal(achieved.fire_wall,10);
+    }
+    if(route.job==='archer'){
+      assert.equal(achieved.double_strafe,10);assert.equal(achieved.improve_concentration,10);
+      if(route.build==='archer-volley')assert.equal(achieved.arrow_shower,10);
+    }
+    if(route.job==='thief'&&route.build==='thief-assassin')assert.equal(achieved.double_attack,10);
+    if(route.job==='thief'&&route.build==='thief-trickster'){
+      assert.equal(achieved.sand_attack,10);assert.equal(achieved.th_throw_stone,7);
+    }
+    if(route.job==='knight'&&route.build==='knight-spear'){
+      assert.equal(achieved.pierce,10);assert.equal(achieved.brandish_spear,10);
+    }
+    if(route.job==='knight'&&route.build==='knight-dragon')assert.equal(achieved.bowling_bash,10);
+    if(route.job==='assassin'&&route.build==='assassin-katar'){
+      assert.equal(achieved.katar_mastery,10);assert.equal(achieved.sonic_blow,10);assert.equal(achieved.grimtooth,10);
+    }
+    if(route.job==='assassin'&&route.build==='assassin-poison'){
+      assert.equal(achieved.enchant_poison,10);assert.equal(achieved.meteor_assault,10);
+    }
+    if(route.job==='runeKnight'&&route.build==='rk-blade'){
+      assert.equal(route.stages.find(s=>s.job==='knight').build,'knight-dragon');
+      assert.equal(achieved.bowling_bash,10);
+    }
+    if(route.job==='rebellion'&&route.build==='reb-desperado'){
+      const foundation=route.stages.find(s=>s.job==='gunslinger');
+      assert.equal(foundation.build,'gun-pistol');
+      const goals=Object.fromEntries(foundation.achieved.map(g=>[g.id,g.rank]));
+      assert.equal(goals.gunslinger_rapid,10);
+      assert.equal(achieved.gunslinger_desperado,mode==='cap'?10:4);
+    }
     if(route.job==='archBishop'){
       for(const id of ['coluceo_heal','highness_heal','praefatio'])assert.equal(achieved[id],10,`${route.build} ${id}`);
       if(route.build==='ab-duple'){assert.equal(achieved.duple_light,10);assert.equal(achieved.aspen,5);}
