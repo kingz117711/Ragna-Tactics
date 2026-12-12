@@ -9,6 +9,7 @@ import { GEAR_ITEMS } from '../src/data.js';
 import { transactGearEnchant } from '../src/gear-enchant-transaction.js';
 
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState} from '../src/gear-enchant-save.js';
+import {TAVERN_ROW_PREFIX,hasTavernPrefix,hasTavernState} from '../src/tavern-save-protocol.js';
 export {GEAR_ENCHANT_ROW_PREFIX};
 const MAX_BYTES=2_000_000;
 
@@ -34,7 +35,8 @@ export async function commitGearEnchant(db,{
   const state=claim?.state??transactGearEnchant(envelope.state,GEAR_ITEMS,command,authority??{});
   if(!state)return {ok:false,status:422};
   const updated={...envelope,state,savedAt:Math.max(now,envelope.savedAt)};
-  const prefix=hasJobCatchUp(state)?(fieldReader?CATCH_UP_FIELD_PREFIX:CATCH_UP_GEAR_PREFIX):retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
+  const prefix=hasTavernState(state)||hasTavernPrefix(row.envelope)?TAVERN_ROW_PREFIX:
+    hasJobCatchUp(state)?(fieldReader?CATCH_UP_FIELD_PREFIX:CATCH_UP_GEAR_PREFIX):retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
   const raw=prefix+JSON.stringify(updated);
   if(new TextEncoder().encode(raw).byteLength>MAX_BYTES)return {ok:false,status:413};
   const oldBody=row.envelope.startsWith('rt-card-v')?row.envelope.slice(row.envelope.indexOf(':')+1):row.envelope;

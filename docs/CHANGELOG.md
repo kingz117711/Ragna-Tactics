@@ -6,6 +6,33 @@
 - Show different native previews for destinations, hostile areas and ally support, and reject invalid targets before spending SP. Frost Nova and Rolling Cutter cast around the adventurer without a mob click.
 - Keep Double Strafe hit labels separate from the total when a slow frame skips over a beat; retain original sound and damage.
 
+## Tavern roster and safer auto-attack targeting
+
+- Auto-attack stops walking past closer monsters to reach a far lock. The
+  switch rules now compare an absolute gap (the locked target must be more than
+  1.25 units farther than a reachable alternative) instead of a shrinking
+  relative band, and the mid-cooldown path tracks a nearer clear-path target as
+  well - so a character that pulls a distant aggro target turns onto the first
+  eligible mob in reach instead of crossing the whole pack. Both switch paths
+  apply to auto modes; a manually clicked FOCUS target stays locked until it is
+  released, and leader-following and lowest-HP boss hunting keep their rules.
+- New: the Tavern stores active adventurers. One account keeps its milestone-
+  gated active roster (2-5 heroes) plus up to 10 resting guests; stored heroes
+  keep every progress field (level, job, skills, gear, EXP) and can rejoin or
+  be dismissed at any time. Storing requires at least two active heroes, a free
+  guest slot, and a standing hero; stored heroes are detached from live parties
+  (a stored party leader hands leadership to the next member).
+- New: hiring a fresh Lv. 1 Novice from the Tavern. The first recruit is free,
+  then each lifetime recruit costs 5,000 Zeny, capped at 50,000; Recall is
+  always free. Character IDs stay unique across the active roster and guests.
+- Save protocol: the first store moves the save to state version 2 and the
+  cloud row to the fixed-width `rt-card-vT:` generation. Older readers refuse a
+  v2 state instead of dropping guests, and the Worker rejects read, write and
+  delete of vT rows unless the client advertises `tavernProtocol=1`; feature
+  rows never inherit the Tavern marker and a Tavern row never downgrades.
+- New: `tests/tavern.test.js`, `tests/tavern-cloud.test.js`, and auto-attack
+  targeting tests in `tests/auto-battle.test.js`.
+
 ## Wardrobe coverage and release safety
 
 - Restore all four cosmetic slots across the 57 selectable jobs, preserving original asset pixels and saved accessory IDs.

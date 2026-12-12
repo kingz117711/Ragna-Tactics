@@ -1,4 +1,5 @@
 import {CARRY_LIMIT,POTION_IDS} from './travel-supplies.js';
+import {TAVERN_ROW_PREFIX} from './tavern-save-protocol.js';
 
 // v3 is a protected storage generation, not a new save-envelope version.
 // Previous Workers already refuse unknown rt-card-v* rows.
@@ -27,5 +28,5 @@ export function potionCarryShape(state){
 }
 
 export function hasPotionCarryPrefix(raw){
-  return typeof raw==='string'&&raw.startsWith(POTION_CARRY_PREFIX);
+  return typeof raw==='string'&&(raw.startsWith(POTION_CARRY_PREFIX)||raw.startsWith(TAVERN_ROW_PREFIX));
 }

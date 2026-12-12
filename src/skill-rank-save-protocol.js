@@ -1,4 +1,5 @@
 import {CATCH_UP_RANK_PREFIX} from './job-catch-up-protocol.js';
+import {TAVERN_ROW_PREFIX} from './tavern-save-protocol.js';
 import {SKILLS} from './skills-catalog.js';
 import {GEAR_ITEMS} from './data.js';
 import {FOOTWEAR_ROLL_ID,footwearRollRange} from './footwear-walking.js';
@@ -26,7 +27,7 @@ export function needsExpandedSkillReader(state){
 }
 
 export function hasSkillRankPrefix(raw){
-  return typeof raw==='string'&&(raw.startsWith(SKILL_RANK_ROW_PREFIX)||raw.startsWith(CATCH_UP_RANK_PREFIX));
+  return typeof raw==='string'&&(raw.startsWith(SKILL_RANK_ROW_PREFIX)||raw.startsWith(CATCH_UP_RANK_PREFIX)||raw.startsWith(TAVERN_ROW_PREFIX));
 }
 
 // Scoped to the changed fields: the legacy save route remains compatible

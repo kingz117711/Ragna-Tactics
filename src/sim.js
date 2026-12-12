@@ -98,6 +98,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,roamingRankedSpawnPoint,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
+import {TAVERN_STATE_VERSION,TAVERN_GUEST_LIMIT,tavernHireCost} from './tavern-save-protocol.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, withBuildTrainingFallback, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
@@ -1099,6 +1100,16 @@ export function rosterLimit(s) {
   // Saved grandfathered unlocks remain valid, without granting new boss-based slots.
   return Math.min(5, Math.max(earned, goals.legacyRosterLimit || 2, s.characters.length));
 }
+// IDs stay unique across the active roster and Tavern guests, so stored
+// characters never collide with a later recruit.
+function nextAdventureId(s) {
+  let max = 0;
+  for (const c of [...s.characters, ...(s.tavern?.guests ?? [])]) {
+    const n = Number(/^c(\d+)$/.exec(String(c.id))?.[1]);
+    if (Number.isSafeInteger(n) && n > max) max = n;
+  }
+  return 'c' + (max + 1);
+}
 export function advanceExpeditionGoals(s) {
   const goals = s.milestones;
   const starters = s.characters.filter(c => c.id === 'c1' || c.id === 'c2');
@@ -1246,9 +1257,46 @@ function applyCommand(s, cmd) {
     if (s.characters.length >= rosterLimit(s)) return 'Complete milestones to unlock another slot.';
     const name = String(cmd.name || '').trim().slice(0, 20);
     if (!name) return 'Give your new Novice a name.';
-    const id = 'c' + (s.characters.length + 1);
-    s.characters.push(character(id, name, cmd.sex === 'f' ? 'f' : 'm'));
-    log(s, name + ' joined as a Novice.'); return null;
+    // Lifetime hiring fee: first recruit free, then a scaling Zeny cost.
+    s.milestones.recruitsHired ??= 0;
+    const cost = tavernHireCost(s.milestones.recruitsHired);
+    if (cost > s.inventory.zeny) return `Hiring costs ${cost} Zeny. You have ${s.inventory.zeny}.`;
+    s.inventory.zeny -= cost;
+    s.milestones.recruitsHired += 1;
+    s.characters.push(character(nextAdventureId(s), name, cmd.sex === 'f' ? 'f' : 'm'));
+    log(s, name + ' joined as a Novice' + (cost ? ` for ${cost} Zeny.` : '.')); return null;
+  }
+  if (cmd.type === 'tavern-store') {
+    const c = s.characters.find(v => v.id === cmd.id);
+    if (!c) return 'Choose an adventurer to rest at the Tavern.';
+    if (s.characters.length < 2) return 'At least one adventurer must stay with you.';
+    if (c.hp <= 0 || c.status === 'down') return 'Revive this adventurer before resting them at the Tavern.';
+    s.tavern ||= { version: 1, guests: [] };
+    if (s.tavern.guests.length >= TAVERN_GUEST_LIMIT) return 'The Tavern is full. Dismiss a guest to make room.';
+    s.version = TAVERN_STATE_VERSION;
+    // Fully detach from live play; the whole character object travels intact.
+    c.mapId = null; c.status = 'camp'; c.order = 'farm'; c.targetId = null;
+    c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0;
+    c.partyId = null; delete c.supportId; cleanParties(s); c.home = { x: 0, y: 0 };
+    s.characters.splice(s.characters.indexOf(c), 1);
+    s.tavern.guests.push(c);
+    log(s, c.name + ' will rest at the Tavern.'); return null;
+  }
+  if (cmd.type === 'tavern-recall') {
+    const guests = s.tavern?.guests ?? [];
+    const index = guests.findIndex(v => v.id === cmd.id);
+    if (index < 0) return 'That adventurer is not resting at the Tavern.';
+    if (s.characters.length >= rosterLimit(s)) return 'No roster slot is open. Rest an adventurer first.';
+    const [back] = guests.splice(index, 1);
+    s.characters.push(back);
+    log(s, back.name + ' rejoins the roster.'); return null;
+  }
+  if (cmd.type === 'tavern-dismiss') {
+    const guests = s.tavern?.guests ?? [];
+    const index = guests.findIndex(v => v.id === cmd.id);
+    if (index < 0) return 'That adventurer is not resting at the Tavern.';
+    const [gone] = guests.splice(index, 1);
+    log(s, gone.name + ' departs the Tavern for good.'); return null;
   }
   if (cmd.type === 'bounty-accept') {
     ensureRecords(s);
@@ -5328,19 +5376,30 @@ function tickCharacter(s, c, dt) {
       ? map.monsters.find(m => m.id === leader.targetId && allowed(m)) : null;
     if (assisted) target = assisted;
     const readyForBasic = c.attackTimer <= 0;
-    // During cooldown, only reconsider an independent Nearest chase if
-    // another eligible enemy is already within weapon reach. Cheap range
-    // checks keep this out of the full path/target scan for distant mobs.
-    if (!readyForBasic && target && !assisted && pref === 'nearest' && !stationary && !inWeaponReach(target)) {
+    // During cooldown, only reconsider an independent chase if
+    // another eligible enemy is already within weapon reach, or sits clearly
+    // closer than the lock with a clear approach. Cheap range checks keep
+    // this out of the full path/target scan for distant mobs.
+    if (!readyForBasic && target && !assisted && pref !== 'lowest' && !stationary && !inWeaponReach(target)) {
       let bestSquare=st.range*st.range;
-      let nearby=null;
+      let nearby=null,closer=null,closerSquare=Infinity;
+      const switchGap=distance(c,target)-1.25;
       for (const m of map.monsters) {
         if (m===target || m.hp<=0) continue;
         const dx=m.x-c.x,dy=m.y-c.y,square=dx*dx+dy*dy;
-        if (square>bestSquare || (nearby&&square===bestSquare) || !allowed(m) || !inWeaponReach(m)) continue;
-        nearby=m;bestSquare=square;
+        if (square<=bestSquare && allowed(m) && inWeaponReach(m)) {
+          if(nearby&&square>=bestSquare)continue;
+          nearby=m;bestSquare=square;continue;
+        }
+        // A clearly closer eligible enemy with a clear approach beats the
+        // lock even outside weapon reach. The absolute gap only ever moves
+        // the lock nearer, so it cannot flip back and forth.
+        if(closer||switchGap<=0||square>=switchGap*switchGap||square>=closerSquare||
+           !allowed(m)||!sameFloorRoom(c.mapId,c,m)||!clearFloorLine(c.mapId,c,m))continue;
+        closer=m;closerSquare=square;
       }
       if (nearby) target=nearby;
+      else if (closer) target=closer;
     }
     if (auto.enabled && (!target || (readyForBasic && !inWeaponReach(target)))) {
       const candidates = map.monsters.filter(allowed);
@@ -5350,11 +5409,14 @@ function tickCharacter(s, c, dt) {
       const choices = reachable.length ? reachable : target ? [] : candidates;
       if (pref === 'lowest') choices.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
       else choices.sort((a, b) => distance(c, a) - distance(c, b));
-      if (!choices.length && target && !assisted && pref === 'nearest' && !stationary) {
-        // While chasing, a materially closer enemy with a clear approach can
-        // beat the old lock. The gap keeps nearly tied targets from flipping.
+      if (!choices.length && target && !assisted && pref !== 'lowest' && !stationary) {
+        // While chasing, a clearly closer enemy with a clear approach can
+        // beat the old lock. The absolute gap keeps nearly tied targets from
+        // flipping and never blocks a legitimate switch just because the lock
+        // is far away: a proportional rule made long chases walk past mobs
+        // that were only slightly nearer.
         let bestDistance = distance(c, target);
-        const switchWithin = Math.min(bestDistance - 1.25, bestDistance * 0.7);
+        const switchWithin = bestDistance - 1.25;
         for (const mob of candidates) {
           const d = distance(c, mob);
           if (d >= switchWithin || d >= bestDistance || !sameFloorRoom(c.mapId,c,mob) ||
