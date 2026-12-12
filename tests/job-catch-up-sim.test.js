@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,command,gainExp,setJobCatchUpAdmission} from '../src/sim.js';
 import {autoSkillPlan} from '../src/skill-training.js';
+import {skillRefundQuote,skillRefundProgress} from '../src/skill-refund.js';
 import {jobNeed,skillPointsFor} from '../src/data.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 
@@ -52,7 +53,7 @@ test('experimental selected catch-up pauses current EXP and supports manual owne
  assert.match(command(s,{type:'job-catch-up-learn',ids:[c.id],stage:'gunslinger',skillId:'rl_fire_dance'}),/owned/);
  assert.equal(command(s,{type:'job-catch-up-learn',ids:[c.id],stage:'gunslinger',skillId:'gun_coin'}),null);
  assert.equal(c.jobCatchUp.stages.gunslinger.points,0);assert.equal(skillPointsFor(c),current);
- assert.match(command(s,{type:'full-skill-refund',ids:[c.id]}),/unavailable/);
+ assert.match(command(s,{type:'full-skill-refund',ids:[c.id]}),/Finish earlier-job catch-up/);
 }));
 
 test('experimental invalid ledgers are rejected on load, not silently trusted',()=>withAdmission(()=>{
@@ -87,3 +88,38 @@ test('experimental earlier-job progress survives a further promotion',()=>withAd
  const loaded=decodeSave(encodeSave(s)).state.characters[0];
  assert.deepEqual(loaded.jobCatchUp,c.jobCatchUp);
 }));
+
+test('reset policy blocks unfinished catch-up but allows it after earned points are fully spent',()=>withAdmission(()=>{
+ const {s,c}=prepare();
+ assert.equal(skillRefundQuote(c),null);
+ assert.equal(command(s,{type:'job-catch-up-select',ids:[c.id],stage:'gunslinger'}),null);
+ const total=Array.from({length:10},(_,i)=>jobNeed(40+i,'gunslinger')).reduce((a,b)=>a+b,0);
+ gainExp(s,c,0,total);
+ const quote=skillRefundQuote(c);assert.ok(quote);
+ assert.equal(command(s,{type:'full-skill-refund',ids:[c.id],expected:quote.key}),null);
+ assert.equal(c.jobCatchUp,undefined);assert.ok(skillRefundProgress(c));
+}));
+
+test('turning on former-job auto-training spends existing eligible earlier points, not current points',()=>withAdmission(()=>{
+ const {s,c}=prepare({auto:false});
+ assert.equal(command(s,{type:'job-catch-up-select',ids:[c.id],stage:'gunslinger'}),null);
+ gainExp(s,c,0,jobNeed(40,'gunslinger'));
+ assert.equal(c.jobCatchUp.stages.gunslinger.points,1);const current=skillPointsFor(c);
+ assert.equal(command(s,{type:'job-catch-up-auto',ids:[c.id],stage:'gunslinger',enabled:true}),null);
+ assert.equal(c.jobCatchUp.stages.gunslinger.points,0);assert.equal(skillPointsFor(c),current);
+}));
+
+test('authoritative MVP payout honors saved catch-up selection even without a browser admission flag',async()=>{
+ const {soloTestPartySave}=await import('./fixtures/mvp-native-replay.mjs');
+ const {applySoloMvpOutcome}=await import('../src/sim.js');
+ const {recordEarlyPromotion,selectCatchUp}=await import('../src/job-catch-up.js');
+ const s=soloTestPartySave('baphomet'),c=s.characters[0];
+ c.job='rebellion';c.jobLevel=1;c.jobExp=0;
+ c.jobCatchUp=selectCatchUp(c.job,recordEarlyPromotion(null,'gunslinger','rebellion',40),'gunslinger');
+ c.jobCatchUp.stages.gunslinger.exp=jobNeed(40,'gunslinger')-1;
+ const boss=s.maps.arena.monsters.find(m=>m.kind==='baphomet');
+ setJobCatchUpAdmission(false);
+ assert.equal(applySoloMvpOutcome(s,{mapId:'arena',bossKind:'baphomet',field:false,expectedDefeats:0,respawnSeconds:1800,
+  hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters)}),true);
+ assert.ok(c.jobCatchUp.stages.gunslinger.level>40);
+});

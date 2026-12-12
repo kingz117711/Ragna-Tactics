@@ -32,6 +32,7 @@ for(const [job,skill,skills] of [
    assert.ok(fixture,'use walkable tiles in the same room, separated by an actual wall');
    const s=createGame(71),c=s.characters[0],issue=(type,extra={})=>command(s,{type,ids:[c.id],mapId,...extra});
    Object.assign(c,{job,level:145,jobLevel:60,skills,activeSkill:skill,activeSkills:[skill],attributes:{dex:99},autoBuffEnabled:false});
+   if(skill==='rolling_cutter')c.gear.weapon={itemId:'infiltrator_1267',refine:0,affixes:[],cards:[]};
    assert.equal(issue('deploy'),null);
    Object.assign(c,fixture.caster,{home:{...fixture.caster},hp:stats(c).hp,sp:stats(c).sp,order:'hold'});
    Object.assign(c,{tactics:{...c.tactics,autoSkill:!manual},autoBattle:{...c.autoBattle,enabled:!manual,wholeMap:true,target:'all',standing:true}});

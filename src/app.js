@@ -1,3 +1,4 @@
+import {catchUpControls} from './job-catch-up-ui.js';
 import {hasJobCatchUp} from './job-catch-up-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
@@ -6,7 +7,7 @@ import {mountActiveBuffHud} from './active-buff-hud.js';
 import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
-import {hasSkillRefund,skillRefundQuote,skillRefundProgress} from './skill-refund.js';
+import {hasSkillRefund,skillRefundQuote,skillRefundProgress,catchUpFullyCompleted} from './skill-refund.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
@@ -61,7 +62,7 @@ import { equipmentPage, groupEquipmentCopies } from './equipment-display.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, OFFLINE_CAP_LABEL, baseNeed, jobNeed } from './data.js';
-import { activeFieldBuffs, statAllocationFocus, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { setJobCatchUpAdmission, activeFieldBuffs, statAllocationFocus, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { skillRow, skillJobFilters, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -443,6 +444,9 @@ const carryWire=()=>({
   ...(fieldCardV1?{fieldCardSaveProtocol:1}:{})
 });
 const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
+// Catch-up is admitted only after a compatible reader and checkpoint handshake.
+const jobCatchUpReady=()=>currentSession?.mode==='test'||Boolean(jobCatchUpReaderReady&&skillRankV1&&cloudConflictGuard);
+setJobCatchUpAdmission(jobCatchUpReady);
 const expandedCarry=()=>potionCarryV1&&cloudReady();
 setExpandedSkillTrainingAdmission(expandedSkillTraining);
 setFootwearRollAdmission(expandedSkillTraining);
@@ -618,6 +622,12 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
+  if(cmd.type==='promote'&&!jobCatchUpReady()){
+    const c=state.characters.find(v=>v.id===ids[0]);
+    if(c&&c.job!=='novice'&&c.jobLevel<JOBS[c.job].jobLevelCap){
+      error('Connect to a compatible game session for early promotion, or reach job cap first.');return false;
+    }
+  }
   const sourceMap=cmd.mapId||renderer.mapId;
   if(soloActive){
     const order=sourceMap===soloActive.mapId&&soloActive.frame&&!soloActive.done
@@ -2579,8 +2589,9 @@ function characterSkills(c) {
     <div class="workspace-skill-launchers"><strong aria-live="polite">${points} skill point${points===1?'':'s'} available</strong>${fullSkillRefundControl(c)}</div>
     ${refundStage?`<p class="tiny muted">Spend ${refundStage.remaining} point${refundStage.remaining===1?'':'s'} in ${esc(JOBS[refundStage.job].name)}${refundStage.job===c.job?'.':' before training the next job.'}</p>`:''}
     ${autoSkillControls(c)}
+    ${catchUpControls(c,{enabled:jobCatchUpReady()})}
   </section>
-    <section class="sheet-skill-section" aria-labelledby="sheet-tree-title"><h3 id="sheet-tree-title">Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c,{train:true})}</section>
+    <section class="sheet-skill-section" aria-labelledby="sheet-tree-title"><h3 id="sheet-tree-title">Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c,{train:true,catchUp:jobCatchUpReady()})}</section>
     <section class="sheet-skill-section" aria-label="Auto-Cast and Auto-Buff setup"><div class="sheet-combo">${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}</div></section>
     <section class="sheet-skill-section" aria-labelledby="sheet-build-title"><h3 id="sheet-build-title">Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
     <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div></section>`);
@@ -2840,7 +2851,7 @@ function fullSkillRefundControl(c){
   const hasRanks=Object.keys(c.skills??{}).some(id=>c.job==='novice'||SKILLS[id]?.job!=='novice');
   if(!hasRanks)return '';
   const resetAvailable=directSkillRefundReady()&&Boolean(skillRefundQuote(c));
-  const hint=c.mapId?'Return to camp to reset skills.':!directSkillRefundReady()?
+  const hint=!catchUpFullyCompleted(c)?'Finish earlier-job catch-up and spend its points before resetting skills.':c.mapId?'Return to camp to reset skills.':!directSkillRefundReady()?
     'Connect to a compatible cloud save to reset skills.':'Recover this adventurer before resetting skills.';
   return `<button type="button" data-review-full-skill-refund ${resetAvailable?'':'disabled'}>Reset skills</button>
     ${resetAvailable?'':`<small>${hint}</small>`}`;
@@ -2876,7 +2887,7 @@ function workspaceSkills(c) {
   const points = skillPointsFor(c);
   const filter = skillJobFilters(c.job, skillJobFilter);
   const refund=skillRefundProgress(c),refundStage=refund?.stage;
-  const training = filter.active.rows.map(([id]) => skillRow(c, id)).join('');
+  const training = filter.active.rows.map(([id]) => skillRow(c, id,{catchUp:jobCatchUpReady()})).join('');
   const builds = buildCards(c.job, c);
   const castInfo = roCastReadout(st);
   const hasLegacyTech = Boolean(c.techniques && Object.values(c.techniques.ranks || {}).some(Boolean));
@@ -2894,6 +2905,7 @@ function workspaceSkills(c) {
       ${fullSkillRefundControl(c)}
     </div>
     ${autoSkillControls(c)}
+    ${catchUpControls(c,{enabled:jobCatchUpReady()})}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
       <div>
@@ -3048,6 +3060,8 @@ function workspaceJobs(c) {
   const meetsLevels = c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
   const eligible = c.status !== 'down' && !busy && meetsLevels;
   const trainingHint = choices.length && eligible ? promotionTrainingHint(c) : '';
+  const catchUpHint=choices.length&&c.jobLevel<JOBS[c.job].jobLevelCap&&c.job!=='novice'
+    ?(jobCatchUpReady()?'You can earn missing '+JOBS[c.job].name+' levels later via Earlier-job catch-up in Skills.':'Waiting until job cap preserves earlier-job points; catch-up requires a compatible session.'):'';
   const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
   const statusBadge = !choices.length
     ? '<span class="job-gate-pill is-max">Final Advancement</span>'
@@ -3063,6 +3077,7 @@ function workspaceJobs(c) {
       <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
       <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''}. Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
       ${trainingHint ? `<small>${esc(trainingHint)}</small>` : ''}
+      ${catchUpHint ? `<small>${esc(catchUpHint)}</small>` : ''}
       ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
     </div>
   </div>`;
@@ -3620,7 +3635,9 @@ function advanceJob(id = [...selected][0]) {
     return;
   }
   const trainingHint = c.jobLevel >= gate && c.level >= promotionRequirement(c.job).baseLevel ? promotionTrainingHint(c) : '';
-  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p>${trainingHint ? `<p>${esc(trainingHint)}</p>` : ''}<form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
+  const catchUpHint=c.job!=='novice'&&c.jobLevel<JOBS[c.job].jobLevelCap
+    ?(jobCatchUpReady()?'After promoting early, select Earlier-job catch-up in Skills to earn the missing levels. Current-job EXP pauses while catching up.':'A compatible session is required for early promotion; otherwise reach the job cap first.'):'';
+  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p>${trainingHint ? `<p>${esc(trainingHint)}</p>` : ''}${catchUpHint ? `<p>${esc(catchUpHint)}</p>` : ''}<form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
   $('job-form').onsubmit = event => { event.preventDefault(); const job = new FormData(event.currentTarget).get('job'); issue({ type: 'promote', job, ids: [c.id] }, { close: true }); };
 }
 function recruit() {
@@ -5013,7 +5030,7 @@ async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   settling = true;
   const original=state, session=currentSession;
   try{
-    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
+    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),jobCatchUpAdmission:jobCatchUpReady(),mode:activeTab?'active-tab':'offline'};
     let result;
     try{
       result=await runCatchupWorker(payload,onProgress);
@@ -5224,6 +5241,21 @@ document.addEventListener('click', event => {
     else if(issue({type:'skill-auto-disable',ids:[c.id]},{quiet:true})){
       if(modal.open&&modal.dataset.page==='skills')characterSkills(c);else renderWorkspace();
       toast('Automatic training is off; learned ranks stay.');
+    }
+    return;
+  }
+  const catchUpAction=event.target.closest('[data-catchup-select],[data-catchup-auto],[data-catchup-learn]');
+  if(catchUpAction){
+    const c=selectedCharacters().length===1?selectedCharacters()[0]:null;
+    if(!c)return;
+    let cmd;
+    if(catchUpAction.dataset.catchupSelect!==undefined){
+      cmd={type:'job-catch-up-select',stage:catchUpAction.dataset.catchupActive==='true'?null:catchUpAction.dataset.catchupSelect};
+    }else if(catchUpAction.dataset.catchupAuto!==undefined){
+      cmd={type:'job-catch-up-auto',stage:catchUpAction.dataset.catchupAuto,enabled:catchUpAction.dataset.catchupEnabled!=='true'};
+    }else cmd={type:'job-catch-up-learn',stage:catchUpAction.dataset.catchupStage,skillId:catchUpAction.dataset.catchupLearn};
+    if(issue({...cmd,ids:[c.id]},{quiet:true})){
+      if(modal.open&&modal.dataset.page==='skills')characterSkills(c);else renderWorkspace();
     }
     return;
   }
@@ -6297,7 +6329,7 @@ $('import-file').onchange = async event => {
     const loaded = decodeSave(await file.text());
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -7188,6 +7220,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
     try { loaded = cloudMemoryLoad ?? loadGame(savedDevice, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    if(hasJobCatchUp(state)&&!jobCatchUpReady())throw new Error('A compatible cloud session is required to open earlier-job training safely. No progress was changed.');
     if(currentSession.mode==='cloud' && !localOnly && cardSaveCapable && !isProtectedCardSave(currentKeys)){
       const keys=await seedCardSaveWithOverflow(localStorage,overflowSaves,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null});
       if(keys)currentKeys=keys;

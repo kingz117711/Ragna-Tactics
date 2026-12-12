@@ -5,7 +5,7 @@ import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
 import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
 import {isDoubleStrafe,recordVolleyDamage,damageVolleyCue,damageVolleyDuration} from './multi-hit-presentation.js';
 import {approvedFieldNativeCue} from './approved-field-native-fx.js';
-import {skillRefundProgress,skillRefundQuote} from './skill-refund.js';
+import {skillRefundProgress,skillRefundQuote,catchUpFullyCompleted} from './skill-refund.js';
 import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
 import {trackStagedFieldKill} from './field-card-earnings.js';
 import {archbishopFieldKind} from './archbishop-original-fx.js';
@@ -1636,7 +1636,7 @@ function applyCommand(s, cmd) {
       return 'Automatic training is holding skill points for later ranks. Train them manually before advancing, or keep levelling to preserve the build plan.';
     const wasNovice=c.job==='novice';
     let catchUp=null;
-    if(catchUpAdmission&&(c.jobCatchUp||c.jobLevel<JOBS[c.job].jobLevelCap)){
+    if(catchUpAdmission()&&(c.jobCatchUp||c.jobLevel<JOBS[c.job].jobLevelCap)){
       try{catchUp=recordEarlyPromotion(c.jobCatchUp,c.job,cmd.job,c.jobLevel,
         {buildId:c.buildId,auto:autoSkillEnabled(c)});}
       catch{return 'Earlier-job training data is invalid; promotion was not applied.';}
@@ -1918,7 +1918,7 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='job-catch-up-select'){
-    if(!catchUpAdmission)return 'Earlier-job catch-up is not available yet.';
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
     if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
     const c=selected[0];
     if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
@@ -1926,8 +1926,18 @@ function applyCommand(s, cmd) {
     catch{return 'Choose an available earlier-job training stage.';}
     return null;
   }
+  if(cmd.type==='job-catch-up-auto'){
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0],stage=cmd.stage,row=c.jobCatchUp?.stages?.[stage];
+    if(!validCatchUpLedger(c.job,c.jobCatchUp)||!row?.buildId||typeof cmd.enabled!=='boolean')return 'Choose an available earlier-job build.';
+    if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
+    c.jobCatchUp={...c.jobCatchUp,stages:{...c.jobCatchUp.stages,[stage]:{...row,auto:cmd.enabled}}};
+    if(cmd.enabled)autoTrainCatchUp(s,c,stage);
+    return null;
+  }
   if(cmd.type==='job-catch-up-learn'){
-    if(!catchUpAdmission)return 'Earlier-job catch-up is not available yet.';
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
     if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
     const c=selected[0],error=catchUpTrainingError(c,cmd.stage,cmd.skillId);
     if(error)return error;
@@ -1956,10 +1966,11 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='full-skill-refund'){
-    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
     const c=selected[0],reset=skillRefundQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review your skills at camp again before resetting.';
+    delete c.jobCatchUp;
     c.skills=reset.kept;
     c.skillRefundJob=c.job;
     delete c.skillResetJob;
@@ -1977,12 +1988,13 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='ordered-skill-rebuild'){
-    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to rebuild skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&orderedSkillRebuildStep(c,cmd.stages);
     if(!plan?.ready||plan.key!==cmd.expected)return 'Finish reviewing all earlier job points at camp before resetting.';
     if(Object.entries(plan.draft).some(([id,rank])=>rank>learnedRank(c,id)&&!mayTrainSkillRank(id,rank)))
       return 'Connect to a compatible cloud save to train those ranks.';
+    delete c.jobCatchUp;
     c.skills=plan.draft;
     c.skillPointCarry=plan.quote.carry;
     c.skillResetJob=c.job;
@@ -1999,7 +2011,6 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='current-job-skill-reset'){
-    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
     const c=selected[0], reset=!skillRefundProgress(c)&&currentJobSkillResetQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review the current job skills at camp before resetting.';
@@ -2018,11 +2029,12 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='earlier-job-retrain'){
-    if(selected.some(c=>c.jobCatchUp))return 'Skill resets are unavailable while earlier-job catch-up is being tested.';
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to retrain skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
     if(!plan||plan.key!==cmd.expected)return 'Review your earlier job skill changes at camp before applying.';
     if(plan.changes.some(({id,from,to})=>to>from&&!mayTrainSkillRank(id,to)))return 'Connect to a compatible cloud save to train those ranks.';
+    delete c.jobCatchUp;
     c.skills=plan.draft;
     c.activeSkills=activeSlots(c);
     c.activeSkill=c.activeSkills[0]??null;
@@ -2691,8 +2703,8 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
 
 // Experimental until the cloud reader and user-facing controls are ready.
-let catchUpAdmission=false;
-export function setJobCatchUpAdmission(enabled){catchUpAdmission=enabled===true;}
+let catchUpAdmission=()=>false;
+export function setJobCatchUpAdmission(enabled){catchUpAdmission=typeof enabled==='function'?enabled:()=>enabled===true;}
 
 // Same rank application for manual and confirmed automatic learning.
 function trainRank(c,id){
@@ -2757,7 +2769,7 @@ function applyAutoSkillPlan(s,c,plan){
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
   c.exp += exp;
-  if(catchUpAdmission&&c.jobCatchUp?.selected&&validCatchUpLedger(c.job,c.jobCatchUp))
+  if(catchUpAdmission()&&c.jobCatchUp?.selected&&validCatchUpLedger(c.job,c.jobCatchUp))
     jobExp=gainCatchUpExperience(s,c,jobExp);
   c.jobExp += jobExp;
   while (c.level < MAX_BASE_LEVEL && c.exp >= baseNeed(c.level)) {
@@ -2953,7 +2965,13 @@ const soloRetinueHits=new WeakMap();
 export function trackSoloMvpFinalHit(s,mapId){soloProofRuns.set(s,mapId);}
 export function soloMvpRetinueHits(s){return soloRetinueHits.get(s)??[];}
 export function soloMvpFinalHit(s){return soloFinalHits.get(s)??null;}
-export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[],plainDrops=false,forgeGear=false,armoryGear=false}){
+// This synchronous authoritative replay must honor already-saved catch-up
+// selections even though the encounter worker is not the browser session.
+export function applySoloMvpOutcome(s,options){
+  const previous=catchUpAdmission;catchUpAdmission=()=>true;
+  try{return applySoloMvpOutcomeInternal(s,options);}finally{catchUpAdmission=previous;}
+}
+function applySoloMvpOutcomeInternal(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[],plainDrops=false,forgeGear=false,armoryGear=false}){
   const map=s.maps[mapId];
   const boss=map?.monsters.find(m=>m.kind===bossKind&&Boolean(m.isFieldMvp)===field);
   const killer=s.characters.find(c=>c.id===hit?.killer&&c.mapId===mapId);

@@ -1,3 +1,4 @@
+import {catchUpFullyCompleted} from './skill-refund.js';
 // A full earlier-job reset cannot infer a new pool from older saves.
 // Preview a same-budget retraining plan rather than minting transferable ranks.
 import {JOBS,SKILLS,canLearnSkill,learnedRank,prereqMet,skillPointsFor,skillUnlockLevel,promotionRequirement} from './data.js';
@@ -11,7 +12,7 @@ const weakensPrereqs=(old,draft,def)=>
   (def.prereqAny?.length&&Math.min(...def.prereqAny.map(([id,min])=>gap(draft,id,min)))>
     Math.min(...def.prereqAny.map(([id,min])=>gap(old,id,min))));
 function partition(c,stage){
- if(!c||c.mapId||c.hp<=0||c.status==='down'||c.cast||stage===c.job||stage==='novice'||
+ if(!c||!catchUpFullyCompleted(c)||c.mapId||c.hp<=0||c.status==='down'||c.cast||stage===c.job||stage==='novice'||
     !Object.hasOwn(JOBS,stage)||!chainOf(c.job).includes(stage)||!Number.isInteger(c.skillPointCarry))return null;
  const ids=Object.keys(c.skills??{});
  const isEarlier=id=>SKILLS[id]&&SKILLS[id].job!==c.job&&canLearnSkill(c.job,id);
@@ -72,7 +73,7 @@ function rebuildStage(job,stage,budget){
   .filter(choice=>choice.maxRank>0)};
 }
 export function orderedSkillRebuildQuote(c){
- if(!c||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
+ if(!c||!catchUpFullyCompleted(c)||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
  const previous=earlierLine(c.job);
  if(!previous.length)return null;
  const fixed={};

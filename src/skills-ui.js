@@ -1,3 +1,4 @@
+import {catchUpTrainingError} from './job-catch-up.js';
 import {skillRefundProgress} from './skill-refund.js';
 import {canEditFieldLoadout} from './field-loadout.js';
 import {jobChain} from "./skillcore.js";
@@ -169,7 +170,7 @@ export function skillJobFilters(job, requested = 'all') {
   return { options, active };
 }
 
-export function skillRow(c, id) {
+export function skillRow(c, id, {catchUp=false}={}) {
   const { def, rank, next, need, maxed, locked, active, canLearn, canEdit, missing, points, refundReason } = skillGate(c, id);
   if (!def) return '';
   const isPassive = def.shape === 'passive';
@@ -201,6 +202,7 @@ export function skillRow(c, id) {
     </div>
     <div class="skill-row-actions">
       <button type="button" class="skill-level-button" data-workspace-learn="${esc(id)}" aria-label="${maxed ? esc(def.name)+' is maxed' : 'Raise '+esc(def.name)+' to level '+next}" title="${reason || 'Spend one skill point'}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : '+'}</button>
+      ${catchUp&&c.jobCatchUp?.stages?.[def.job]&&c.jobCatchUp.stages[def.job].points>0?`<button type="button" data-catchup-learn="${esc(id)}" data-catchup-stage="${esc(def.job)}" title="${esc(catchUpTrainingError(c,def.job,id)||'Spend an earlier-job point')}" ${catchUpTrainingError(c,def.job,id)?'disabled':''}>Earlier +</button>`:''}
       ${isPassive
         ? `<span class="skill-passive-state">${rank > 0 ? 'Always active' : 'Passive bonus'}</span>`
         : `<button data-workspace-active="${esc(id)}" ${canEdit && rank > 0 ? '' : 'disabled'}>${activeSkillId(c) === id ? 'Casting' : rank > 0 ? 'Cast first' : 'Not learned'}</button>
@@ -211,7 +213,7 @@ export function skillRow(c, id) {
 
 // The skill tree, grouped by job tier. Every node lists its prerequisites so a
 // player can read the dependency chain the way the in-game RO tree shows it.
-export function skillTree(c, {train=false}={}) {
+export function skillTree(c, {train=false,catchUp=false}={}) {
   const catalog = skillCatalog(c.job);
   if (!catalog.length) return '<p>No skills are available on this line yet.</p>';
   const groups = new Map();
@@ -235,6 +237,7 @@ export function skillTree(c, {train=false}={}) {
           <button type="button" data-workspace-learn="${esc(id)}"
             aria-label="${esc(rank>=def.maxRank?`${def.name} is maxed`:`Raise ${def.name} to level ${rank+1}`)}"
             title="${esc(trainingProblem||'Spend one skill point')}" ${trainingProblem?'disabled':''}>${rank>=def.maxRank?'Maxed':'+'}</button>
+          ${catchUp&&c.jobCatchUp?.stages?.[def.job]&&c.jobCatchUp.stages[def.job].points>0?`<button type="button" data-catchup-learn="${esc(id)}" data-catchup-stage="${esc(def.job)}" title="${esc(catchUpTrainingError(c,def.job,id)||'Spend an earlier-job point')}" ${catchUpTrainingError(c,def.job,id)?'disabled':''}>Earlier +</button>`:''}
           ${trainingProblem&&rank<def.maxRank?`<small class="skill-reason">${esc(trainingProblem)}</small>`:''}
         </div>`:'';
         const foundation=firstJobTrainingGate(c,id);
