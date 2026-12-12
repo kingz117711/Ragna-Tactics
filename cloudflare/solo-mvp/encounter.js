@@ -1,3 +1,4 @@
+import {JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../../src/job-catch-up-protocol.js';
 import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader} from '../../src/armory-save-admission.js';
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
@@ -57,7 +58,7 @@ export async function soloStartEnd(request,env,authenticate){
  catch{return reply({error:'invalid action'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return reply({error:'invalid action'},400);
  const [_,kind,action]=m,stub=env.SOLO_MVP.get(env.SOLO_MVP.idFromName(JSON.stringify([user.id,kind])));
- return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',kind,action,input})});
+ return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',catchUpReader:new URL(request.url).searchParams.get(JOB_CATCH_UP_READER)==='1',kind,action,input})});
 }
 
 const generationFor=row=>(row?.generation??0)+1;
@@ -105,7 +106,7 @@ export class SoloStartEnd {
   this.serial=run.catch(()=>{});
   return run;
  }
- async apply({owner,ownerUsername,armoryReader=false,kind,action,input}){
+ async apply({owner,ownerUsername,armoryReader=false,catchUpReader=false,kind,action,input}){
   const {DB:db}=this.env;
   if(action==='settle'&&typeof input.id==='string'){
    const prior=await db.prepare('SELECT result FROM solo_mvp_attempts WHERE owner=? AND kind=? AND id=?').bind(owner,kind,input.id).first();
@@ -128,6 +129,7 @@ export class SoloStartEnd {
     if(hasGearEnchantPrefix(current.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before starting this encounter.'},428);
     try{const read=await readSoloEnvelope(current.envelope);
       if(!armoryReader&&needsArmoryReader(read.state))return reply({error:ARMORY_RELOAD},428);
+      if(!catchUpReader&&hasJobCatchUp(read.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
       roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
     catch{return reply({error:'roster not on this map'},409);}
    }
@@ -231,6 +233,7 @@ export class SoloStartEnd {
   }
   const candidate=await readSoloEnvelope(save.envelope);
   if(!armoryReader&&needsArmoryReader(candidate.state))return reply({error:ARMORY_RELOAD},428);
+  if(!catchUpReader&&hasJobCatchUp(candidate.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
   const at=save.saved_at+1;
   let nextEnvelope=candidate;
   if(nativeHandoff){

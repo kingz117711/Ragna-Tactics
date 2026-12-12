@@ -1,5 +1,7 @@
 # Combat and build pass after #97
 
+> Historical balance snapshot: GX Rolling Cutter/Ripper behavior has since changed. See `docs/SKILL-FIDELITY-PLAYBOOK.md` for current behavior.
+
 This candidate increases real resolved player damage and monster HP from
 2× to 3× the unscaled units. Enemy ATK grows separately (roughly 4–14%
 above the prior tier), so defence stays useful and existing warnings remain

@@ -91,12 +91,12 @@ const routes={
   },
   burst:{
    name:'Champion Spirit Striker',fullBudget:true,rotationSkills:['asura_strike','raging_palm_strike','champion_zen','fury'],
-   goals:[['asura_strike',5],['fury',5],['chain_crush_combo',10],['champion_asura_mastery',10],['glacier_fist',10],['raging_palm_strike',10],['champion_zen',10]],
+   goals:[['asura_strike',5],['fury',5],['raging_palm_strike',10],['champion_zen',8],['champion_asura_mastery',10],['chain_crush_combo',8],['glacier_fist',2]],
    approach:'Use Zen before Raging Palm. Save Asura for a durable target instead of spending it on routine farming kills.'
   },
   sustain:{
    name:'Champion Spirit Guard',fullBudget:true,exactRotation:true,rotationSkills:['asura_strike','raging_palm_strike','glacier_fist','heal','champion_zen','fury'],
-   goals:[['asura_strike',5],['heal',10],['raging_palm_strike',10],['champion_zen',10],['champion_steel_body',10],['glacier_fist',10],['fury',5],['chain_crush_combo',10]],
+   goals:[['asura_strike',5],['heal',5],['raging_palm_strike',8],['champion_zen',8],['champion_steel_body',10],['glacier_fist',4],['fury',5],['chain_crush_combo',2]],
    approach:'Use Steel Body to survive close combat and Heal to recover. Keep Asura Strike as your finisher, with lower burst than Spirit Striker.'
   }
  },
@@ -108,9 +108,9 @@ const routes={
   get 'gc-wound'(){return this.counter;},
   ripper:{
    name:'Guillotine Cross Katar Ripper',fullBudget:true,ancestralFallback:true,gear:'Katar',gearWeaponKind:'Katar',
-   rotationSkills:['rolling_cutter','cross_ripper_slasher','sonic_blow','gx_poisoning_weapon'],
+   rotationSkills:['cross_ripper_slasher','rolling_cutter','sonic_blow','gx_poisoning_weapon'],
    goals:[['rolling_cutter',5],['cross_ripper_slasher',5],['gx_poisoning_weapon',10],['gx_poison_smoke',10],['gx_weapon_blocking',10],['gx_counter_slash',7],['gc_dark_claw',5],['cross_impact',5],['gc_hallucination_walk',5],['dark_illusion',5]],
-   approach:'Land Rolling Cutter with a katar to build charges. Cross Ripper Slasher waits for a charge and spends the stored charges on one ranged cut. Neither skill works with daggers. Prepare Poisonous Smoke on the manual bar for packs.'
+   approach:'Put Cross Ripper Slasher first in Auto Skills so it waits for a charge, then Rolling Cutter opens the combo. It deals more damage as counters build; counters last 10 seconds and are lost on movement or other skills. Neither skill works with daggers. Prepare Poisonous Smoke on the manual bar for packs.'
   },
   venom:{
    name:'Guillotine Cross Dual-Dagger Venom',fullBudget:true,ancestralFallback:true,gear:'Main-hand dagger and off-hand dagger (no shield)',gearWeaponKind:'Dagger',dualDaggers:true,
@@ -177,7 +177,7 @@ const routes={
    {ko_shadow_snare:10,ko_spell_form:10,ninja_ice:10,ninja_sixteenth_night:10,kagerou_shuriken:5,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
    'Freeze ordinary packs with Frost Weave and use the inherited elemental spells at range. Sixteenth Night shortens variable casting only.',{gearRole:'Magic',statStyle:'caster'}),
   'kagerou-blade':path('Kagerou Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
-   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,kagerou_shuriken:5,ninja_ice:10,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5},
+   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,kagerou_shuriken:5,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
    'Equip Huuma Shuriken for Swirling Petal. Lead with Kunai Explosion at range and use Kunai Splash up close.',{gearWeaponKind:'Huuma Shuriken'})
  },
  oboro:{
@@ -186,8 +186,8 @@ const routes={
    {ko_shadow_snare:10,ko_spell_form:10,oboro_dance:10,ninja_sixteenth_night:10,ko_kunai_explosion:10,ko_swirling_petal:10,ko_kunai_splash:10,nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
    'Use Veil Dance to slow enemies near you and elemental spells at range. Sixteenth Night helps variable cast time.',{gearRole:'Magic',statStyle:'caster'}),
   'oboro-blade':path('Oboro Huuma and Kunai',['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash'],
-   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,oboro_dance:10,ninja_sixteenth_night:10,nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5},
-   'Wear Huuma Shuriken for Swirling Petal and follow with a close Kunai Splash or ranged Kunai Explosion.',{gearWeaponKind:'Huuma Shuriken'})
+   {ko_throwing_form:10,ko_shadow_snare:10,ko_swirling_petal:10,ko_kunai_explosion:10,ko_kunai_splash:10,oboro_dance:10,ninja_sixteenth_night:5,nj_shuriken_training:10,ninja_shuriken:5,ninja_kunai:10,nj_huuma:5},
+   'Wear Huuma Shuriken for Swirling Petal and follow with a close Kunai Splash or ranged Kunai Explosion.',{gearWeaponKind:'Huuma Shuriken',prioritySkills:['ko_swirling_petal','ko_kunai_explosion','ko_kunai_splash','oboro_dance']})
  },
  mechanic:{
   get 'smith-forge'(){return this['mech-axe'];}, get 'mechanic-mado'(){return this['mech-mado'];},
@@ -215,20 +215,20 @@ const routes={
    {focused_arrow_strike:10,true_sight:10,wind_walk:10,falcon_assault:10,sniper_mark:10},
    'Mark a durable enemy and use Focused Arrow Strike before resuming Double Strafe. Keep True Sight active.',{gearWeaponKind:'Bow',prioritySkills:['focused_arrow_strike','sniper_mark','true_sight','wind_walk']}),
   'sniper-falcon':path('Sniper Falcon Strike',['falcon_assault','blitz_beat','focused_arrow_strike','true_sight'],
-   {falcon_assault:10,focused_arrow_strike:10,true_sight:10,wind_walk:10,sniper_mark:10,sniper_trap_calibration:10},
+   {falcon_assault:10,focused_arrow_strike:10,true_sight:10,wind_walk:9,sniper_mark:10},
    'Use Falcon Assault on priority targets and Blitz Beat on nearby groups. Warg skills come at Ranger.',{gearWeaponKind:'Bow',prioritySkills:['falcon_assault','true_sight','wind_walk']}),
   'sniper-traps':path('Sniper Trap and Focus',['ankle_snare','claymore_trap','focused_arrow_strike','wind_walk'],
-   {sniper_trap_calibration:10,wind_walk:10,focused_arrow_strike:10,true_sight:10,sniper_mark:10,falcon_assault:10},
+   {sniper_trap_calibration:10,wind_walk:10,focused_arrow_strike:10,true_sight:10,sniper_mark:10},
    'Calibrate your damage traps for packs. Use Focused Arrow Strike on priority targets.',{gearWeaponKind:'Bow',prioritySkills:['sniper_trap_calibration','wind_walk','focused_arrow_strike','true_sight','sniper_mark']})
  },
  ninja:{
   get 'ninja-physical'(){return this['ninja-shuriken'];}, get 'ninja-magic'(){return this['ninja-element'];},
   'ninja-shuriken':path('Ninja Throwing Weapons',['nj_huuma','ninja_kunai','ninja_shuriken'],
-   {nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5,nj_mastery:10,ninja_kagebunshin:5,nj_ice_spear:10},
+   {nj_shuriken_training:10,ninja_shuriken:10,ninja_kunai:10,nj_huuma:5,nj_mastery:10,ninja_kagebunshin:5},
    'Use thrown kunai and shuriken at range. Equip Huuma Shuriken for its group attack.',{gearWeaponKind:'Huuma Shuriken',prioritySkills:['ninja_kunai','nj_huuma','nj_mastery']}),
   'ninja-element':path('Ninja Elemental Arts',['nj_ice_spear','nj_wind_blade','ninja_fire','ninja_lightning'],
-   {nj_mastery:10,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10,nj_shuriken_training:10,ninja_kunai:5,nj_huuma:5},
-   'Set the element that suits your hunt first. Ninja Mastery improves SP recovery.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['ninja_kunai','nj_huuma','nj_mastery']})
+   {nj_mastery:9,nj_ice_spear:10,nj_wind_blade:10,ninja_fire:10,ninja_lightning:10},
+   'Set the element that suits your hunt first. Ninja Mastery improves SP recovery.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['nj_mastery']})
  },
  gunslinger:{
   get 'gunslinger-rifle'(){return this['gun-rifle'];},
@@ -307,7 +307,7 @@ const routes={
   get 'sura-combo'(){return this['monk-combo'];},
   'monk-combo':path('Monk Combo Brawler',['raging_trifecta','chain_combo','investigate'],
    {iron_fists:10,raging_trifecta:10,chain_combo:5,investigate:10,monk_finger_offensive:5,dodge:10,heal:10,blessing:10},
-   'Use Trifecta and Chain Combo in close combat. Investigate gives you a separate strike; train Iron Fists for steady damage.',{gear:'Knuckle or mace',stats:'STR and AGI'}),
+   'Land Trifecta, then use Chain Combo on that same enemy within five seconds. Put Chain Combo before Trifecta in Auto Skills so it can follow up; other skills cancel the opening. Investigate is a separate strike.',{gear:'Knuckle or mace',stats:'STR and AGI'}),
   'monk-asura':path('Monk Iron Fist',['investigate','monk_finger_offensive','heal','blessing'],
    {investigate:10,monk_finger_offensive:5,dodge:10,iron_fists:10,chain_combo:5,raging_trifecta:10,heal:10,blessing:10},
    'Train Dodge and Iron Fists, use Investigate up close or Finger Offensive when out of melee range, and keep Heal for emergencies. Asura Strike comes at Champion.',{gear:'Knuckle or mace',stats:'STR and VIT'})
@@ -346,14 +346,14 @@ const routes={
   'priest-support':{
    name:'High Priest Field Healer',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
    rotationSkills:['hp_benediction','high_sanctuary','heal','resurrection','assumptio'],
-   goals:[['hp_benediction',10],['high_sanctuary',10],['assumptio',10],['meditatio',10],['hp_mercy',10],['hp_holy_judgement',10],['resurrection',1]],
+   goals:[['hp_benediction',10],['high_sanctuary',10],['assumptio',10],['meditatio',10],['hp_mercy',10],['resurrection',1]],
    prioritySkills:['hp_benediction','high_sanctuary','assumptio','meditatio','hp_mercy'],
    approach:'Keep Assumptio up for protection. Use Benediction to rescue one ally, High Sanctuary for the party, and Resurrection for a fallen teammate.'
   },
   'priest-exorcist':{
    name:'High Priest Exorcist',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['hp_holy_judgement','magnus_exorcismus','lex_divina','high_sanctuary','blessing_priest'],
-   goals:[['hp_holy_judgement',10],['meditatio',10],['high_sanctuary',10],['assumptio',10],['hp_benediction',10],['hp_mercy',10]],
+   goals:[['hp_holy_judgement',10],['meditatio',10],['high_sanctuary',10],['assumptio',10],['hp_benediction',10]],
    prioritySkills:['hp_holy_judgement','meditatio','high_sanctuary','assumptio','hp_benediction'],
    approach:'Cast Holy Judgement on a priority enemy and Magnus on groups. Keep High Sanctuary for a wounded party.'
   }
@@ -378,14 +378,14 @@ const routes={
   'mage-bolts':{
    name:'Mage Elemental Bolts',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['fire_bolt','cold_bolt','lightning_bolt'],
-   goals:[['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['frost_diver',1],['fire_bolt',10],['cold_bolt',10],['increase_sp_recovery',10]],
+   goals:[['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['frost_diver',1],['fire_bolt',10],['cold_bolt',10],['increase_sp_recovery',5]],
    prioritySkills:['frost_diver','fire_ball','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
    approach:'Train the three elemental bolts. Set the best element for your hunt first in Auto Skills; invest in SP Recovery for longer fights.'
   },
   'mage-control':{
    name:'Mage Frost Control',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['frost_diver','fire_wall','lightning_bolt','cold_bolt'],
-   goals:[['frost_diver',10],['fire_wall',10],['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['cold_bolt',10],['fire_bolt',10],['increase_sp_recovery',10]],
+   goals:[['frost_diver',10],['fire_wall',10],['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',1],['cold_bolt',5],['fire_bolt',4],['increase_sp_recovery',1]],
    prioritySkills:['frost_diver','fire_ball','fire_wall','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
    approach:'Use Frost Diver on a priority target, then keep close enemies in check with Fire Wall. Save a ranged bolt for open targets.'
   }
@@ -425,13 +425,13 @@ const routes={
   'knight-spear':{
    name:'Knight Spear Vanguard',fullBudget:true,exactRotation:true,gear:'Spear',gearWeaponKind:'One-Handed Spear',stats:'STR and VIT',
    rotationSkills:['brandish_spear','pierce','spear_stab'],
-   goals:[['spear_mastery',10],['pierce',10],['spear_stab',10],['riding',1],['brandish_spear',10],['counter_attack',5],['two_hand_quicken',10],['bowling_bash',10]],
+   goals:[['spear_mastery',10],['pierce',10],['spear_stab',10],['riding',1],['brandish_spear',10],['counter_attack',3],['two_hand_quicken',5],['bowling_bash',1]],
    approach:'Use Pierce on a priority target and Brandish Spear against packs. Bowling Bash is a separate sword path.'
   },
   'knight-dragon':{
    name:'Knight Bowling Bash',fullBudget:true,exactRotation:true,gear:'Two-handed sword',gearWeaponKind:'Two-Handed Sword',stats:'STR and AGI',
    rotationSkills:['bowling_bash','counter_attack','bash'],
-   goals:[['two_hand_quicken',10],['counter_attack',5],['bowling_bash',10],['spear_mastery',10],['pierce',10],['riding',1],['spear_stab',10],['brandish_spear',10]],
+   goals:[['two_hand_quicken',10],['counter_attack',5],['bowling_bash',10],['spear_mastery',10],['pierce',8],['riding',1],['spear_stab',5],['brandish_spear',1]],
    approach:'Start with Two-Hand Quicken and Counter Attack training, then use Bowling Bash against close packs. Dragon skills come later as a Rune Knight.'
   }
  },
@@ -439,13 +439,13 @@ const routes={
   'assassin-katar':{
    name:'Assassin Katar Burst',fullBudget:true,exactRotation:true,gearWeaponKind:'Katar',stats:'STR and AGI, then LUK',
    rotationSkills:['sonic_blow','grimtooth','enchant_poison'],
-   goals:[['katar_mastery',10],['sonic_blow',10],['grimtooth',10],['enchant_poison',10],['meteor_assault',10],['cloaking',10]],
+   goals:[['katar_mastery',10],['sonic_blow',10],['grimtooth',10],['enchant_poison',10],['meteor_assault',9],['cloaking',1]],
    approach:'Use a katar for Sonic Blow and follow with Grimtooth when several enemies are nearby. Katar Mastery supports basic attacks.'
   },
   'assassin-poison':{
    name:'Assassin Dagger Poison',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'AGI and STR',
    rotationSkills:['envenom','meteor_assault','enchant_poison'],
-   goals:[['enchant_poison',10],['meteor_assault',10],['cloaking',10],['sonic_blow',10],['grimtooth',10],['katar_mastery',10]],
+   goals:[['enchant_poison',10],['meteor_assault',10],['cloaking',10],['sonic_blow',10],['grimtooth',9],['katar_mastery',1]],
    approach:'Use dagger basics between Envenom and Meteor Assault. Katar skills are an alternate training path, not part of this rotation.'
   }
  },
@@ -456,19 +456,19 @@ const routes={
   'sniper-falcon':{
    name:'Hunter Falconer',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and LUK',
    rotationSkills:['blitz_beat','double_strafe','arrow_repel'],
-   goals:[['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['beast_bane',10],['arrow_repel',5],['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5]],
+   goals:[['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['beast_bane',10],['arrow_repel',5],['ankle_snare',5],['land_mine',5],['claymore_trap',3],['skid_trap',1]],
    approach:'Train Falconry and use Blitz Beat against packs. Steel Crow improves the falcon’s damage; Warg comes at Ranger.'
   },
   'sniper-auto':{
    name:'Hunter Bow Volley',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['arrow_shower','double_strafe','arrow_repel'],
-   goals:[['beast_bane',10],['arrow_repel',5],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5]],
+   goals:[['beast_bane',10],['arrow_repel',5],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['ankle_snare',5],['land_mine',5],['claymore_trap',3],['skid_trap',1]],
    approach:'Use inherited Archer arrows for damage and Arrow Repel for spacing. Train Beast Bane before expanding into falcon or trap skills.'
   },
   'sniper-traps':{
    name:'Hunter Trap Control',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and INT',
    rotationSkills:['ankle_snare','claymore_trap','land_mine','double_strafe'],
-   goals:[['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5],['arrow_repel',5],['beast_bane',10],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10]],
+   goals:[['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5],['arrow_repel',5],['beast_bane',10],['falconry_mastery',1],['blitz_beat',10],['steel_crow',4]],
    approach:'Use Ankle Snare to pin targets and trap attacks on packs. Double Strafe is your fallback when the hunt spreads out.'
   }
  },
@@ -492,14 +492,14 @@ const routes={
   'swordsman-vanguard':{
    name:'Swordsman Vanguard',fullBudget:true,exactRotation:true,gear:'One-handed sword',stats:'STR and AGI',
    rotationSkills:['bash','magnum_break','endure'],
-   goals:[['bash',10],['sword_mastery',10],['magnum_break',10],['provoke',10],['endure',10],['sm_bash_guard',5]],
+   goals:[['bash',10],['sword_mastery',10],['magnum_break',10],['provoke',10],['endure',9],['sm_bash_guard',1]],
    prioritySkills:['bash'],
    approach:'Use Bash on one enemy and Magnum Break when several are close. Invest in Sword Mastery for steady basic attacks.'
   },
   'swordsman-guard':{
    name:'Swordsman Guard',fullBudget:true,exactRotation:true,gear:'One-handed sword and shield',stats:'VIT and STR',
    rotationSkills:['provoke','sm_bash_guard','bash','endure'],
-   goals:[['provoke',10],['sm_bash_guard',5],['endure',10],['bash',10],['sword_mastery',10],['magnum_break',10]],
+   goals:[['provoke',10],['sm_bash_guard',5],['endure',10],['bash',10],['sword_mastery',10],['magnum_break',5]],
    prioritySkills:['bash','provoke'],
    approach:'Provoke a priority enemy when protecting allies. Use the shield strike up close, then Bash between openings.'
   }
@@ -508,13 +508,13 @@ const routes={
   'thief-assassin':{
    name:'Thief Dagger Venom',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'STR and AGI',
    rotationSkills:['envenom','sand_attack'],
-   goals:[['double_attack',10],['envenom',10],['hiding',10],['sand_attack',10],['detoxify',1],['steal',10],['th_throw_stone',7]],
+   goals:[['double_attack',10],['envenom',10],['hiding',10],['sand_attack',10],['detoxify',1],['steal',8],['th_throw_stone',1]],
    approach:'Use a dagger and basic attacks for Double Attack. Envenom leaves damage over time; Sand Attack can blind a target.'
   },
   'thief-trickster':{
    name:'Thief Disruptor',fullBudget:true,exactRotation:true,gearWeaponKind:'Dagger',stats:'AGI and DEX',
    rotationSkills:['sand_attack','th_throw_stone','envenom'],
-   goals:[['sand_attack',10],['th_throw_stone',7],['steal',10],['hiding',10],['double_attack',10],['detoxify',1],['envenom',10]],
+   goals:[['sand_attack',10],['th_throw_stone',7],['steal',10],['hiding',10],['double_attack',7],['detoxify',1],['envenom',5]],
    approach:'Use Sand Attack and Throw Stone to disrupt enemies. Save Hiding and Steal for manual use when needed.'
   }
  },
@@ -522,13 +522,13 @@ const routes={
   'archer-volley':{
    name:'Archer Volley',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['arrow_shower','double_strafe','improve_concentration'],
-   goals:[['double_strafe',10],['arrow_shower',10],['improve_concentration',10],['owls_eye',10],['vultures_eye',10],['charge_arrow',1],['ac_owl',5]],
+   goals:[['double_strafe',10],['arrow_shower',10],['improve_concentration',10],['owls_eye',10],['vultures_eye',8],['charge_arrow',1],['ac_owl',1]],
    approach:'Use Arrow Shower on nearby groups and Double Strafe on one target. Improve Concentration supports your shots.'
   },
   'archer-trapper':{
    name:'Archer Spacing',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['charge_arrow','double_strafe','improve_concentration'],
-   goals:[['charge_arrow',1],['vultures_eye',10],['owls_eye',10],['double_strafe',10],['improve_concentration',10],['ac_owl',5],['arrow_shower',10]],
+   goals:[['charge_arrow',1],['vultures_eye',10],['owls_eye',10],['double_strafe',10],['improve_concentration',10],['ac_owl',5],['arrow_shower',4]],
    approach:'Keep a clear lane and use Charge Arrow when enemies close in. Train real trap skills after becoming a Hunter; they are not in the Archer tree.'
   }
  },
@@ -536,22 +536,22 @@ const routes={
   'priest-support':{
    name:'Priest Field Support',fullBudget:true,exactRotation:true,statStyle:'caster',gearRole:'Support',
    rotationSkills:['heal','sanctuary','resurrection','kyrie_eleison','blessing_priest','increase_agi'],
-   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['kyrie_eleison',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['gloria',5],['mace_mastery',10]],
-   prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
-   approach:'Keep Sanctuary for groups, Heal for one ally, and Resurrection for a fallen teammate. Later Archbishop skills are not required.'
+   goals:[['sanctuary',10],['kyrie_eleison',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['lex_divina',5],['magnus_exorcismus',1]],
+   prioritySkills:['sanctuary','kyrie_eleison','blessing_priest','increase_agi','resurrection'],
+   approach:'Prioritize Sanctuary, Kyrie, Blessing, Agility and Resurrection for the party. One rank of Magnus is retained as an Archbishop Adoramus prerequisite; choose the Exorcist build for Holy damage.'
   },
   'priest-exorcist':{
    name:'Priest Holy Exorcist',fullBudget:true,exactRotation:true,statStyle:'caster',gearRole:'Magic',
    rotationSkills:['magnus_exorcismus','lex_divina','sanctuary','blessing_priest'],
-   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['blessing_priest',10],['resurrection',1],['kyrie_eleison',10]],
+   goals:[['lex_divina',10],['magnus_exorcismus',10],['aspen',1],['sanctuary',10],['blessing_priest',10],['resurrection',1],['kyrie_eleison',8]],
    prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
    approach:'Use Lex Divina against a priority enemy and Magnus Exorcismus on packs. Invest in Sanctuary as a recovery option.'
   },
   'priest-mace-battle':{
    name:'Priest Mace Fighter',fullBudget:true,exactRotation:true,gearWeaponKind:'Mace',gearRole:'Hybrid',
    rotationSkills:['heal','aspen','blessing_priest','increase_agi'],
-   goals:[['lex_divina',5],['magnus_exorcismus',1],['aspen',5],['mace_mastery',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['kyrie_eleison',10],['gloria',5],['sanctuary',10]],
-   prioritySkills:['lex_divina','magnus_exorcismus','aspen'],
+   goals:[['aspen',5],['mace_mastery',10],['blessing_priest',10],['increase_agi',10],['resurrection',1],['kyrie_eleison',5],['sanctuary',3],['lex_divina',5],['magnus_exorcismus',1]],
+   prioritySkills:['aspen','mace_mastery','blessing_priest','increase_agi'],
    approach:'Fight up close with a mace and use Aspersio. Keep Heal for emergencies rather than filling the rotation with Holy spells.'
   }
  },
@@ -577,19 +577,19 @@ const routes={
   'ab-covenant':{
    name:'Arch Bishop Covenant',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
    rotationSkills:['highness_heal','coluceo_heal','ab_renovatio','epiclesis','praefatio','ab_oratio'],
-   goals:[['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['judex',10],['adoramus',10],['duple_light',10],['basilica',5],['ab_oratio',7]],
+   goals:[['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['judex',10],['adoramus',10],['duple_light',5],['basilica',1],['ab_oratio',3]],
    approach:'Protect allies with Praefatio, heal groups with Coluceo and use Highness for an emergency. Renovatio follows one wounded ally. Epiclesis is strongest when allies can hold position.'
   },
   'ab-duple':{
    name:'Arch Bishop Duple Battle Priest',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Mace',gearRole:'Hybrid',stats:'STR and AGI; INT for healing',
    rotationSkills:['highness_heal','ab_renovatio','duple_light','aspen'],
-   goals:[['duple_light',10],['coluceo_heal',10],['highness_heal',10],['ab_renovatio',5],['praefatio',10],['epiclesis',5],['judex',10],['adoramus',10],['basilica',5],['ab_oratio',7],['aspen',5]],
+   goals:[['duple_light',10],['coluceo_heal',10],['highness_heal',10],['ab_renovatio',5],['praefatio',10],['epiclesis',5],['judex',10],['aspen',5],['ab_oratio',4]],
    approach:'Use Duple Light and land melee basic hits. Keep Highness Heal for emergencies and Renovatio for sustained pressure.'
   },
   'ab-exorcist':{
    name:'Arch Bishop Adoramus Exorcist',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['adoramus','judex','magnus_exorcismus','highness_heal','ab_oratio'],
-   goals:[['judex',10],['adoramus',10],['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['duple_light',10],['basilica',5],['ab_oratio',7],['magnus_exorcismus',10]],
+   goals:[['judex',10],['adoramus',10],['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['duple_light',5],['basilica',1],['ab_oratio',3],['magnus_exorcismus',1]],
    approach:'Use Adoramus and Judex for Holy spell damage. Train Magnus on the Priest line as a lower-stage fallback and keep one emergency heal ready.'
   }
  },
@@ -884,3 +884,24 @@ export const stageBuildRoute=(job,id)=>{
  if(job==='starGladiator')id=id==='sg-solar'?'star-emperor-kicks':id==='sg-mark'?'star-emperor-map':id;
  return Object.hasOwn(routes,job)&&Object.hasOwn(routes[job],id)?routes[job][id]:null;
 };
+
+// Explicit successors only: never infer equivalence from similar names.
+export function successorBuildId(fromJob,toJob,id){
+ if(fromJob==='gunslinger'&&toJob==='rebellion'&&id==='gun-pistol')return 'reb-desperado';
+ if(fromJob==='ninja'&&['kagerou','oboro'].includes(toJob)){
+  if(id==='ninja-shuriken')return 'ninja-physical';
+  if(id==='ninja-element')return 'ninja-magic';
+ }
+ return id;
+}
+
+// Full-route audit: identify compatible foundations for later cards.
+export function foundationBuildId(finalJob,stage,id){
+ if(finalJob==='rebellion'&&stage==='gunslinger'&&id==='reb-desperado')return 'gun-pistol';
+ if(finalJob==='runeKnight'&&['knight','lordKnight'].includes(stage)&&id==='rk-blade')return 'knight-dragon';
+ if(stage==='ninja'&&['kagerou','oboro'].includes(finalJob)){
+  if(['kagerou-blade','oboro-blade'].includes(id))return 'ninja-physical';
+  if(['kagerou-ice','oboro-illusion'].includes(id))return 'ninja-magic';
+ }
+ return id;
+}

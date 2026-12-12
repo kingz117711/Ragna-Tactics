@@ -4,7 +4,7 @@ import {setForgeGearAdmission} from './forge-gear-catalog.js';
 import {setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
 import {setExpandedSkillTrainingAdmission} from './skill-training.js';
-import { advance, settleOffline } from './sim.js';
+import { advance, settleOffline, setJobCatchUpAdmission } from './sim.js';
 import { OFFLINE_CAP } from './data.js';
 import {bagPickupLimitReason} from './bag-budget.js';
 self.onmessage = ({ data }) => {
@@ -16,6 +16,7 @@ self.onmessage = ({ data }) => {
     setFieldEnchantAdmission(data.fieldEnchantDust===true);
     setPlainEnchantDropsAdmission(data.fieldEnchantDust===true&&data.plainEnchantDrops===true);
     setExpandedSkillTrainingAdmission(data.expandedSkillTraining===true);
+    setJobCatchUpAdmission(data.jobCatchUpAdmission===true);
     setFootwearRollAdmission(data.expandedSkillTraining===true);
     const onProgress=progress=>self.postMessage({progress});
     if (data.mode === 'active-tab') {
