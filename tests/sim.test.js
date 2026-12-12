@@ -275,6 +275,7 @@ test('boss defeat grants one relic without unlocking recruitment, and cannot rew
 });
 test('roster cannot exceed five even after all achievements', () => {
   const s = createGame(); Object.assign(s.milestones, { forestKills:35, miniBossKills:15, miniBossMaps:{meadow:5,forest:5,morroc:5} });
+  s.inventory.zeny = 100000; // hiring beyond the free first recruit costs Zeny
   for (let i = 0; i < 3; i++) assert.equal(command(s, { type: 'recruit', name: 'Novice ' + i }), null);
   assert.equal(s.characters.length, 5); assert.ok(command(s, { type: 'recruit', name: 'Extra' }));
 });

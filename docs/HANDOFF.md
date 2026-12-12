@@ -2,6 +2,30 @@
 >
 > **Balance work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md). The map pilot does not complete that separate roadmap.
 
+# Tavern and targeting handoff — 2026-12-12
+
+**Auto-attack retarget (done):** `src/sim.js` switch rules use an absolute
+1.25-unit gap plus a mid-cooldown nearer-target pass; both guards are
+`pref !== 'lowest'` so the default `safe`/`leader` tactic switches while
+boss hunting and manual FOCUS stay untouched. `tests/auto-battle.test.js`
+(18 tests) discriminates old vs new code.
+
+**Tavern (done):** store / recall / dismiss / hire commands in `src/sim.js`,
+save contract in `src/tavern-save-protocol.js`, validation and the combined
+active+guest loop in `src/persistence.js` (min active 1, IDs `c1`-`c9999`,
+state v2 ↔ `rt-card-vT:`), Worker gates + `TAVERN_ROW_SQL` in
+`cloudflare/worker.js`, reader plumbing through `encounter.js`,
+`roster.js`, `gear-enchant-commit.js` and the four row predicates, client
+admission in `src/app.js`/`src/auth.js`, management panel in `src/tavern.js`.
+Hire cost: first free, then `min(50000, 5000 × recruitsHired)`.
+
+**Deploy order:** ship the Worker before (or with) the client - the client
+blocks Tavern commands and sync until `/auth/me` advertises `tavernProtocol`.
+`RT_PREVIOUS_ROOT` rollback coverage lives in `tests/tavern-cloud.test.js`.
+
+**Verification:** full `npm test` = 1738 tests, 1682 pass, 56 fail - all 56
+reproduce on the pre-change base (55 baseline + `direct-skill-refund`).
+
 # Current balance/revival handoff — 2026-11-30
 
 The latest owner-approved decisions, research scripts, test results, asset blocker

@@ -1,4 +1,5 @@
 import {hasJobCatchUp,CATCH_UP_ENVELOPE_VERSION} from './job-catch-up-protocol.js';
+import {TAVERN_STATE_VERSION,TAVERN_GUEST_LIMIT,hasTavernState,validTavernState} from './tavern-save-protocol.js';
 import {validCatchUpLedger} from './job-catch-up.js';
 import {isRoutineSpDamageSkill} from './skillcore.js';
 import {validSkillRefund} from './skill-refund.js';
@@ -110,9 +111,29 @@ function clearRetiredNoviceSkills(c) {
 }
 
 export function validateState(s, migration = null) {
-  valid(s && s.version === VERSION && s.ownerId === 'local-player');
+  valid(s && (s.version === VERSION || s.version === TAVERN_STATE_VERSION) && s.ownerId === 'local-player');
   valid(Number.isInteger(s.seed) && finite(s.seed, 0, 4294967295) && finite(s.time) && Number.isSafeInteger(s.nextId) && s.nextId > 0);
-  valid(Array.isArray(s.characters) && s.characters.length >= 2 && s.characters.length <= 5);
+  valid(Array.isArray(s.characters) && s.characters.length >= 1 && s.characters.length <= 5);
+  // The Tavern moves saves to state v2 the first time a guest is stored. A v1
+  // save must not carry guests and a v2 save must carry a valid Tavern, so an
+  // older reader (which only accepts v1) can never load one and drop them.
+  if (hasTavernState(s)) {
+    valid(s.version === TAVERN_STATE_VERSION && validTavernState(s.tavern));
+    // Stored adventurers are detached from live parties; repair rather than
+    // reject if a stale reference survived an older client round-trip.
+    for (const guest of s.tavern.guests) {
+      valid(guest && typeof guest === 'object');
+      if (guest.partyId !== undefined && guest.partyId !== null) guest.partyId = null;
+      delete guest.supportId;
+    }
+    // A stored adventurer can never lead a live party; repair the reference the
+    // same way store-time cleanParties does, before party validation runs.
+    for (const p of s.parties) {
+      const members = s.characters.filter(v => v.partyId === p.id);
+      if (!members.length) p.leaderId = null;
+      else if (!members.some(v => v.id === p.leaderId)) p.leaderId = members[0].id;
+    }
+  } else valid(s.version !== TAVERN_STATE_VERSION);
   // Older saves held one contract in s.bounty; move it into the list of up to three.
   if (s.bounties === undefined) { s.bounties = s.bounty ? [s.bounty] : []; }
   delete s.bounty;
@@ -128,8 +149,8 @@ export function validateState(s, migration = null) {
   // These IDs are retired only in the old single relic slot and its stock.
   // The ordinary Guard shield deliberately keeps the same ID in GEAR_ITEMS.
   const retiredRelic = id => id === 'iron' || id === 'guard';
-  for (const c of s.characters) {
-    valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
+  for (const c of [...s.characters, ...(hasTavernState(s) ? s.tavern.guests : [])]) {
+    valid(c && /^c[1-9]\d{0,3}$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
     valid(c.ownerId === s.ownerId && text(c.name, 20) && c.name.trim().length && ['m', 'f'].includes(c.sex));
     if(importRetiredJob(c,returnedGear)&&migration)migration.retiredJobs=(migration.retiredJobs||0)+1;
     if (retiredRelic(c.equipment)) {
@@ -301,7 +322,7 @@ export function validateState(s, migration = null) {
       // They were already caster-centered; keep the wind-up and migrate the aim.
       if(aim==='self'&&['frost_nova','rolling_cutter'].includes(cast.skillId)&&typeof cast.targetId==='string')cast.targetId=null;
       valid(aim==='enemy'?typeof cast.targetId==='string':cast.targetId===null);
-      valid(aim==='ally'?typeof cast.allyId==='string'&&/^c[1-5]$/.test(cast.allyId):cast.allyId===undefined);
+      valid(aim==='ally'?typeof cast.allyId==='string'&&/^c[1-9]\d{0,3}$/.test(cast.allyId):cast.allyId===undefined);
       valid(aim==='ground'?cast.point&&finite(cast.point.x,-bounds.x,bounds.x)&&finite(cast.point.y,-bounds.y,bounds.y):cast.point===undefined);
     }else if(c.cast?.kind==='ranger-aimed-bolt'){
       valid(c.job==='ranger'&&learnedRank(c,'aimed_bolt')>0&&c.cast.skill==='Aimed Bolt'&&c.cast.total===1&&c.cast.remaining<=1&&typeof c.cast.targetId==='string');
@@ -704,6 +725,7 @@ export function validateState(s, migration = null) {
   }
   if (s.friends !== undefined) valid(Array.isArray(s.friends) && s.friends.length <= 30 && s.friends.every(f => typeof f === 'string' && f.length >= 1 && f.length <= 20));
   valid(s.milestones.bountiesClaimed === undefined || (Number.isSafeInteger(s.milestones.bountiesClaimed) && s.milestones.bountiesClaimed >= 0));
+  valid(s.milestones.recruitsHired === undefined || (Number.isSafeInteger(s.milestones.recruitsHired) && s.milestones.recruitsHired >= 0));
   // New tutorial progress is optional in old v1 envelopes; infer forward from current state.
   if (s.milestones.expeditionStep === undefined) {
     const starters = s.characters.filter(c => ['c1', 'c2'].includes(c.id));

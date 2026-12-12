@@ -2,6 +2,7 @@ import {primeManualFieldArt,manualFieldCursorReady} from './manual-field-review.
 import {manualGroundReviewTarget, manualGroundReviewStyle} from './sim.js';
 import {catchUpControls} from './job-catch-up-ui.js';
 import {hasJobCatchUp} from './job-catch-up-protocol.js';
+import {hasTavernState,tavernHireCost} from './tavern-save-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
 import {bindCurrentMapIntel,currentMapIntelMarkup,monsterDropMarkup} from './current-map-intel.js';
@@ -442,7 +443,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
-let skillRefundReaderReady=false,jobCatchUpReaderReady=false;
+let skillRefundReaderReady=false,jobCatchUpReaderReady=false,tavernV1=false;
 let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false,armoryGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
@@ -454,6 +455,8 @@ const carryWire=()=>({
 const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
 // Catch-up is admitted only after a compatible reader and checkpoint handshake.
 const jobCatchUpReady=()=>currentSession?.mode==='test'||Boolean(jobCatchUpReaderReady&&skillRankV1&&cloudConflictGuard);
+// Tavern management needs the compatible Worker reader before any roster mutation.
+const tavernReady=()=>currentSession?.mode!=='cloud'||tavernV1;
 setJobCatchUpAdmission(jobCatchUpReady);
 const expandedCarry=()=>potionCarryV1&&cloudReady();
 setExpandedSkillTrainingAdmission(expandedSkillTraining);
@@ -635,6 +638,9 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     if(c&&c.job!=='novice'&&c.jobLevel<JOBS[c.job].jobLevelCap){
       error('Connect to a compatible game session for early promotion, or reach job cap first.');return false;
     }
+  }
+  if(['tavern-store','tavern-recall','tavern-dismiss'].includes(cmd.type)&&!tavernReady()){
+    error('Connect to a compatible game session to manage the Tavern roster.');return false;
   }
   const sourceMap=cmd.mapId||renderer.mapId;
   if(soloActive){
@@ -1019,12 +1025,12 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
@@ -3652,7 +3658,7 @@ function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
     showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed hunt unlocks one slot; previously earned slots are preserved. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
-  showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
+  showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>${tavernHireCost(state.milestones.recruitsHired??0)?`${tavernHireCost(state.milestones.recruitsHired??0)} Zeny hiring fee`:'First recruit is free'} · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
 }
 function attributes(pendingDraft={}) {
@@ -5628,7 +5634,7 @@ document.addEventListener('click', event => {
       const trigger=event.target.closest('button');
       import('./tavern.js').then(({createTavern})=>{
         if(!ready||!state||!canEnterTavern())return;
-        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showWardrobe});
+        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showWardrobe,getManage:()=>({canManage:tavernReady(),active:state.characters.map(c=>({id:c.id,name:c.name,job:c.job,level:c.level})),guests:(state.tavern?.guests??[]).map(c=>({id:c.id,name:c.name,job:c.job,level:c.level})),recruitCost:tavernHireCost(state.milestones.recruitsHired??0),zeny:state.inventory.zeny,activeCount:state.characters.length,rosterMax:rosterLimit(state)}),onStore:id=>issue({type:'tavern-store',id}),onRecall:id=>issue({type:'tavern-recall',id}),onDismiss:id=>issue({type:'tavern-dismiss',id}),onHire:()=>recruit(),canManage:()=>tavernReady()});
         manualHotbar.cancel();closeAutoBattle();setWorkspace(false);
         pointer=null;minimapGesture=null;previewPointer=null;hovered=null;orderMode=null;
         closeMapRegion();tavern.show(trigger);
@@ -6337,7 +6343,7 @@ $('import-file').onchange = async event => {
     const loaded = decodeSave(await file.text());
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasTavernState(loaded.state)&&!tavernReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -7057,7 +7063,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  skillRefundReaderReady=false;jobCatchUpReaderReady=false;
+  skillRefundReaderReady=false;jobCatchUpReaderReady=false;tavernV1=false;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
   if(session.mode==='test'&&['interface-workshop-demo','dec10-ui-polish-demo'].includes(session.profileId))expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
@@ -7106,6 +7112,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
       skillRefundReaderReady=player?.skillRefundReader===1&&cloudConflictGuard&&skillRankV1;
       jobCatchUpReaderReady=player?.jobCatchUpReader===1&&cloudConflictGuard&&skillRankV1;
+      tavernV1=player?.tavernProtocol===1&&cloudConflictGuard;
       fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
       fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
       gearEnchantCost=gearEnchantV1&&chosen.slot===1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;

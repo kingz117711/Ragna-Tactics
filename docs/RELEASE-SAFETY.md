@@ -26,6 +26,19 @@ renamed script or regenerated file can break a route far from the diff.
   the entire supported set. For Wardrobe, keep an explicit roster/slot fit
   contract; do not replace it with a count of visible tabs on one class.
 
+## Tavern roster (2026-12-12)
+
+- Deploy the Cloudflare Worker **before** or together with the client build.
+  The client refuses Tavern store/recall/dismiss and blocks cloud sync of a
+  v2 save until `/auth/me` advertises `tavernProtocol`, so an old Worker
+  degrades to a reload prompt rather than data loss.
+- `tests/tavern-cloud.test.js` proves the row contract: `rt-card-vT:` rows are
+  unreadable, unwritable and undeletable without the reader flag, never
+  downgrade their marker, and are refused outright by a pre-Tavern Worker and
+  a pre-Tavern local reader when `RT_PREVIOUS_ROOT` points at one.
+- `tests/tavern.test.js` covers the roster rules (store/recall/dismiss guards,
+  party-leader handoff, hire cost curve, ID uniqueness, v1/v2 shape refusal).
+
 ## Enforce before the next release
 
 The repository owner must require the **Ragna Tactics release safety** status

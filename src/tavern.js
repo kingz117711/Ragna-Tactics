@@ -58,7 +58,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   });
 }
 
-export function createTavern(view,getCharacters,{onWardrobe}={}) {
+export function createTavern(view,getCharacters,{onWardrobe,getManage,onStore,onRecall,onDismiss,onHire}={}) {
   view.setAttribute('role','region');
   view.setAttribute('aria-labelledby','private-tavern-title');
   view.innerHTML=`<div data-tavern-frame></div>
@@ -77,6 +77,71 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     +'<p id="tavern-control-status" role="status">Choose an adventurer to control.</p>';
   rosterPanel.append(controls);
   const picker=controls.querySelector('select'), pickerStatus=controls.querySelector('p');
+  const manage=document.createElement('div');
+  manage.className='tavern-manage';
+  manage.hidden=true;
+  controls.append(manage);
+  let sentManage=null;
+  // Roster management: rest stored adventurers, recall or dismiss guests, and
+  // hire a fresh Lv.1 Novice. Every action goes through the game's issue()
+  // command path so admission guards and persistence apply unchanged.
+  function syncManage(){
+    const m=typeof getManage==='function'?getManage():null;
+    if(!m){manage.hidden=true;return;}
+    const sig=JSON.stringify([m.active,m.guests,m.canManage,m.recruitCost,m.zeny,m.activeCount,m.rosterMax]);
+    if(sig===sentManage)return;
+    sentManage=sig;
+    manage.hidden=false;
+    manage.replaceChildren();
+    const head=(text)=>{const el=document.createElement('strong');el.textContent=text;return el;};
+    const row=(labelText,buttonText,disabled,title,onClick)=>{
+      const row=document.createElement('div');row.className='tavern-manage-row';
+      const label=document.createElement('span');label.textContent=labelText;
+      const button=document.createElement('button');button.type='button';button.textContent=buttonText;
+      button.disabled=Boolean(disabled);if(title)button.title=title;
+      button.addEventListener('click',onClick);
+      row.append(label,button);return row;
+    };
+    manage.append(head(`Active roster ${m.activeCount}/${m.rosterMax}`));
+    const activeList=document.createElement('div');activeList.className='tavern-manage-list';
+    const guestsFull=m.guests.length>=10;
+    for(const c of m.active){
+      activeList.append(row(`${c.name} · Lv.${c.level} ${c.job}`,'Rest at Tavern',
+        !m.canManage||m.activeCount<2||guestsFull,
+        !m.canManage?'Connect to a compatible game session.':m.activeCount<2?'At least one adventurer must stay with you.':guestsFull?'The Tavern is full. Dismiss a guest to make room.':'',
+        ()=>onStore?.(c.id)));
+    }
+    manage.append(activeList);
+    if(m.guests.length){
+      manage.append(head(`Resting at the Tavern ${m.guests.length}/10`));
+      const guestList=document.createElement('div');guestList.className='tavern-manage-list';
+      for(const g of m.guests){
+        const wrap=document.createElement('div');wrap.className='tavern-manage-row';
+        const label=document.createElement('span');label.textContent=`${g.name} · Lv.${g.level} ${g.job}`;
+        const actions=document.createElement('span');actions.className='tavern-manage-actions';
+        const recall=document.createElement('button');recall.type='button';recall.textContent='Rejoin';
+        recall.disabled=!m.canManage||m.activeCount>=m.rosterMax;
+        recall.title=!m.canManage?'Connect to a compatible game session.':m.activeCount>=m.rosterMax?'No roster slot is open. Rest an adventurer first.':'';
+        recall.addEventListener('click',()=>onRecall?.(g.id));
+        const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';
+        dismiss.disabled=!m.canManage;
+        dismiss.title=!m.canManage?'Connect to a compatible game session.':'';
+        dismiss.addEventListener('click',()=>{
+          if(window.confirm(`Dismiss ${g.name} for good? Their progress will be lost.`))onDismiss?.(g.id);
+        });
+        actions.append(recall,dismiss);
+        wrap.append(label,actions);
+        guestList.append(wrap);
+      }
+      manage.append(guestList);
+    }
+    const hire=document.createElement('button');hire.type='button';hire.className='tavern-hire';
+    hire.textContent=m.recruitCost?`Hire a Novice — ${m.recruitCost} Zeny`:'Hire a Novice — free';
+    hire.disabled=!m.canManage||m.activeCount>=m.rosterMax||m.zeny<m.recruitCost;
+    hire.title=!m.canManage?'Connect to a compatible game session.':m.activeCount>=m.rosterMax?'Complete milestones to unlock another roster slot.':m.zeny<m.recruitCost?`You need ${m.recruitCost} Zeny. You have ${m.zeny}.`:'A fresh Lv. 1 Novice joins your active roster.';
+    hire.addEventListener('click',()=>onHire?.());
+    manage.append(hire);
+  }
   function setPickerStatus(){
     pickerStatus.textContent=picker.value?'Controlling '+picker.selectedOptions[0].textContent+'.'
       :picker.options.length>1?'Choose an adventurer to control.':'No adventurers in the Tavern.';
@@ -105,7 +170,9 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     return guestHandles.get(key);
   }
   function syncRoster(){
-    if(!iframe||view.hidden||!ready)return;
+    if(view.hidden)return;
+    syncManage();
+    if(!iframe||!ready)return;
     const guests=tavernRoster(getCharacters(),guestId);
     const signature=JSON.stringify(guests);
     if(signature===sentRoster)return;
@@ -126,7 +193,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     if(view.hidden)return;
     clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;ready=false;view.hidden=true;
     document.body.classList.remove('tavern-map-open');
-    controls.hidden=true;resetPicker();guestOptions='';slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
+    controls.hidden=true;resetPicker();guestOptions='';sentManage=null;manage.hidden=true;slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
     opener?.removeAttribute('aria-current');
     if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
     opener=null;
@@ -150,7 +217,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       opener=trigger;
       opener?.setAttribute('aria-current','location');
       status.hidden=false;status.textContent='Opening the Tavern…';
-      resetPicker();controls.hidden=false;
+      resetPicker();controls.hidden=false;syncManage();
       iframe=document.createElement('iframe');
       iframe.title='Tavern map';
       iframe.setAttribute('sandbox','allow-scripts');

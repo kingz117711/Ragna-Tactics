@@ -195,3 +195,19 @@
   .tavern-roster-controls p { grid-column:1/-1; }
   .tavern-roster-controls label strong { font-size:13px; }
 }
+
+/* Roster management inside the open Tavern: rest, rejoin, dismiss, hire. */
+.tavern-manage { display:grid; gap:6px; margin-top:4px; padding-top:8px; border-top:1px solid var(--border-accent); min-width:0; }
+.tavern-manage strong { color:var(--text-secondary); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.12em; }
+.tavern-manage-list { display:grid; gap:4px; min-width:0; }
+.tavern-manage-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.tavern-manage-row > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); font-size:13px; }
+.tavern-manage-actions { display:flex; gap:4px; flex:none; }
+.tavern-manage-row button { flex:none; min-height:32px; padding:4px 10px; color:var(--text); background:var(--surface-card); border:1px solid var(--border-accent); border-radius:var(--radius-sm); font-size:12px; cursor:pointer; }
+.tavern-manage-row button:disabled { opacity:.45; cursor:not-allowed; }
+.tavern-manage-row button:focus-visible, .tavern-hire:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.tavern-hire { min-height:36px; padding:6px 12px; color:var(--surface-card); background:var(--accent); border:1px solid var(--accent); border-radius:var(--radius-sm); font-size:13px; font-weight:700; cursor:pointer; }
+.tavern-hire:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:680px) {
+  .tavern-manage-row { flex-wrap:wrap; }
+}
