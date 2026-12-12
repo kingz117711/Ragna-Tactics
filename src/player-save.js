@@ -3,7 +3,7 @@ import {effectiveCardSaveKeys} from './card-save-namespace.js';
 // resumes their latest cloud save (or latest local save when no cloud save
 // exists) and leaves the other guilds untouched. Old records are not merged.
 import {savedProgressKey} from './cloud-save-progress.js';
-import { MAX_GUILD_SLOTS, saveKeysFor, decodeSave, isSaveStorageQuotaError } from './persistence.js';
+import { protectedBackup, MAX_GUILD_SLOTS, saveKeysFor, decodeSave, isSaveStorageQuotaError } from './persistence.js';
 
 export function saveEnvelopeTime(raw) {
   try {
@@ -58,7 +58,10 @@ export function acceptCloudCheckpoint(storage, chosen, raw, now = Date.now()) {
   if (newest && newest.savedAt >= remote.savedAt) {
     if (newest === backup && newest !== primary) storage.setItem(chosen.keys.saveKey, backup.raw);
   } else {
-    if (newest === primary && primary) storage.setItem(chosen.keys.backupKey, primary.raw);
+    if(newest){
+      const fallback=protectedBackup(newest.raw,remote.state);
+      if(newest===primary||fallback!==newest.raw)storage.setItem(chosen.keys.backupKey,fallback);
+    }
     storage.setItem(chosen.keys.saveKey, raw);
   }
   return remote.state;

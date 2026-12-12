@@ -73,3 +73,30 @@ for(const id of changed)test(id+' respects native dungeon walls for direct and s
  assert.ok(primary.hp<99999);
  assert.equal(secondary.hp,99999);
 });
+
+test('Magnus Exorcismus uses magic attack for Priest regardless of build',()=>{
+ const run=attributes=>{
+  const {s,c,mobs,place,send}=arrange('magnus_exorcismus'),target=mobs[0];
+  c.buildId='priest-exorcist';c.attributes=attributes;c.sp=stats(c).sp;
+  place(target,{x:c.x+4,y:c.y});s.maps.meadow.monsters=[target];
+  assert.equal(send('manual-hotbar-slot',{slot:0,skillId:'magnus_exorcismus'}),null);
+  s.seed=82;
+  assert.equal(send('manual-skill',{skillId:'magnus_exorcismus',targetId:target.id}),null);
+  settleCast(s,c,'magnus_exorcismus');
+  return 99999-target.hp;
+ };
+ assert.equal(SKILLS.magnus_exorcismus.magic,true);
+ assert.ok(run({int:100,str:1})>run({int:1,str:100}));
+});
+
+test('Arrow Storm strikes around the chosen target with the documented cooldown',()=>{
+ const {s,c,mobs,place,send}=arrange('arrow_storm'),[target,nearby,bystander]=mobs;
+ place(target,{x:c.x+6,y:c.y});place(nearby,{x:c.x+7,y:c.y+1});place(bystander,{x:c.x-3,y:c.y});
+ s.maps.meadow.monsters=mobs;
+ assert.equal(send('manual-hotbar-slot',{slot:0,skillId:'arrow_storm'}),null);
+ assert.equal(send('manual-skill',{skillId:'arrow_storm',targetId:target.id}),null);
+ settleCast(s,c,'arrow_storm');
+ assert.ok(target.hp<99999&&nearby.hp<99999);
+ assert.equal(bystander.hp,99999);
+ assert.equal(c.skillTimers.arrow_storm,3.2);
+});

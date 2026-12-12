@@ -1,3 +1,4 @@
+import {hasJobCatchUp,CATCH_UP_ENVELOPE_VERSION} from './job-catch-up-protocol.js';
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {isThanatosPilot,vitalityScale} from './combat-vitality-rollout.js';
 import {checkpointJobNeed,jobNeed,COMBAT_NUMBER_REVISION,PLAYER_DAMAGE_SCALE,baselineMonsterMaxHp,monsterMaxHp,isGloomMvp,usesFieldCombatWireHp} from './data.js';
@@ -38,7 +39,7 @@ export function encodeSaveEnvelope(state, now, version, areaMobDefaults, wireVit
   // Keep zero-only wire placeholders; the current reader removes them before UI
   // and simulation, so they are never player-owned copies or selectable items.
   const inventory={...state.inventory,equipment:{...state.inventory.equipment,iron:0,guard:0}};
-  return JSON.stringify({ format:'ragna-tactics', version, savedAt:now, state:{...state,inventory,characters,maps,effects:[]} });
+  return JSON.stringify({ format:'ragna-tactics', version:hasJobCatchUp(state)?CATCH_UP_ENVELOPE_VERSION:version, savedAt:now, state:{...state,inventory,characters,maps,effects:[]} });
 }
 
 // Measure actual UTF-8 bytes, not UTF-16 code units or a stringified runtime map.

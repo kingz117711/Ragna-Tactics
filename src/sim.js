@@ -1,10 +1,11 @@
+import {recordEarlyPromotion,selectCatchUp,applyCatchUpExperience,catchUpTrainingError,applyCatchUpRank,planCatchUpRanks,validCatchUpLedger} from './job-catch-up.js';
 import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
 import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
 import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
 import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
 import {isDoubleStrafe,recordVolleyDamage,damageVolleyCue,damageVolleyDuration} from './multi-hit-presentation.js';
 import {approvedFieldNativeCue} from './approved-field-native-fx.js';
-import {skillRefundProgress,skillRefundQuote} from './skill-refund.js';
+import {skillRefundProgress,skillRefundQuote,catchUpFullyCompleted} from './skill-refund.js';
 import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
 import {trackStagedFieldKill} from './field-card-earnings.js';
 import {archbishopFieldKind} from './archbishop-original-fx.js';
@@ -62,6 +63,7 @@ import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled,mayTrainSkillRank} from './skill-training.js';
+import {successorBuildId} from './class-stage-routes.js';
 import {legacyTrainingPreset} from './skill-build-cards.js';
 import {orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -1630,7 +1632,21 @@ function applyCommand(s, cmd) {
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
     if(skillRefundProgress(c)?.total)return 'Finish spending refunded skill points before advancing.';
+    if(autoSkillEnabled(c)&&autoSkillPlan(c)?.futureReserved)
+      return 'Automatic training is holding skill points for later ranks. Train them manually before advancing, or keep levelling to preserve the build plan.';
     const wasNovice=c.job==='novice';
+    let catchUp=null;
+    if(catchUpAdmission()&&(c.jobCatchUp||c.jobLevel<JOBS[c.job].jobLevelCap)){
+      try{catchUp=recordEarlyPromotion(c.jobCatchUp,c.job,cmd.job,c.jobLevel,
+        {buildId:c.buildId,auto:autoSkillEnabled(c)});}
+      catch{return 'Earlier-job training data is invalid; promotion was not applied.';}
+    }
+    // A shared ID or an explicitly mapped successor denotes the same build.
+    // Never infer a new build or enable auto-training without an existing opt-in.
+    const successor=successorBuildId(c.job,cmd.job,c.buildId);
+    const matchingBuild=c.buildId && selectedBuild(c.job,c.buildId)?.id===c.buildId &&
+      selectedBuild(cmd.job,successor)?.id===successor ? successor : null;
+    const keepAuto=!!matchingBuild && autoSkillEnabled(c);
     const starter = wasNovice && FIRST_JOB_KIT[cmd.job];
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
@@ -1638,7 +1654,8 @@ function applyCommand(s, cmd) {
     delete c.skillTrainingPreset;
     delete c.skillResetJob;
     delete c.skillRefundJob;
-    c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
+    c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = matchingBuild ?? defaultBuild(cmd.job);
+    if(catchUp&&Object.keys(catchUp.stages).length)c.jobCatchUp=catchUp;
     if(assassinBowBlocked(c.job,itemOfInstance(c.gear?.weapon))){
       const bow=c.gear.weapon;
       delete c.gear.weapon;
@@ -1682,6 +1699,11 @@ function applyCommand(s, cmd) {
       c.hp=changed.hp;c.sp=changed.sp;
     }
     log(s, c.name + ' became a ' + JOBS[c.job].name + '!');
+    if(keepAuto){
+      c.autoSkillTraining={job:c.job,buildId:matchingBuild};
+      applyAutoSkillPlan(s,c,autoSkillPlan(c));
+      log(s,c.name+' continues automatic skill training for the selected build.');
+    }
     if (starter) {
       addGearToBag(s,starter);
       log(s,GEAR_ITEMS[starter].name + ' added to shared storage for ' + c.name + '.');
@@ -1895,6 +1917,34 @@ function applyCommand(s, cmd) {
     log(s,c.name+' selected '+preset.name+' for skill allocation.');
     return null;
   }
+  if(cmd.type==='job-catch-up-select'){
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0];
+    if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
+    try{c.jobCatchUp=selectCatchUp(c.job,c.jobCatchUp,cmd.stage??null);}
+    catch{return 'Choose an available earlier-job training stage.';}
+    return null;
+  }
+  if(cmd.type==='job-catch-up-auto'){
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0],stage=cmd.stage,row=c.jobCatchUp?.stages?.[stage];
+    if(!validCatchUpLedger(c.job,c.jobCatchUp)||!row?.buildId||typeof cmd.enabled!=='boolean')return 'Choose an available earlier-job build.';
+    if(skillRefundProgress(c))return 'Finish rebuilding refunded skill points first.';
+    c.jobCatchUp={...c.jobCatchUp,stages:{...c.jobCatchUp.stages,[stage]:{...row,auto:cmd.enabled}}};
+    if(cmd.enabled)autoTrainCatchUp(s,c,stage);
+    return null;
+  }
+  if(cmd.type==='job-catch-up-learn'){
+    if(!catchUpAdmission())return 'Earlier-job catch-up is not available yet.';
+    if(selected.length!==1)return 'Choose one adventurer for earlier-job training.';
+    const c=selected[0],error=catchUpTrainingError(c,cmd.stage,cmd.skillId);
+    if(error)return error;
+    trainCatchUpRank(c,cmd.stage,cmd.skillId);
+    log(s,c.name+' trained '+SKILLS[cmd.skillId].name+' using a '+JOBS[cmd.stage].name+' catch-up point.');
+    return null;
+  }
   if (cmd.type === 'skill-learn') {
     if (selected.length !== 1) return 'Select one adventurer to train skills.';
     const c=selected[0],err=trainingError(c,cmd.skillId);
@@ -1916,9 +1966,11 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='full-skill-refund'){
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
     const c=selected[0],reset=skillRefundQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review your skills at camp again before resetting.';
+    delete c.jobCatchUp;
     c.skills=reset.kept;
     c.skillRefundJob=c.job;
     delete c.skillResetJob;
@@ -1936,11 +1988,13 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='ordered-skill-rebuild'){
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to rebuild skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&orderedSkillRebuildStep(c,cmd.stages);
     if(!plan?.ready||plan.key!==cmd.expected)return 'Finish reviewing all earlier job points at camp before resetting.';
     if(Object.entries(plan.draft).some(([id,rank])=>rank>learnedRank(c,id)&&!mayTrainSkillRank(id,rank)))
       return 'Connect to a compatible cloud save to train those ranks.';
+    delete c.jobCatchUp;
     c.skills=plan.draft;
     c.skillPointCarry=plan.quote.carry;
     c.skillResetJob=c.job;
@@ -1975,10 +2029,12 @@ function applyCommand(s, cmd) {
     return null;
   }
   if(cmd.type==='earlier-job-retrain'){
+    if(selected.some(c=>!catchUpFullyCompleted(c)))return 'Finish earlier-job catch-up and spend its points before resetting skills.';
     if(selected.length!==1)return 'Choose one adventurer to retrain skills.';
     const c=selected[0], plan=!skillRefundProgress(c)&&planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
     if(!plan||plan.key!==cmd.expected)return 'Review your earlier job skill changes at camp before applying.';
     if(plan.changes.some(({id,from,to})=>to>from&&!mayTrainSkillRank(id,to)))return 'Connect to a compatible cloud save to train those ranks.';
+    delete c.jobCatchUp;
     c.skills=plan.draft;
     c.activeSkills=activeSlots(c);
     c.activeSkill=c.activeSkills[0]??null;
@@ -2646,12 +2702,19 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
 }
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
 
+// Experimental until the cloud reader and user-facing controls are ready.
+let catchUpAdmission=()=>false;
+export function setJobCatchUpAdmission(enabled){catchUpAdmission=typeof enabled==='function'?enabled:()=>enabled===true;}
+
 // Same rank application for manual and confirmed automatic learning.
 function trainRank(c,id){
   const rank=learnedRank(c,id),next=rank+1;
-    if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
-    if(id==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
-    c.skills = { ...(c.skills || {}), [id]: next };
+  if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
+  if(id==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
+  c.skills = { ...(c.skills || {}), [id]: next };
+  seedTrainedSkillSlots(c,id,rank);
+}
+function seedTrainedSkillSlots(c,id,rank){
     // Only active skills occupy combo slots; passives apply permanently.
     // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
     const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
@@ -2673,6 +2736,31 @@ function trainRank(c,id){
       c.activeSkill = c.activeSkills[0] || null;
     }
 }
+function trainCatchUpRank(c,stage,id){
+  const rank=learnedRank(c,id),draft=applyCatchUpRank(c,stage,id);
+  c.skills=draft.skills;c.skillPointCarry=draft.skillPointCarry;c.jobCatchUp=draft.jobCatchUp;
+  seedTrainedSkillSlots(c,id,rank);
+}
+function autoTrainCatchUp(s,c,stage){
+  const row=c.jobCatchUp.stages[stage];
+  if(!row.auto||!row.buildId)return;
+  const plan=planCatchUpRanks(c,stage,row.buildId);
+  for(const id of plan?.steps??[]){
+    if(catchUpTrainingError(c,stage,id))break;
+    trainCatchUpRank(c,stage,id);
+  }
+  if(plan?.steps.length)log(s,c.name+' trained '+JOBS[stage].name+' catch-up skills.');
+}
+function gainCatchUpExperience(s,c,amount){
+  while(amount>0&&c.jobCatchUp?.selected){
+    const stage=c.jobCatchUp.selected,row=c.jobCatchUp.stages[stage];
+    const take=Math.min(amount,jobNeed(row.level,stage)-row.exp);
+    const result=applyCatchUpExperience(c.job,c.jobCatchUp,take);
+    c.jobCatchUp=result.ledger;amount-=take;
+    if(result.earned)autoTrainCatchUp(s,c,stage);
+  }
+  return amount;
+}
 function applyAutoSkillPlan(s,c,plan){
   if(!plan?.steps.length)return;
   for(const id of plan.steps){if(trainingError(c,id))break;trainRank(c,id);}
@@ -2680,16 +2768,25 @@ function applyAutoSkillPlan(s,c,plan){
 }
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
-  c.exp += exp; c.jobExp += jobExp;
+  c.exp += exp;
+  if(catchUpAdmission()&&c.jobCatchUp?.selected&&validCatchUpLedger(c.job,c.jobCatchUp))
+    jobExp=gainCatchUpExperience(s,c,jobExp);
+  c.jobExp += jobExp;
   while (c.level < MAX_BASE_LEVEL && c.exp >= baseNeed(c.level)) {
     c.exp -= baseNeed(c.level); c.level++; c.hp = stats(c).hp; c.sp = stats(c).sp;
     log(s, `${c.name} reached Base Lv. ${c.level}.`);
   }
   if (c.level >= MAX_BASE_LEVEL) c.exp = Math.min(c.exp, baseNeed(MAX_BASE_LEVEL));
   const cap = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
-  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) { c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++; }
+  // Train after each earned level, not after the whole XP award. Otherwise a
+  // large quest/offline award can choose a different build from the same XP
+  // delivered one level at a time. The planner still enforces all rank gates.
+  const trainEachLevel=autoSkillEnabled(c);
+  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) {
+    c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++;
+    if(trainEachLevel)applyAutoSkillPlan(s,c,autoSkillPlan(c));
+  }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap, c.job));
-  if(c.jobLevel>previousJobLevel&&autoSkillEnabled(c))applyAutoSkillPlan(s,c,autoSkillPlan(c));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
     log(s, c.name + ' can now choose a first job.');
   }
@@ -2868,7 +2965,13 @@ const soloRetinueHits=new WeakMap();
 export function trackSoloMvpFinalHit(s,mapId){soloProofRuns.set(s,mapId);}
 export function soloMvpRetinueHits(s){return soloRetinueHits.get(s)??[];}
 export function soloMvpFinalHit(s){return soloFinalHits.get(s)??null;}
-export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[],plainDrops=false,forgeGear=false,armoryGear=false}){
+// This synchronous authoritative replay must honor already-saved catch-up
+// selections even though the encounter worker is not the browser session.
+export function applySoloMvpOutcome(s,options){
+  const previous=catchUpAdmission;catchUpAdmission=()=>true;
+  try{return applySoloMvpOutcomeInternal(s,options);}finally{catchUpAdmission=previous;}
+}
+function applySoloMvpOutcomeInternal(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[],plainDrops=false,forgeGear=false,armoryGear=false}){
   const map=s.maps[mapId];
   const boss=map?.monsters.find(m=>m.kind===bossKind&&Boolean(m.isFieldMvp)===field);
   const killer=s.characters.find(c=>c.id===hit?.killer&&c.mapId===mapId);
@@ -3510,7 +3613,20 @@ function renewalWeapon(c){
   const kind=itemOfInstance(c.gear?.weapon)?.kind?.toLowerCase()||'';
   return kind.endsWith('spear')?'spear':kind.endsWith('sword')?'sword':kind;
 }
+// Rolling counters belong to the current position and expire after ten seconds.
+function activeCutter(s,c) {
+  const state=renewalState(c), spin=state.cutter;
+  if(spin && (spin.until<=s.time || spin.x!==c.x || spin.y!==c.y)) state.cutter=null;
+  return state.cutter;
+}
 function renewalReadyError(s,c,def,target=null) {
+  // Grandfather characters who already learned Chain Combo without Trifecta.
+  // Once Trifecta is learned, Chain Combo is a short, same-target follow-up.
+  if(def.id==='chain_combo'&&learnedRank(c,'raging_trifecta')){
+    const opening=renewalState(c).monkCombo;
+    if(!(opening?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===opening.target&&m.hp>0)||
+       (target&&target!==opening.target))return 'Land Raging Trifecta Blow on this enemy first.';
+  }
   if(def.id==='ac_venom_splasher'&&target&&!(target.statuses?.poison?.remaining>0))return 'Choose a poisoned enemy for Venom Splasher.';
   if(def.id==='sc_deadly_infection'&&target&&!(target.statuses?.poison?.remaining>0))
     return 'Choose a poisoned enemy for Deadly Infection.';
@@ -3554,7 +3670,7 @@ function renewalReadyError(s,c,def,target=null) {
   if(r.weapon && !r.weapon.includes(renewalWeapon(c)))
     return 'Equip a '+r.weapon.join(' or ')+' to cast '+def.name+'.';
   if(r.shield && !itemOfInstance(c.gear?.shield))return 'Equip a shield to cast '+def.name+'.';
-  if(r.spendCutter && !(renewalState(c).cutter?.until>s.time && renewalState(c).cutter.count>0))
+  if(r.spendCutter && !(activeCutter(s,c)?.count>0))
     return 'Land Rolling Cutter with a katar to charge this skill.';
   if(r.spendSphere && !(renewalState(c).spheres?.until>s.time && renewalState(c).spheres.count>=r.spendSphere))
     return 'Gather enough spirit spheres with Rising Dragon first.';
@@ -4459,6 +4575,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const zen=def.id==='raging_palm_strike'&&championState.championZen?.until>s.time&&championState.championZen.charges>0
     ?championState.championZen:null;
   const ram=def.id==='cart_termination'?supportTimed(c,'whitesmith_cart_boost'):null;
+  if(def.id==='chain_combo')renewalState(c).monkCombo=null;
   if(def.id==='gx_counter_slash')renewalState(c).gxCounter=null;
   if(def.id==='sre_curse_explosion')renewalState(c).soulCurse=null;
   if(def.id==='sr_fallen_empire')renewalState(c).dragonCombo=null;
@@ -4471,7 +4588,6 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const damageVolley=(hits>1||isDoubleStrafe(def.id))&&!sonicDamage?new Map():null;
   if(rule?.consumeOrbs)renewalState(c).orbs={};
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
-  if(rule?.spendCutter)renewalState(c).cutter=null;
   if(rule?.spendSphere)renewalState(c).spheres.count-=rule.spendSphere;
   if(rule?.spendSoul)renewalState(c).soul.count-=rule.spendSoul;
   if(rule?.consumeTrigger)renewalState(c).trigger=null;
@@ -4586,13 +4702,14 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(landed&&markedShot)renewalState(c).sniperMark=null;
   if(landed&&def.id==='sniper_mark'&&target?.hp>0)renewalState(c).sniperMark={target,until:s.time+7,bonus:.06+rank*.012};
   if(landed&&def.id==='rl_crimson_marker'&&target?.hp>0)renewalState(c).crimsonMarker={target,until:s.time+5+rank*.6};
+  if(landed&&def.id==='raging_trifecta'&&target?.hp>0)renewalState(c).monkCombo={target,until:s.time+5};
   if(landed&&def.id==='sr_dragon_combo'&&target?.hp>0)renewalState(c).dragonCombo={target,until:s.time+5};
   if(landed&&def.id==='glacier_fist')championState.championChain={target,until:s.time+5};
   if(def.id==='chain_crush_combo')championState.championChain=null;
   if(landed&&zen)zen.charges--;
   if(landed && def.id==='rolling_cutter' && renewalWeapon(c)==='katar'){
-    const state=renewalState(c), previous=state.cutter?.until>s.time?state.cutter.count:0;
-    state.cutter={until:s.time+30,count:Math.min(10,previous+1)};
+    const state=renewalState(c), previous=activeCutter(s,c)?.count||0;
+    state.cutter={until:s.time+10,count:Math.min(10,previous+1),x:c.x,y:c.y};
   }
   if(landed && rule?.trigger)renewalState(c).trigger={name:rule.trigger,until:s.time+7};
   if (!landed&&!direct&&def.id!=='gx_counter_slash'&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!rule?.consumeTrigger&&!rule?.spendSoul&&!SHOP_SKILLS.has(def.id)) return false;
@@ -4613,14 +4730,17 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
     drinkFieldPotion(s,c,aid.st,'sp',aid.potion);
   }
   c.sp -= cost;
+  if(!['rolling_cutter','cross_ripper_slasher','dark_illusion'].includes(def.id))renewalState(c).cutter=null;
+  if(!['raging_trifecta','chain_combo'].includes(def.id))renewalState(c).monkCombo=null;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
   const seconds = skillCooldownOf(def, rank);
-  const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
+  const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && def.id!=='arrow_storm' && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
   // Every catalog cast uses its catalog timer, even when that skill also
   // exists on the old technique board. Legacy technique casts run separately.
   setSkillTimer(c, def.id, cooldown);
-  c.cooldown = Math.max(c.cooldown, fieldTempo ? 0.7 : 0.8);
+  const actionDelay=['rolling_cutter','ninja_kunai'].includes(def.id)?0.2:def.id==='cross_ripper_slasher'?Math.max(0.3,0.5-(rank-1)*0.05):(fieldTempo?0.7:0.8);
+  c.cooldown = Math.max(c.cooldown, actionDelay);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;

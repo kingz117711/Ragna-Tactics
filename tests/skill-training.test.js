@@ -98,3 +98,61 @@ test('Skills filter groups the existing catalogue by owning job and includes sha
   knight.job = 'knight';
   assert.match(skillRow(knight,'basic_skill'), /Lv. 0\/9/);
 });
+
+test('promotion continues only an explicitly opted-in matching build, without resetting ranks',()=>{
+ const s=createGame(),c=promoted(s,'swordsman');
+ c.jobLevel=40;c.level=99;assert.equal(command(s,{type:'promote',ids:[c.id],job:'knight'}),null);
+ assert.equal(command(s,{type:'build',ids:[c.id],buildId:'knight-spear'}),null);
+ c.jobLevel=50;
+ assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+ const previous={...c.skills};
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'lordKnight'}),null);
+ assert.equal(c.buildId,'knight-spear');assert.equal(autoSkillEnabled(c),true);
+ for(const [id,rank] of Object.entries(previous))assert.ok((c.skills[id]||0)>=rank,id);
+ const loaded=decodeSave(encodeSave(s)).state,hero=loaded.characters[0];
+ assert.equal(hero.buildId,'knight-spear');assert.ok(autoSkillEnabled(hero));
+ const expected=autoSkillPlan({...hero,jobLevel:2});
+ gainExp(loaded,hero,0,jobNeed(hero.jobLevel,hero.job));
+ for(const row of expected.rows)assert.equal(hero.skills[row.id],row.after);
+});
+
+test('matching promotion keeps a selected build but does not opt a player into automatic training',()=>{
+ const s=createGame(),c=promoted(s,'swordsman');c.jobLevel=40;c.level=99;
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'knight'}),null);
+ assert.equal(command(s,{type:'build',ids:[c.id],buildId:'knight-dragon'}),null);
+ c.jobLevel=50;
+ assert.equal(command(s,{type:'promote',ids:[c.id],job:'lordKnight'}),null);
+ assert.equal(c.buildId,'knight-dragon');assert.equal(autoSkillEnabled(c),false);
+ const before={...c.skills};gainExp(s,c,0,jobNeed(c.jobLevel,c.job));
+ assert.deepEqual(c.skills,before);
+});
+
+test('Ninja variant presets continue into the matching Kagerou or Oboro route only with existing opt-in',()=>{
+ for(const [id,expected] of [['ninja-shuriken','ninja-physical'],['ninja-element','ninja-magic']])
+ for(const next of ['kagerou','oboro'])for(const enabled of [true,false]){
+  const s=createGame(),c=promoted(s,'ninja');c.level=99;c.jobLevel=50;
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:id}),null);
+  if(enabled)assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+  const before={...c.skills};
+  assert.equal(command(s,{type:'promote',ids:[c.id],job:next}),null,`${id}->${next}`);
+  assert.equal(c.buildId,expected);assert.equal(autoSkillEnabled(c),enabled);
+  for(const [key,rank] of Object.entries(before))assert.ok((c.skills[key]||0)>=rank,`${key} was removed`);
+  const loaded=decodeSave(encodeSave(s)).state.characters[0];
+  assert.equal(loaded.buildId,expected);assert.equal(autoSkillEnabled(loaded),enabled);
+ }
+});
+
+
+test('Gunslinger revolver training continues into Rebellion Dance without changing opt-in or ranks',()=>{
+ for(const enabled of [true,false]){
+  const s=createGame(),c=promoted(s,'gunslinger');c.level=99;c.jobLevel=50;
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:'gun-pistol'}),null);
+  if(enabled)assert.equal(command(s,{type:'skill-auto-enable',ids:[c.id],expected:autoSkillPlan(c).key}),null);
+  const before={...c.skills};
+  assert.equal(command(s,{type:'promote',ids:[c.id],job:'rebellion'}),null);
+  assert.equal(c.buildId,'reb-desperado');assert.equal(autoSkillEnabled(c),enabled);
+  for(const [id,rank] of Object.entries(before))assert.ok((c.skills[id]||0)>=rank);
+  const loaded=decodeSave(encodeSave(s)).state.characters[0];
+  assert.equal(loaded.buildId,'reb-desperado');assert.equal(autoSkillEnabled(loaded),enabled);
+ }
+});

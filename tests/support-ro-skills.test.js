@@ -121,10 +121,15 @@ test('Duple Light adds Holy follow-up only on successful melee basic attacks',()
   mobs[0].hp=50000;
   c.attackTimer=0;c.targetId=mobs[0].id;c.order='focus';
   assert.equal(cast('duple_light'),null);
-  advance(15);
+  // The cue expires and the alternating flag flips back on the second proc.
+  // Observe during the encounter rather than only after fifteen seconds.
+  let proc=false;
+  for(let t=0;t<15;t+=STEP){
+    advance(STEP);
+    if(s.effects.some(e=>e.text==='Duple Light'&&e.x===mobs[0].x)||supportTimed(c,'duple_light')?.magic===true)proc=true;
+  }
   assert.ok(mobs[0].hp<50000);
-  assert.ok(s.effects.some(e=>e.text==='Duple Light'&&e.x===mobs[0].x)||supportTimed(c,'duple_light')?.magic===true,
-    'a real basic hit produced its extra Holy strike');
+  assert.ok(proc,'a real basic hit produced its extra Holy strike');
 });
 
 test('automatic Resonance rotation converts SP into distinct magic damage without a free generic buff',t=>{

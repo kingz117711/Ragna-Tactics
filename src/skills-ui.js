@@ -1,3 +1,4 @@
+import {catchUpTrainingError} from './job-catch-up.js';
 import {skillRefundProgress} from './skill-refund.js';
 import {canEditFieldLoadout} from './field-loadout.js';
 import {jobChain} from "./skillcore.js";
@@ -169,7 +170,7 @@ export function skillJobFilters(job, requested = 'all') {
   return { options, active };
 }
 
-export function skillRow(c, id) {
+export function skillRow(c, id, {catchUp=false}={}) {
   const { def, rank, next, need, maxed, locked, active, canLearn, canEdit, missing, points, refundReason } = skillGate(c, id);
   if (!def) return '';
   const isPassive = def.shape === 'passive';
@@ -201,6 +202,7 @@ export function skillRow(c, id) {
     </div>
     <div class="skill-row-actions">
       <button type="button" class="skill-level-button" data-workspace-learn="${esc(id)}" aria-label="${maxed ? esc(def.name)+' is maxed' : 'Raise '+esc(def.name)+' to level '+next}" title="${reason || 'Spend one skill point'}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : '+'}</button>
+      ${catchUp&&c.jobCatchUp?.stages?.[def.job]&&c.jobCatchUp.stages[def.job].points>0?`<button type="button" data-catchup-learn="${esc(id)}" data-catchup-stage="${esc(def.job)}" title="${esc(catchUpTrainingError(c,def.job,id)||'Spend an earlier-job point')}" ${catchUpTrainingError(c,def.job,id)?'disabled':''}>Earlier +</button>`:''}
       ${isPassive
         ? `<span class="skill-passive-state">${rank > 0 ? 'Always active' : 'Passive bonus'}</span>`
         : `<button data-workspace-active="${esc(id)}" ${canEdit && rank > 0 ? '' : 'disabled'}>${activeSkillId(c) === id ? 'Casting' : rank > 0 ? 'Cast first' : 'Not learned'}</button>
@@ -211,7 +213,7 @@ export function skillRow(c, id) {
 
 // The skill tree, grouped by job tier. Every node lists its prerequisites so a
 // player can read the dependency chain the way the in-game RO tree shows it.
-export function skillTree(c, {train=false}={}) {
+export function skillTree(c, {train=false,catchUp=false}={}) {
   const catalog = skillCatalog(c.job);
   if (!catalog.length) return '<p>No skills are available on this line yet.</p>';
   const groups = new Map();
@@ -235,6 +237,7 @@ export function skillTree(c, {train=false}={}) {
           <button type="button" data-workspace-learn="${esc(id)}"
             aria-label="${esc(rank>=def.maxRank?`${def.name} is maxed`:`Raise ${def.name} to level ${rank+1}`)}"
             title="${esc(trainingProblem||'Spend one skill point')}" ${trainingProblem?'disabled':''}>${rank>=def.maxRank?'Maxed':'+'}</button>
+          ${catchUp&&c.jobCatchUp?.stages?.[def.job]&&c.jobCatchUp.stages[def.job].points>0?`<button type="button" data-catchup-learn="${esc(id)}" data-catchup-stage="${esc(def.job)}" title="${esc(catchUpTrainingError(c,def.job,id)||'Spend an earlier-job point')}" ${catchUpTrainingError(c,def.job,id)?'disabled':''}>Earlier +</button>`:''}
           ${trainingProblem&&rank<def.maxRank?`<small class="skill-reason">${esc(trainingProblem)}</small>`:''}
         </div>`:'';
         const foundation=firstJobTrainingGate(c,id);
@@ -310,7 +313,7 @@ function buildGuideDetails(guide, plan, trainingPreset, isCurrent) {
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
     <small>${guide.trainingPriorities?'Training priorities · not every rank fits at once. Review Auto Skill Allocation for the exact points this adventurer can spend.':'Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.'}</small>
     ${guide.foundation?`<p>Second-job skills need ${guide.foundation.ranks} trained ${esc(guide.foundation.job)} ranks. Existing ranks count; the list includes starter options if you still need them.</p>`:''}
-    ${plan?`<section aria-label="Train now"><strong>Train now</strong>${!isCurrent?`<p>Preview for ${esc(plan.build.name)}. Select this build before applying its allocation.</p>`:''}<p>Use ${plan.steps.length} of ${plan.start} available points; ${plan.remaining} remain.</p>
+    ${plan?`<section aria-label="Train now"><strong>Train now</strong>${!isCurrent?`<p>Preview for ${esc(plan.build.name)}. Select this build before applying its allocation.</p>`:''}<p>Use ${plan.steps.length} of ${plan.start} available points; ${plan.remaining} remain.</p>${plan.futureReserved?`<p>${plan.futureReserved} ${plan.futureReserved===1?'point is':'points are'} being held for later build ranks. Continue levelling, or spend them manually before an early job change.</p>`:''}
       ${plan.steps.length?`<ol>${now.map(row=>`<li>${esc(SKILLS[row.id].name)} · Lv. ${row.before} → ${row.after}</li>`).join('')}</ol>`:'<p>No ranks can be added with the current points and unlocks.</p>'}</section>`:''}
     ${trainingPreset?'<p>This card sets skill allocation and rotation, not combat stats or gear. Use Apply once to spend points.</p>':''}
     <details><summary>Long-term skill priorities (not a spending plan)</summary><ol>${points}</ol></details>

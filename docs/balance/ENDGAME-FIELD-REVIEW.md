@@ -1,5 +1,7 @@
 # Endgame build and farming review
 
+> Historical balance snapshot: GX Rolling Cutter/Ripper behavior has since changed. See `docs/SKILL-FIDELITY-PLAYBOOK.md` for current behavior.
+
 ## What changed
 
 - The Dual-Dagger GX guide now says no shield, half of the second dagger's weapon ATK, and one combined hit. The Katar Ripper guide explains when charges build and when the ranged strike spends them.

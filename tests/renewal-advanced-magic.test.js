@@ -4,6 +4,7 @@ import {createGame, command, stats, tick, manualSkillAim} from '../src/sim.js';
 import {canLearnSkill, classBuilds, GEAR_ITEMS, SKILLS, STEP} from '../src/data.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 import {RENEWAL_ADVANCED_MAGIC,renewalState} from '../src/renewal-advanced-magic.js';
+import {skillSp} from '../src/skillcore.js';
 
 const key=['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone'];
 function fight(job,skills) {
@@ -173,7 +174,72 @@ test('Rolling Cutter charges the same-ID Ripper only when wielding an actual kat
   assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
   assert.equal(renewalState(c).cutter.count,1);
   assert.equal(cast('cross_ripper_slasher',{targetId:mobs[0].id}),null);land();
+  assert.equal(renewalState(c).cutter.count,1);
+});
+
+test('Rolling Cutter uses a rapid delay and builds persistent ten-second Ripper counters',()=>{
+  const {s,c,mobs,cast,land}=fight('guillotineCross',{rolling_cutter:5,cross_ripper_slasher:5});
+  c.gear.weapon=weapon('katar'); mobs[3].x=0; mobs[3].y=2;
+  assert.equal(SKILLS.rolling_cutter.cooldown,0.2);
+  assert.equal(SKILLS.rolling_cutter.sp,5);
+  assert.equal(SKILLS.cross_ripper_slasher.cooldown,0.2);
+  assert.equal(skillSp(SKILLS.rolling_cutter,5,c.job),5);
+  assert.equal(skillSp(SKILLS.cross_ripper_slasher,1,c.job),20);
+  assert.equal(skillSp(SKILLS.cross_ripper_slasher,5,c.job),36);
+  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.ok(c.cooldown<=0.2+1e-6);
+  assert.equal(renewalState(c).cutter.until,s.time+10);
+  assert.match(cast('rolling_cutter',{targetId:mobs[3].id}),/cooldown/i);
+  for(let i=0;i<3;i++)tick(s,STEP);
+  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(renewalState(c).cutter.count,2);
+  assert.equal(cast('cross_ripper_slasher',{targetId:mobs[0].id}),null);land();
+  assert.equal(renewalState(c).cutter.count,2);
+  c.x+=0.5;
+  for(let i=0;i<3;i++)tick(s,STEP);
+  assert.match(cast('cross_ripper_slasher',{targetId:mobs[0].id}),/Rolling Cutter/);
+});
+
+test('Rolling Cutter counters expire and other skills clear them',()=>{
+  const {s,c,mobs,cast,land}=fight('guillotineCross',{rolling_cutter:5,cross_ripper_slasher:5,cross_impact:1});
+  c.gear.weapon=weapon('katar'); mobs[3].x=0; mobs[3].y=2;
+  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  s.time+=10;
+  assert.match(cast('cross_ripper_slasher',{targetId:mobs[0].id}),/Rolling Cutter/);
+  c.skillTimers.rolling_cutter=0;
+  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('cross_impact',{targetId:mobs[3].id}),null);land();
   assert.equal(renewalState(c).cutter,null);
+});
+
+test('Monk Chain Combo follows a landed Trifecta on the same target once',()=>{
+  const {s,c,mobs,cast,land}=fight('monk',{raging_trifecta:5,chain_combo:5});
+  const [a,b]=[mobs[2],mobs[3]]; Object.assign(a,{x:0,y:1});Object.assign(b,{x:1,y:1});
+  assert.match(cast('chain_combo',{targetId:a.id}),/Trifecta/);
+  assert.equal(cast('raging_trifecta',{targetId:a.id}),null);land();
+  assert.equal(renewalState(c).monkCombo.target,a);
+  assert.match(cast('chain_combo',{targetId:b.id}),/Trifecta/);
+  assert.equal(cast('chain_combo',{targetId:a.id}),null);land();
+  assert.equal(renewalState(c).monkCombo,null);
+  assert.match(cast('chain_combo',{targetId:a.id}),/cooldown|Trifecta/i);
+});
+
+test('Monk opening expires, other skills cancel it, and old standalone saves still work',()=>{
+  const {s,c,mobs,cast,land}=fight('monk',{raging_trifecta:5,chain_combo:5,investigate:1});
+  const m=mobs[2];Object.assign(m,{x:0,y:1});
+  assert.equal(cast('raging_trifecta',{targetId:m.id}),null);land();
+  s.time+=5;
+  assert.match(cast('chain_combo',{targetId:m.id}),/Trifecta/);
+  c.skillTimers.raging_trifecta=0;
+  assert.equal(cast('raging_trifecta',{targetId:m.id}),null);land();
+  assert.equal(cast('investigate',{targetId:m.id}),null);land();
+  assert.equal(renewalState(c).monkCombo,null);
+  delete c.skills.raging_trifecta;
+  assert.equal(cast('chain_combo',{targetId:m.id}),null);land();
+  const old=createGame(19), saved=old.characters[0];
+  Object.assign(saved,{job:'monk',jobLevel:40,skills:{chain_combo:5},activeSkills:[],activeSkill:null});
+  const loaded=decodeSave(encodeSave(old)).state.characters[0];
+  assert.equal(loaded.skills.chain_combo,5);
 });
 
 test('Sura sphere spenders have a precondition and consume actual spheres and HP',()=>{
