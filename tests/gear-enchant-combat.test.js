@@ -108,3 +108,35 @@ test('Focus Deadly and an accepted Razor Focus add their separate critical bonus
   assert.ok(Math.abs(after.crit-baseline.crit-.154)<1e-10);
   assert.equal(after.skillCritChance,baseline.skillCritChance);
 });
+
+test('strike armor changes Sonic Blow but leaves Rolling Cutter alone at equal DEF and HP',()=>{
+  const [s,c,armor]=setup('guillotineCross','armory_set_150_critical_armor','armor');
+  c.gear.weapon={uid:'katartest',itemId:'armory_weapon_katar_150',refine:0,affixes:[],cards:[]};
+  const control=structuredClone(s);
+  armor.itemId='armory_set_150_strike_armor';
+  const before=stats(control.characters[0]),after=stats(c);
+  assert.equal(before.hp,after.hp);
+  assert.equal(before.def,after.def);
+  const sonic=hit(control,'sonic_blow',1);
+  assert.ok(sonic>0);
+  assert.ok(hit(s,'sonic_blow',1)>sonic*1.05);
+  const rolling=hit(control,'rolling_cutter',1);
+  assert.ok(rolling>0);
+  assert.equal(hit(s,'rolling_cutter',1),rolling);
+});
+
+test('a paid Sorcery roll persists through reload and changes spell output only after acceptance',()=>{
+  const id='armory_weapon_staff_150';
+  const [s,c,staff]=setup('warlock',id,'weapon');
+  const result={normal:[{id:'tempo',value:3},{id:'surge',value:5},{id:'cleave',value:3}],special:{id:'quickspell',rank:3}};
+  const base=stats(c),damage=hit(s,'storm_gust',1);
+  staff.enchant={version:1,sequence:1,misses:0,pending:{sequence:1,guaranteed:false,result},applied:null};
+  assert.equal(hit(s,'storm_gust',1),damage);
+  staff.enchant={...staff.enchant,pending:null,applied:result};
+  const read=decodeSave(encodeSave(s,1000),1000).state;
+  const st=stats(read.characters[0]);
+  assert.equal(st.castCutPct,6);
+  assert.ok(st.regen>base.regen);
+  assert.equal(st.areaPct,base.areaPct+3);
+  assert.ok(hit(read,'storm_gust',1)>damage);
+});

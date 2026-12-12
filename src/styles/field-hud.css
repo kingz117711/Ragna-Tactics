@@ -266,6 +266,12 @@
 .craft-item h3 {font-size:clamp(18px,2.2vw,26px);overflow-wrap:anywhere;}
 .craft-item p {color:var(--text-secondary);font-size:12px;}
 .craft-item .craft-kicker {font-size:9px;letter-spacing:.11em;text-transform:uppercase;}
+.enchant-focus {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset);font-size:12px;}
+.enchant-focus label {display:grid;gap:4px;font-weight:700;}
+.enchant-focus select {min-height:36px;min-width:126px;font:inherit;}
+.enchant-focus > div {flex:1 1 160px;line-height:1.55;color:var(--text-secondary);}
+.enchant-focus strong {color:var(--warning);}
+.enchant-desk [data-focus-info][hidden] {display:none;}
 .affix-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .affix-card {padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset);min-width:0;}
 .affix-card h4 {margin:0;font-size:14px;}

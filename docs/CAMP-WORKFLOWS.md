@@ -17,3 +17,30 @@ Prontera Grind hammer, anvil and sounds replace the first-pass approximations;
 the chosen item's own icon remains on the anvil. Icon and audio byte sources
 are in the asset manifest. All 23 insignias have individual art and the
 Forge/Vault/Rewards jump row scrolls away with the content.
+
+## Equipment specialties and enchant focus
+
+Search Gear or the Forge by skill name. For example, search for Sonic Blow to find the Katars that strengthen it. Weapon specialties work in the main hand only. A dagger in the other hand retains its usual attack, refinement, card and enchant rules. Two weapons with identical ATK can now favor different rotations.
+
+At Base Lv. 150 the role pieces have these individual bonuses. Wear any combination. No matching set is required.
+
+| Role | Armor | Garment | Boots |
+| --- | --- | --- | --- |
+| Strike | Strike skills +6% | Area skills +4% | Basic attacks +4% |
+| Critical | Critical damage +10% | Flee +14 | Attack interval reduction +3% |
+| Ranged | Ranged physical damage +5% | Boss damage +3% | Flee +10 |
+| Arcane | Magic damage +5% | Cast time reduction +5% | SP recovery +9% |
+| Guard | Max HP +6% | DEF +4% | Healing received +6% |
+| Support | Direct healing +8% | SP recovery +12% | Cast time reduction +4% |
+
+A ground or area skill still qualifies against one target. A strike is determined by the skill definition, even for multiple hits. The named weapon, boss and skill category bonuses add together on the matching direct attack. Summons and secondary card hits skip that bonus. Cast time reduction from equipment is capped at 40%. Existing attack speed limits apply.
+
+In Camp → Enchant, choose a copy and select a focus before spending Dust. See **Possible enchants & guarantee** for the six possible stats, their ranges and both ranked effects. Each focus gives 20 possible three-stat combinations. The selected focus controls the options, and the server rolls three distinct lines plus an independent 5% chance of a ranked fourth line. After 49 misses, the next paid roll on that copy guarantees a special. Changing focus keeps that counter. Seeing a special resets it even if you decline the roll. Applying replaces the whole previous roll. Keeping costs the same Dust and preserves the old result.
+
+### Design references
+
+- [Ragnarok Online item reform](https://renewal.playragnarok.com/news/eventdetail.aspx?id=1700&p=1) ties weapon bonuses to named skills, including Cross Impact and Rolling Cutter.
+- [Malangdo enchanting](https://irowiki.org/wiki/Malangdo_Enchants) separates physical, ranged and magic options.
+- [Ragnarok Origin enchanting guide](https://roo-global.gitbook.io/guide/game-wiki/enchanting) shows possible attributes and special ranks. [Online Station's Origin guide](https://www.online-station.net/mobile-game/659193) describes options such as shorter casts and melee bonuses.
+
+The numbers here are tuned for Ragna Tactics. Origin's separate enchantment level progression is outside this change.

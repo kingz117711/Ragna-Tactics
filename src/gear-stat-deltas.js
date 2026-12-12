@@ -1,13 +1,20 @@
 // One comparison for the Bag, Gear, and Auto Gear. Input is computed combat stats.
 export function gearStatDeltaMarkup(before, after) {
-  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range'],['footwearWalkPct','Footwear walk speed']].map(([id,label])=>{
+  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range'],['footwearWalkPct','Footwear walk speed'],
+    ['basicPct','Basic attacks'],['areaPct','Area skills'],['strikePct','Strike skills'],['bossPct','Boss damage'],
+    ['enchantPhysicalDamagePct','Physical damage'],['castCutPct','Cast time reduction']].map(([id,label])=>{
     const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
-    return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}${id==='footwearWalkPct'?'%':''}</span>` : '';
+    return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}${id.endsWith('Pct')?'%':''}</span>` : '';
   }).filter(Boolean);
+  if(before.signature!==after.signature){
+    for(const [t,sign] of [[before.signature,-1],[after.signature,1]]){
+      if(t?.skillPct)parts.push(`<span class="${sign>0?'gain':'loss'}">${t.name} skills ${sign>0?'+':''}${sign*t.skillPct}%</span>`);
+    }
+  }
   const percentStats = [
     ['crit', 'Crit chance'], ['criticalHitMultiplier', 'Crit damage'],
     ['skillCritChance', 'Skill crit chance'], ['magicDamageMultiplier', 'Magic damage'],
-    ['healingMultiplier', 'Healing'],
+    ['healingMultiplier', 'Healing'], ['healingReceivedMultiplier','Healing received'],
   ];
   for (const [id,label] of percentStats) {
     if (!Number.isFinite(before[id]) || !Number.isFinite(after[id])) continue;

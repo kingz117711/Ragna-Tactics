@@ -938,3 +938,9 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
 - Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
 - Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.
+
+## 2026-12-13 — Equipment specialties and targeted enchanting
+
+- Give weapons main-hand skill specialties and separate armor, garment and boot bonuses by role. Show specialties in comparisons and make skill names searchable.
+- Let players choose an enchant focus, inspect ranges, and roll three distinct lines. Keep server-owned payment, existing Dust costs, rank 1–4 special lines, pity and pending previews.
+- Include applied enchants in Auto Gear selection and preserve saved items, card slots, refinement levels and existing set rules.

@@ -1,3 +1,4 @@
+import {TRAIT_LABELS,traitText,statSuffix} from './gear-traits.js';
 import {catchUpControls} from './job-catch-up-ui.js';
 import {hasJobCatchUp} from './job-catch-up-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
@@ -14,7 +15,7 @@ import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {appliedEnchantStats} from './gear-enchant-save.js';
 import {resolveForgeMutationIntent,validForgeMutationReadback,readForgeCheckpoint} from './forge-enchant-client.js';
-import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
+import {ENCHANT_MATERIAL,enchantOptions} from './gear-enchant-rules.js';
 import {forgeEnchantPreview} from './forge-enchant-preview.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
 import {SKILL_RANK_SAVE_PROTOCOL,needsExpandedSkillReader} from './skill-rank-save-protocol.js';
@@ -416,6 +417,12 @@ modal.addEventListener('pointerdown',event => {
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
+  if(event.target.matches('[data-enchant-focus]')){
+    const focus=event.target.value;
+    forgeFocus={uid:event.target.dataset.uid,focus};
+    for(const el of modal.querySelectorAll('[data-focus-info]'))el.hidden=el.dataset.focusInfo!==focus;
+    return;
+  }
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
@@ -809,13 +816,13 @@ async function commitCardChange(cmd) {
 }
 // Hold the click lock from the first synchronous turn, including the
 // checkpoint flush. Stale buttons cannot enqueue a second paid action.
-let forgeActionInFlight=false;
+let forgeActionInFlight=false,forgeFocus=null;
 function startForgeAction(button){
   if(button.disabled||forgeActionInFlight||releaseSaving||cardCommitPending||cardCommitNeedsReload)return;
   const {uid,forgeEnchantAction:action}=button.dataset;
   const labels={roll:'Rolling…',accept:'Applying…',keep:'Keeping current roll…','claim-field':'Collecting…'};
   if(!Object.hasOwn(labels,action))return;
-  const enabled=[...modal.querySelectorAll('[data-forge-enchant-action]:not(:disabled)')];
+  const enabled=[...modal.querySelectorAll('[data-forge-enchant-action]:not(:disabled),[data-enchant-focus]:not(:disabled)')];
   const label=button.textContent;
   forgeActionInFlight=true;
   for(const control of enabled)control.disabled=true;
@@ -838,7 +845,7 @@ async function commitForgeEnchant(uid, action) {
     (!pending&&(state.inventory.materials?.[ENCHANT_MATERIAL]??0)<gearEnchantCost)))return;
   const before=state, keys=currentKeys, session=currentSession;
   const payload=claim?{action:'claim-field'}:{uid,itemId:item.itemId,expectedSequence:item.enchant?.sequence??0,
-    ...(pending?{action:'settle',accept:action==='accept'}:{action:'roll'})};
+    ...(pending?{action:'settle',accept:action==='accept'}:{action:'roll',focus:modal.querySelector('[data-enchant-focus]')?.value})};
   const saved=await saveForRelease();
   if(!saved.ok||before!==state||keys!==currentKeys||session!==currentSession||
     !Number.isSafeInteger(cloudToken)||cloudToken<=0||document.hidden){
@@ -1845,7 +1852,7 @@ const SET_STAT_LABELS = { atk: 'ATK', matk: 'MATK', def: 'DEF', mdef: 'MDEF', hp
   flee: 'Flee', hit: 'HIT', crit: 'Crit', critDamagePct: 'Critical damage', skillCritPct: 'Skill crit chance', magicDamagePct: 'Magic damage', speed: 'ASPD', str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT',
   dex: 'DEX', luk: 'LUK', hpRegen: 'HP recovery', spRegen: 'SP recovery', healPct: 'Direct healing', atkPct: 'ATK', matkPct: 'MATK',
   defPct: 'DEF', mdefPct: 'MDEF', hpPct: 'Max HP', spPct: 'Max SP', fleePct: 'Flee', critPct: 'Crit',
-  speedPct: 'ASPD', aspdPct: 'ASPD', hitPct: 'HIT' };
+  speedPct: 'ASPD', aspdPct: 'ASPD', hitPct: 'HIT', ...TRAIT_LABELS };
 function setBonusText(set) {
   return Object.entries(set.bonus || {}).map(([key, value]) => {
     if ((set.progression || set.legacyProgression) && key === 'speed') return `Attack interval −${value}%`;
@@ -2506,6 +2513,7 @@ function gearCompactSummary(item) {
   for (const [key, label] of [['str', 'STR'], ['agi', 'AGI'], ['vit', 'VIT'], ['int', 'INT'], ['dex', 'DEX'], ['luk', 'LUK'], ['hp', 'HP'], ['sp', 'SP']]) {
     if (item[key]) parts.push(`${label} +${item[key]}`);
   }
+  parts.push(traitText(item,SKILLS));
   parts.push(item.slots ? `[${item.slots}] slot${item.slots === 1 ? '' : 's'}` : '0 slots');
   if (item.equipLevel) parts.push(`Lv.${item.equipLevel}+`);
   return parts.filter(Boolean).join(' · ');
@@ -2680,6 +2688,7 @@ function gearWorkbenchComparison(c, before, selected) {
     const enchant=gearWorkbenchEnchant(base,copy);
     return `<div><strong>${label}</strong><dl>
       <dt>Base stats</dt><dd>${esc(baseStats||'None listed')}${base.equipLevel?' · Requires Base Lv. '+base.equipLevel:''}</dd>
+      ${traitText(base,SKILLS)?`<dt>Specialty</dt><dd>${target===OFFHAND_DAGGER_SLOT?'Main hand only · ':''}${esc(traitText(base,SKILLS))}</dd>`:''}
       ${enchant?`<dt>Enchantments</dt><dd>${esc(enchant.lines.join(' · '))}<br><small>${esc(gearAffixText(copy))}</small></dd>`:
         copy.affixes?.length?'<dt>Legacy roll</dt><dd>Inactive</dd>':''}
       <dt>Refinement</dt><dd>${copy.refine?'+'+copy.refine:'None'}</dd>
@@ -3746,6 +3755,7 @@ function gearBaseDetails(item) {
   const fields=item.slot==='weapon'?[`ATK ${item.atk||0}`,item.matk?`MATK ${item.matk}`:'',`Weapon Lv.${item.weaponLevel}`,`Range ${item.range||1}`,`${item.slots} slot${item.slots===1?'':'s'}`]:[`DEF ${item.def||0}`,`Armor Lv.${item.armorLevel}`,`${item.slots} slot${item.slots===1?'':'s'}`];
   for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['hp','HP'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
   if(item.slot==='footwear'&&item.walkSpeedPct)fields.push(`Walk speed +${item.walkSpeedPct}%`);
+  fields.push(traitText(item,SKILLS));
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
   fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
@@ -3753,7 +3763,7 @@ function gearAffixText(instance) {
   const enchanted=instance&&appliedEnchantStats(GEAR_ITEMS[instance.itemId],instance);
   if(enchanted&&Object.keys(enchanted).length){
     const extra={healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage',hpPct:'Max HP',defPct:'DEF'};
-    return Object.entries(enchanted).map(([id,v])=>`${SET_STAT_LABELS[id]||extra[id]||id} +${v}${id.endsWith('Pct')?'%':''}`).join(' · ');
+    return Object.entries(enchanted).map(([id,v])=>`${SET_STAT_LABELS[id]||extra[id]||id} +${v}${statSuffix(id)}`).join(' · ');
   }
 
   return instance.affixes?.length?'Old roll (inactive)':'';
@@ -4342,13 +4352,13 @@ function availableForgeItems(c){
   return [...new Map(available.map(it=>[it.uid,it])).values()];
 }
 function forgePickerResults(c,choices=availableForgeItems(c)){
-  if(forgeSection==='enchant')choices=choices.filter(it=>forgeEnchantPreview(c,GEAR_ITEMS[it.itemId],it));
+  if(forgeSection==='enchant')choices=choices.filter(it=>enchantOptions(GEAR_ITEMS[it.itemId]).length);
   const worn=new Set(Object.values(c?.gear||{}).map(it=>it?.uid));
   const terms=forgeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches=choices.filter(it=>{
     const item=GEAR_ITEMS[it.itemId];
     const cards=(it.cards||[]).map(id=>CARDS[id]?.name||id).join(' ');
-    const text=`${item.name} ${item.kind} ${GEAR_SLOTS[item.slot]||''} +${it.refine||0} ${gearAffixText(it)} ${cards} ${gearRowCopy(it)}`.toLowerCase();
+    const text=`${item.name} ${item.kind} ${traitText(item,SKILLS)} ${GEAR_SLOTS[item.slot]||''} +${it.refine||0} ${gearAffixText(it)} ${cards} ${gearRowCopy(it)}`.toLowerCase();
     return terms.every(term=>text.includes(term));
   });
   const paged=stationPage(matches,forgePickerPage,'forge');
@@ -4358,7 +4368,7 @@ function forgePickerResults(c,choices=availableForgeItems(c)){
 }
 function forgePicker(c,choices) {
   return `<section class="gear-forge-picker" aria-labelledby="forge-picker-label"><h4 id="forge-picker-label">Equipment to inspect</h4>
-    <label class="forge-picker-search">Find gear<input type="search" id="forge-picker-query" placeholder="Name, bonus, rank or card" value="${esc(forgeQuery)}"></label>
+    <label class="forge-picker-search">Find gear<input type="search" id="forge-picker-query" placeholder="Name, skill, bonus, rank or card" value="${esc(forgeQuery)}"></label>
     <div id="forge-picker-results">${forgePickerResults(c,choices)}</div></section>`;
 }
 function dedicatedEnchant(c,instance){
@@ -4376,8 +4386,8 @@ function dedicatedEnchant(c,instance){
  const kills=fieldEnchantDust?pendingFieldEnchantKills(state):0;
  const claim=fieldEnchantDust?`<section class="craft-dust"><span><strong>Field Dust</strong> · ${number(kills)} defeats to check</span>${button('claim-field','Collect field Dust',cloud&&kills>0)}</section>`:'';
  const status=demo?'Example comparison. This preview does not change the item or spend Dust.':!gearEnchantV1?'Enchanting needs a compatible signed-in save.':preview?.legacy?'This copy has legacy bonuses. They cannot be rerolled.':!readyHere?'Choose a recovered adventurer at camp.':!cloud?'Confirm your cloud save before enchanting.':preview?.proposed?'Refine, card sockets and set effects stay unchanged.':!gearEnchantCost?'New rolls are paused.':dust<gearEnchantCost?'Not enough Enchanting Dust.':'Roll a result, then choose which enchant to keep. Paid rolls are not refunded.';
- const model=preview?{...preview,sets:preview.sets.map(entry=>({...entry,detail:setBonusText(entry.set),pieces:entry.set.items.map(gearSetPieceName).join(' + ')}))}:null;
- return enchantWorkbench({item:base?{name:gearInstanceTitle(instance),icon:gearIconPath(base),slot:GEAR_SLOTS[base.slot]||base.kind,context:demo?'Preview example':base.equipLevel?`Base Lv. ${base.equipLevel}`:'Equipment'}:null,preview:model,dust,cost:gearEnchantCost,action,claim,status,
+ const model=preview?{...preview,uid:instance.uid,selectedFocus:forgeFocus?.uid===instance.uid?forgeFocus.focus:null,sets:preview.sets.map(entry=>({...entry,detail:setBonusText(entry.set),pieces:entry.set.items.map(gearSetPieceName).join(' + ')}))}:null;
+ return enchantWorkbench({item:base?{name:gearInstanceTitle(instance),icon:gearIconPath(base),slot:GEAR_SLOTS[base.slot]||base.kind,context:demo?'Preview example':[base.equipLevel?`Base Lv. ${base.equipLevel}`:'Equipment',traitText(base,SKILLS)].filter(Boolean).join(' · ')}:null,preview:model,dust,cost:gearEnchantCost,action,claim,status,
    statLabel:key=>SET_STAT_LABELS[key]||({healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage'}[key]??key)});
 }
 function forgePanel(c, canWork, choices) {
@@ -4488,7 +4498,7 @@ function bag() {
         <div class="exchange-desk"><section class="craft-detail"><h3>Advanced ore exchange</h3><p>Trade three Oridecon or Elunium and 50,000 Zeny for one advanced ore.</p>${refineExchanges}</section>
         <section class="craft-detail"><h3>Ore in your bag</h3><div class="camp-forge-ores">${refineOres}</div></section></div>`;
     }else{
-      const choices=forgeSection==='enchant'?refineChoices.filter(instance=>forgeEnchantPreview(activeChar,GEAR_ITEMS[instance.itemId],instance)):refineChoices;
+      const choices=forgeSection==='enchant'?refineChoices.filter(instance=>enchantOptions(GEAR_ITEMS[instance.itemId]).length):refineChoices;
       if(!choices.some(instance=>instance.uid===bagInspectUid))bagInspectUid=choices[0]?.uid||'';
       const selected=choices.find(instance=>instance.uid===bagInspectUid);
       content=workstation({name,owner:`${charPicker}<strong>${number(state.inventory.zeny)} Zeny</strong>`,picker:forgePicker(activeChar,choices),

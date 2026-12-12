@@ -316,7 +316,7 @@ export function cloudGearEnchant(apiBase,token,slot,body,fetchImpl){
   const {action,uid,itemId,expectedSequence,expectedCheckpoint,accept,fieldCardSaveProtocol}=body;
   const field=fieldCardSaveProtocol===1;
   return apiJson(apiBase,cloudSavePath(slot,2,true,true,field),{method:'POST',token,fetchImpl,
-    body:{action,uid,itemId,expectedSequence,expectedCheckpoint,...(action==='settle'?{accept}:{}),
+    body:{action,uid,itemId,expectedSequence,expectedCheckpoint,...(action==='roll'&&body.focus!==undefined?{focus:body.focus}:{}),...(action==='settle'?{accept}:{}),
       cardSaveProtocol:2,potionCarryProtocol:1,skillRankSaveProtocol:1,travelPackProtocol:1,gearEnchantProtocol:1,...(field?{fieldCardSaveProtocol}: {})}});
 }
 export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl = null) {

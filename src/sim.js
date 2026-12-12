@@ -1,3 +1,4 @@
+import { gearTrait, attackTraitPct } from './gear-traits.js';
 import {recordEarlyPromotion,selectCatchUp,applyCatchUpExperience,catchUpTrainingError,applyCatchUpRank,planCatchUpRanks,validCatchUpLedger} from './job-catch-up.js';
 import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
 import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
@@ -398,11 +399,21 @@ export function stats(c, {legacyVitals=false}={}) {
   const combo = cardComboBonus(c), album=characterAlbumBonuses(c);
   const gear = Object.entries(c.gear || {}).filter(([slot])=>slot!==OFFHAND_DAGGER_SLOT||dualDaggersEquipped(c))
     .map(([slot,instance])=>({slot,instance,item:itemOfInstance(instance)})).filter(entry=>entry.item);
-  const enchants=gear.map(({item,instance,slot})=>instance?.enchant&&
-    canEquipGear(c.job,instance.itemId,c.level)&&
-    (slot===item.slot||(item.slot.startsWith('accessory')&&['accessory1','accessory2'].includes(slot))||
-      (slot===OFFHAND_DAGGER_SLOT&&item.slot==='weapon'))?appliedEnchantStats(item,instance):null);
-  const enchantBonus=key=>enchants.reduce((total,bonus)=>total+(bonus?.[key]||0),0);
+  const bonuses={};
+  let signature=null;
+  const enchants=gear.map(({item,instance,slot})=>{
+    const id=typeof instance==='string'?instance:instance.itemId;
+    if(!(slot===item.slot||(item.slot.startsWith('accessory')&&['accessory1','accessory2'].includes(slot))||
+        (slot===OFFHAND_DAGGER_SLOT&&item.slot==='weapon'))||!canEquipGear(c.job,id,c.level))return null;
+    const trait=slot===OFFHAND_DAGGER_SLOT?null:gearTrait(item);
+    if(slot==='weapon')signature=trait;
+    const roll=instance.enchant?appliedEnchantStats(item,instance):null;
+    for(const source of [trait?.stats,roll]){
+      if(source)for(const key in source)bonuses[key]=(bonuses[key]||0)+source[key];
+    }
+    return roll;
+  });
+  const gearBonus=key=>bonuses[key]||0;
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
@@ -456,10 +467,10 @@ export function stats(c, {legacyVitals=false}={}) {
       const raw=(item.atk||0)+refined[i].atk+(enchants[i]?.atk||0);
       return sum+(slot===OFFHAND_DAGGER_SLOT?Math.floor(raw*.5):raw);
     },0);
-  const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + enchantBonus('matk');
-  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + enchantBonus('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + enchantBonus('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
-  const extraSp = (cardSignature.sp || 0) + gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + enchantBonus('sp');
+  const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + gearBonus('matk');
+  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + gearBonus('def');
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + gearBonus('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
+  const extraSp = (cardSignature.sp || 0) + gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + gearBonus('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
   // the stat they name, and recovery points fold into regen (see scripts/build_gear_sets.py).
@@ -468,20 +479,20 @@ export function stats(c, {legacyVitals=false}={}) {
 
   // RO HIT / FLEE / Perfect Dodge / CRIT
   const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore + Math.round(100*(cardPlaystyles.phreeoni||0));
-  const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
+  const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + (setBonus('flee')+gearBonus('flee')) + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
   // The ceiling used to be 0.65 while the monster accuracy floor below capped
   // practical dodge at 0.45, so the top third of the FLEE curve did nothing.
   // The ceiling is now high enough that AGI from gear still buys dodge; the
   // accuracy floor is what actually shape the curve (see hitChance in mobAi).
-  const flee = Math.max(0.02, Math.min(0.80, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
-  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + enchantBonus('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0) + (supportTimed(c,'focus_deadly')?.bonus||0);
+  const flee = Math.max(0.02, Math.min(0.80, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + (setBonus('flee')+gearBonus('flee')) * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
+  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + gearBonus('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0) + (supportTimed(c,'focus_deadly')?.bonus||0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const maxAspd = aspdCapForLevel(c.level);
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
+  const speedPct = passive.speed + (setBonus('speed')+gearBonus('speedPct')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   // Late-game attack speed used to be a class privilege, not a goal. Job interval
   // sets a hard ceiling (200 - interval*50) and the only way past it was to be a
@@ -509,11 +520,13 @@ export function stats(c, {legacyVitals=false}={}) {
   const castProgress = Math.max((roDex - 1) / 149, (roDex * 2 + roInt - 3) / 357);
   const castReduction = Math.sqrt(Math.min(1, Math.max(0, castProgress)));
   const strings=Math.max(supportTimed(c,'magic_strings')?.reduction||0,supportTimed(c,'ninja_sixteenth_night')?.reduction||0);
+  const castCutPct=Math.min(40,gearBonus('castCutPct'));
+  const castFactor=1-castCutPct/100;
   const castTime = baseCastTime > 0
-    ? (castProgress >= 1 ? 0 : Math.max(0.05, Math.round(baseCastTime * (1 - castReduction) * Math.max(.5,1+(ob.castPct||0)/100) * (1-strings) * 100) / 100))
+    ? (castProgress >= 1 ? 0 : Math.max(0.05, Math.round(baseCastTime * (1 - castReduction) * Math.max(.5,1+(ob.castPct||0)/100) * (1-strings) * castFactor * 100) / 100))
     : 0;
   const instantCast = baseCastTime > 0 && castTime === 0;
-  const castReductionPct = Math.round((1-(1-castReduction)*(1-strings))*100);
+  const castReductionPct = Math.round((1-(1-castReduction)*(1-strings)*castFactor)*100);
 
   // RO Status ATK + Equip ATK (melee STR-primary, ranged Bow/Gun/Instrument/Whip DEX-primary).
   const statusAtkDelta = isRangedAtk
@@ -539,9 +552,9 @@ export function stats(c, {legacyVitals=false}={}) {
   const lunarDef=.03*learnedRank(c,'sg_lunar_comfort')+(astralStance?.name==='lunar'? .025+.012*astralStance.rank:0);
   const firearmGuard=['Revolver','Rifle','Shotgun','Gatling Gun','Grenade Launcher'].includes(weaponEntry?.kind)?learnedRank(c,'rl_field_guard')*.02:0;
   const bladeGuard=weaponEntry?.kind==='Two-Handed Sword'?.02*learnedRank(c,'lk_iron_guard'):0;
-  const def = Math.round((softDef*(1+Math.max(angelusDef,supportTimed(c,'echo_song')?.bonus||0)+lunarDef+bladeGuard+firearmGuard) + hardDef) * (1 + (setBonus('defPct')+enchantBonus('defPct')) / 100) * (unlimitFactor(c)>0?.7:1));
+  const def = Math.round((softDef*(1+Math.max(angelusDef,supportTimed(c,'echo_song')?.bonus||0)+lunarDef+bladeGuard+firearmGuard) + hardDef) * (1 + (setBonus('defPct')+gearBonus('defPct')) / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
-  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
+  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + gearBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
 
   const classGrowth = JOB_VITALITY_ENABLED && !legacyVitals;
@@ -554,7 +567,7 @@ export function stats(c, {legacyVitals=false}={}) {
     for(let p=job.parent;p&&JOBS[p];p=JOBS[p].parent)jobHp=Math.max(jobHp,JOBS[p].hp);
   }
   const steelHp=c.job==='champion' ? 1+.03*learnedRank(c,'champion_steel_body') : 1;
-  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+enchantBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*steelHp));
+  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+gearBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*steelHp));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
   const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
@@ -576,13 +589,15 @@ export function stats(c, {legacyVitals=false}={}) {
     skillBonus:totalDex * 2 + passive.skill,
     healStatBonus:totalInt * 2 + passive.skill,
     crit,
-    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+enchantBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
+    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+gearBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary, futureMvp,
-    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic+enchantBonus('magicDamagePct')) / 100,
-    enchantPhysicalDamagePct:enchantBonus(isRangedAtk?'rangedDamagePct':'meleePhysicalDamagePct'),
-    healingReceivedMultiplier:1+enchantBonus('healingReceivedPct')/100,
-    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0)+(supportTimed(c,'song_of_mana')?.bonus||0))*(1+(ob.spRegenPct||0)/100)),
+    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic+gearBonus('magicDamagePct')) / 100,
+    signature,castCutPct,basicPct:gearBonus('basicPct'),strikePct:gearBonus('strikePct'),
+    areaPct:gearBonus('areaPct'),bossPct:gearBonus('bossPct'),
+    enchantPhysicalDamagePct:gearBonus(isRangedAtk?'rangedDamagePct':'meleePhysicalDamagePct'),
+    healingReceivedMultiplier:1+gearBonus('healingReceivedPct')/100,
+    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0)+(supportTimed(c,'song_of_mana')?.bonus||0))*(1+((ob.spRegenPct||0)+gearBonus('spRegenPct'))/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
     // went down. Scaled from max HP, because a flat number is meaningless once a
@@ -590,7 +605,7 @@ export function stats(c, {legacyVitals=false}={}) {
     // AND-EVIDENCE.md for the measured before/after.
     hpRegen:(ob.regenMask&1)?0:life(c,Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100))),
     skillPower:learnedSkillPower(c),
-    healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
+    healingMultiplier:1 + (setBonus('healPct') + gearBonus('healPct') + album.healing) / 100,
     hp:life(c,baseHp),
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
@@ -3291,7 +3306,9 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const holyMark=options?.element==='holy'&&ordinaryCombatTarget(m)&&m.statuses?.oratio?.remaining>0?(m.statuses.oratio.potency||0):0;
   const physicalBonus=!magicPower&&!options?.cardSecondary&&options?.playerTempo!==false
     ?(value-(options?.basicInfusion||0))*st.enchantPhysicalDamagePct/100:0;
-  const output=(value+physicalBonus)*(1+holyMark)*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
+  const skill=attackSkill?SKILLS[options?.skillId]:null;
+  const gearScale=1+attackTraitPct(st,kind,skill,attackType.boss,options)/100;
+  const output=(value+physicalBonus)*gearScale*(1+holyMark)*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
   const basicMvpCost=(kind==='hit'||kind==='critical')&&!magicPower&&!options?.cardSecondary&&st.futureMvp.thanatos;
   const pen=(!basicMvpCost||c.sp>=1)&&!options?.cardSecondary?st.futureMvp:null;
   const defense = mob.def*futureMvpPhysicalDefense(pen??{}, {magic:magicPower,critical:bypassDefense,armorPierce:options?.armorPierce||0});
@@ -3941,7 +3958,7 @@ function resolveManualSkill(s,c,order,schedule=true) {
   if(error)return error;
   const condition=renewalReadyError(s,c,def,target);
   if(condition)return condition;
-  const duration=Math.max(def.cast||0,st.castTime||0)*normalSkillCastFactor(st.ordinary,id);
+  const duration=Math.max((def.cast||0)*(1-st.castCutPct/100),st.castTime||0)*normalSkillCastFactor(st.ordinary,id);
   if(schedule&&duration>1e-6){
     if(target&&distance(c,target)>1e-6)face(c,target);
     c.cast={kind:'manual-skill',mapId,skillId:id,skill:def.name,remaining:duration,total:duration,

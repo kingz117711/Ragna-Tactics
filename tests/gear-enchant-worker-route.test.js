@@ -299,3 +299,18 @@ test('v3 carry and v6 ranks in old slots remain negotiable after a rollout pause
  assert.deepEqual((await cloudGetSave(api,token,3,fetch,read)).envelope,ranked);
  assert.equal(raw(1),JSON.stringify(initial));
 });
+
+test('paid focus is restricted to the item and the server owns all three draws',async t=>{
+  const {req,command,raw}=harness(t);
+  const initial=raw();
+  assert.equal((await req('POST',path,{...command,focus:'guard'})).status,422);
+  assert.equal((await req('POST',path,{...command,focus:'sorcery',normalIds:[]})).status,400);
+  assert.equal(raw(),initial);
+  const result=await req('POST',path,{...command,focus:'sorcery'});
+  assert.equal(result.status,200);
+  const {inventory}=(await result.json()).envelope.state;
+  const roll=inventory.gearItems.find(g=>g.uid===uid).enchant.pending.result;
+  assert.equal(inventory.materials[DUST],6);
+  assert.equal(new Set(roll.normal.map(x=>x.id)).size,3);
+  assert.ok(roll.normal.every(x=>['focus','tempo','surge','reserve','cleave','duel'].includes(x.id)));
+});
