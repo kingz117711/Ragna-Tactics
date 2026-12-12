@@ -122,3 +122,48 @@ The [iRO Ninja guide](https://irowiki.org/wiki/Ninja) distinguishes magic and th
 - Promotion now explicitly maps the duplicate Ninja Elemental and Throwing cards to the already-authored `ninja-magic` and `ninja-physical` equivalents for either Kagerou or Oboro. It carries auto-training only when the player had opted in; manual-only players remain manual. Other unrelated or unmapped job transitions keep their previous behavior. The diagnostic also maps each authored Kagerou/Oboro final preset to its Ninja magic/physical foundation, but still explicitly selects and enables training in each stage and cannot prove all live choices.
 
 With these changes the fixture reaches all authored goals for all four Ninja and all four physical Kagerou/Oboro stage/preset combinations at the final job cap under both early- and cap-promotion scenarios. The four caster Kagerou/Oboro presets still have outstanding goals. This includes explicitly mapped Ninja foundations. The all-roster report now has 70 final-stage shortfalls in each scenario (rather than 77/78 before this review); 385 stage visits still use defaults rather than a matching or explicitly mapped final preset, including Novice. Zero incremental/bulk differences still holds in the 185 fresh-stage fixtures, with 75 fresh-stage cases missing an authored goal. These are not guarantees for different manual histories, cloud admission states, or unreviewed paths. No mob retuning was performed; the existing damage ramp remains under testing.
+
+## Hunter, Sniper and Arch Bishop follow-up
+
+Source review: [iRO Hunter](https://irowiki.org/wiki/Hunter) identifies Falconry, Blitz Beat and Steel Crow as core falcon skills and distinguishes trap builds; [iRO Sniper](https://irowiki.org/wiki/Sniper) distinguishes Falcon Assault and Focused Arrow Strike. [iRO Arch Bishop](https://irowiki.org/wiki/Arch_Bishop) separates support, magic and melee builds, with Praefatio, healing and the caster's Judex/Adoramus as relevant skills. The targets below are **Tactics** decisions, not a claim of exact RO or Origin mechanics. For example, Tactics Blitz Beat and Falcon Assault currently cap at 10 rather than iRO's 5; no cap was changed because existing ranks and reader compatibility require migration first.
+
+- Hunter Falcon/Bow retains its actual 10/10 Falcon skills and makes its optional trap goal ranks match the 50-point stage: Claymore 3 and Skid 1. Hunter Trap retains Ankle/Land Mine/Claymore/Skid 5 and Steel Crow 4, still above the Tactics Falcon Assault prerequisite 3. These goal changes did not change trained ranks in the cap fixture.
+- Sniper Falcon retains Falcon Assault, Focused Arrow Strike, True Sight and Mark 10, using the point previously spent on unrelated Trap Calibration: Mark rises 9→10 in the cap fixture. Wind Walk still reached 10 there even though its authored minimum is 9. Sniper Trap no longer advertises a separate Falcon Assault 10 target, but retains Calibration/Focused Arrow/True Sight/Mark 10. Existing ranks are never automatically reset.
+- Arch Bishop support retains its principal heals/wards and Judex/Adoramus, with Duple and Basilica treated as lower targets so Oratio reaches 3 in the cap fixture rather than 1. The exorcist keeps Judex/Adoramus 10; Oratio is **manual-only** in Tactics and affects ordinary monsters, not elites or bosses. The Duple melee plan retains Duple 10 and raises Aspersio 1→5 in the cap fixture, no longer promising Adoramus as a primary goal. The selected exact build and previous jobs affect results; `ab-exorcist` now only requires Magnus 1 as Adoramus' Tactics prerequisite, not a promise to max Magnus after switching from a support Priest.
+- In the fixture, support Duple 7→5 and exorcist Duple 8→6; damage with those secondary melee procs can fall while manually applied Oratio is stronger. The Duple build prioritizes its melee buff and may have fewer ranks for Adoramus. No skill coefficient, rank cap or mob was changed; the existing damage ramp remains under testing.
+
+All six Hunter, six Sniper and five Arch Bishop presets reach their revised stage goals at the final job cap in the tested early- and cap-promotion histories. Full staged-refund tests pass. This is not proof of all histories, cross-stage identities, DPS, or full RO fidelity.
+
+## Current unresolved final-stage goal inventory
+
+Reproduce with `node scripts/audit-full-build-routes.mjs` (and `--early`). In the current fixtures, 55 of 185 job/preset combinations across these 23 jobs have at least one listed final-stage shortfall in **each** promotion mode. A shortfall may be secondary, inherited, impossible within the stage budget, or a genuine main-skill problem; classify it before changing a target. Zero shortfalls in the other jobs is not proof that those classes were fully researched or are optimal. The simulator chooses a matching or explicitly mapped foundation where available, otherwise a default, and re-enables auto training at each stage.
+
+| Job ID | Presets with a final-stage goal shortfall |
+|---|---|
+| `swordsman` | `swordsman-vanguard`, `swordsman-guard` |
+| `mage` | `mage-bolts`, `mage-control` |
+| `archer` | `archer-volley`, `archer-trapper` |
+| `thief` | `thief-assassin`, `thief-trickster` |
+| `knight` | `knight-spear`, `knight-dragon` |
+| `wizard` | `wizard-storm`, `wizard-control` |
+| `assassin` | `assassin-katar`, `assassin-poison` |
+| `lordKnight` | `knight-spear`, `knight-dragon` |
+| `highWizard` | `wizard-storm`, `wizard-control` |
+| `crusader` | `crusader-shield`, `crusader-spear` |
+| `sage` | `sage-elemental` |
+| `alchemist` | `alchemist-homunculus` |
+| `paladin` | `crusader-shield`, `crusader-spear` |
+| `gypsy` | `dancer-wanderer` |
+| `runeKnight` | `rk-blade` |
+| `warlock` | `wizard-storm`, `wizard-control`, `wl-frost-pair` |
+| `sorcerer` | `sage-elemental`, `sage-enchanter`, `sorc-poison`, `sorc-fist` |
+| `superNovice` | `supernovice-mix`, `sn-generalist`, `sn-survivor` |
+| `gunslinger` | `gunslinger-rifle`, `gunslinger-gatling`, `gunslinger-grenade`, `gun-pistol`, `gun-rifle`, `gun-shotgun` |
+| `soulLinker` | `soul-linker-support`, `soul-linker-spirit`, `sl-link`, `sl-strike` |
+| `kagerou` | `ninja-magic`, `kagerou-ice` |
+| `oboro` | `ninja-magic`, `oboro-illusion` |
+| `rebellion` | `gunslinger-rifle`, `gunslinger-gatling`, `gunslinger-grenade`, `reb-desperado`, `reb-rifle` |
+
+Fresh-stage diagnostics report 60/185 goal shortfalls and 0 incremental/bulk differences. The full-route audit is not an actual live player continuation: 385 stage visits use defaults instead of an explicit final-preset match or mapping (including Novice). Ninja caster/refund dependencies, selected-build continuity on unmapped promotions, safe existing-save recovery, real damage benchmarks and the wider catalog/version review remain open.
+
+Verification note: the pre-existing `Duple Light adds Holy follow-up` test failed even against the previous route file because it checked only at the end of 15 seconds: short-lived effects had expired and the alternating physical/magic flag can flip back after an even number of procs. The test now observes the proc during the encounter without changing combat behavior. The full focused 384-test set, static build and browser build check passed after this test correction.

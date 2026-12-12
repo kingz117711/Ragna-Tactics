@@ -14,10 +14,28 @@ for(const mode of ['cap','early'])test(`full-route diagnostic runs every preset 
     assert.equal(route.stages.at(-1).job,route.job);
     assert.equal(route.stages.at(-1).build,route.build);
     assert.equal(route.stages.at(-1).matched,true);
-    if(['priest','highPriest','champion','ninja'].includes(route.job)||
+    if(['priest','highPriest','champion','ninja','hunter','sniper','archBishop'].includes(route.job)||
       (['kagerou','oboro'].includes(route.job)&&['ninja-physical','kagerou-blade','oboro-blade'].includes(route.build)))
       assert.deepEqual(route.stages.at(-1).missing,[],`${route.job}/${route.build} must meet its reviewed stage goals`);
     const achieved=Object.fromEntries(route.stages.at(-1).achieved.map(g=>[g.id,g.rank]));
+    if(route.job==='archBishop'){
+      for(const id of ['coluceo_heal','highness_heal','praefatio'])assert.equal(achieved[id],10,`${route.build} ${id}`);
+      if(route.build==='ab-duple'){assert.equal(achieved.duple_light,10);assert.equal(achieved.aspen,5);}
+      if(['priest-exorcist','ab-exorcist'].includes(route.build)){
+        assert.equal(achieved.judex,10);assert.equal(achieved.adoramus,10);
+        assert.ok(achieved.magnus_exorcismus>=1);
+      }
+    }
+    if(route.job==='hunter'&&['sniper-falcon','ranger-warg'].includes(route.build)){
+      assert.equal(achieved.blitz_beat,10);assert.equal(achieved.steel_crow,10);
+    }
+    if(route.job==='hunter'&&['sniper-traps','ranger-trapper'].includes(route.build)){
+      assert.equal(achieved.ankle_snare,5);assert.equal(achieved.claymore_trap,5);assert.ok(achieved.steel_crow>=3);
+    }
+    if(route.job==='sniper'&&['sniper-falcon','ranger-warg'].includes(route.build)){
+      for(const id of ['falcon_assault','focused_arrow_strike','true_sight','sniper_mark'])assert.equal(achieved[id],10,`${route.build} ${id}`);
+    }
+    if(route.job==='sniper'&&['sniper-traps','ranger-trapper'].includes(route.build))assert.equal(achieved.sniper_trap_calibration,10);
     if(route.job==='ninja'&&['ninja-magic','ninja-element'].includes(route.build)){
       for(const id of ['nj_ice_spear','nj_wind_blade','ninja_fire','ninja_lightning'])assert.equal(achieved[id],10,`${route.build} ${id}`);
     }

@@ -215,10 +215,10 @@ const routes={
    {focused_arrow_strike:10,true_sight:10,wind_walk:10,falcon_assault:10,sniper_mark:10},
    'Mark a durable enemy and use Focused Arrow Strike before resuming Double Strafe. Keep True Sight active.',{gearWeaponKind:'Bow',prioritySkills:['focused_arrow_strike','sniper_mark','true_sight','wind_walk']}),
   'sniper-falcon':path('Sniper Falcon Strike',['falcon_assault','blitz_beat','focused_arrow_strike','true_sight'],
-   {falcon_assault:10,focused_arrow_strike:10,true_sight:10,wind_walk:10,sniper_mark:10,sniper_trap_calibration:10},
+   {falcon_assault:10,focused_arrow_strike:10,true_sight:10,wind_walk:9,sniper_mark:10},
    'Use Falcon Assault on priority targets and Blitz Beat on nearby groups. Warg skills come at Ranger.',{gearWeaponKind:'Bow',prioritySkills:['falcon_assault','true_sight','wind_walk']}),
   'sniper-traps':path('Sniper Trap and Focus',['ankle_snare','claymore_trap','focused_arrow_strike','wind_walk'],
-   {sniper_trap_calibration:10,wind_walk:10,focused_arrow_strike:10,true_sight:10,sniper_mark:10,falcon_assault:10},
+   {sniper_trap_calibration:10,wind_walk:10,focused_arrow_strike:10,true_sight:10,sniper_mark:10},
    'Calibrate your damage traps for packs. Use Focused Arrow Strike on priority targets.',{gearWeaponKind:'Bow',prioritySkills:['sniper_trap_calibration','wind_walk','focused_arrow_strike','true_sight','sniper_mark']})
  },
  ninja:{
@@ -456,19 +456,19 @@ const routes={
   'sniper-falcon':{
    name:'Hunter Falconer',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and LUK',
    rotationSkills:['blitz_beat','double_strafe','arrow_repel'],
-   goals:[['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['beast_bane',10],['arrow_repel',5],['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5]],
+   goals:[['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['beast_bane',10],['arrow_repel',5],['ankle_snare',5],['land_mine',5],['claymore_trap',3],['skid_trap',1]],
    approach:'Train Falconry and use Blitz Beat against packs. Steel Crow improves the falcon’s damage; Warg comes at Ranger.'
   },
   'sniper-auto':{
    name:'Hunter Bow Volley',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and AGI',
    rotationSkills:['arrow_shower','double_strafe','arrow_repel'],
-   goals:[['beast_bane',10],['arrow_repel',5],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5]],
+   goals:[['beast_bane',10],['arrow_repel',5],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10],['ankle_snare',5],['land_mine',5],['claymore_trap',3],['skid_trap',1]],
    approach:'Use inherited Archer arrows for damage and Arrow Repel for spacing. Train Beast Bane before expanding into falcon or trap skills.'
   },
   'sniper-traps':{
    name:'Hunter Trap Control',fullBudget:true,exactRotation:true,gearWeaponKind:'Bow',stats:'DEX and INT',
    rotationSkills:['ankle_snare','claymore_trap','land_mine','double_strafe'],
-   goals:[['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5],['arrow_repel',5],['beast_bane',10],['falconry_mastery',1],['blitz_beat',10],['steel_crow',10]],
+   goals:[['ankle_snare',5],['land_mine',5],['claymore_trap',5],['skid_trap',5],['arrow_repel',5],['beast_bane',10],['falconry_mastery',1],['blitz_beat',10],['steel_crow',4]],
    approach:'Use Ankle Snare to pin targets and trap attacks on packs. Double Strafe is your fallback when the hunt spreads out.'
   }
  },
@@ -577,19 +577,19 @@ const routes={
   'ab-covenant':{
    name:'Arch Bishop Covenant',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
    rotationSkills:['highness_heal','coluceo_heal','ab_renovatio','epiclesis','praefatio','ab_oratio'],
-   goals:[['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['judex',10],['adoramus',10],['duple_light',10],['basilica',5],['ab_oratio',7]],
+   goals:[['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['judex',10],['adoramus',10],['duple_light',5],['basilica',1],['ab_oratio',3]],
    approach:'Protect allies with Praefatio, heal groups with Coluceo and use Highness for an emergency. Renovatio follows one wounded ally. Epiclesis is strongest when allies can hold position.'
   },
   'ab-duple':{
    name:'Arch Bishop Duple Battle Priest',fullBudget:true,ancestralFallback:true,exactRotation:true,gearWeaponKind:'Mace',gearRole:'Hybrid',stats:'STR and AGI; INT for healing',
    rotationSkills:['highness_heal','ab_renovatio','duple_light','aspen'],
-   goals:[['duple_light',10],['coluceo_heal',10],['highness_heal',10],['ab_renovatio',5],['praefatio',10],['epiclesis',5],['judex',10],['adoramus',10],['basilica',5],['ab_oratio',7],['aspen',5]],
+   goals:[['duple_light',10],['coluceo_heal',10],['highness_heal',10],['ab_renovatio',5],['praefatio',10],['epiclesis',5],['judex',10],['aspen',5],['ab_oratio',4]],
    approach:'Use Duple Light and land melee basic hits. Keep Highness Heal for emergencies and Renovatio for sustained pressure.'
   },
   'ab-exorcist':{
    name:'Arch Bishop Adoramus Exorcist',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['adoramus','judex','magnus_exorcismus','highness_heal','ab_oratio'],
-   goals:[['judex',10],['adoramus',10],['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['duple_light',10],['basilica',5],['ab_oratio',7],['magnus_exorcismus',10]],
+   goals:[['judex',10],['adoramus',10],['coluceo_heal',10],['highness_heal',10],['praefatio',10],['ab_renovatio',5],['epiclesis',5],['duple_light',5],['basilica',1],['ab_oratio',3],['magnus_exorcismus',1]],
    approach:'Use Adoramus and Judex for Holy spell damage. Train Magnus on the Priest line as a lower-stage fallback and keep one emergency heal ready.'
   }
  },
