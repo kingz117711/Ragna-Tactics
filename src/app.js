@@ -1,3 +1,4 @@
+import {hasJobCatchUp} from './job-catch-up-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
 import {bindCurrentMapIntel,currentMapIntelMarkup,monsterDropMarkup} from './current-map-intel.js';
@@ -432,7 +433,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
-let skillRefundReaderReady=false;
+let skillRefundReaderReady=false,jobCatchUpReaderReady=false;
 let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false,armoryGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
@@ -1000,12 +1001,12 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
@@ -6968,7 +6969,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  skillRefundReaderReady=false;
+  skillRefundReaderReady=false;jobCatchUpReaderReady=false;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
   if(session.mode==='test'&&['interface-workshop-demo','dec10-ui-polish-demo'].includes(session.profileId))expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
@@ -7016,6 +7017,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
       skillRefundReaderReady=player?.skillRefundReader===1&&cloudConflictGuard&&skillRankV1;
+      jobCatchUpReaderReady=player?.jobCatchUpReader===1&&cloudConflictGuard&&skillRankV1;
       fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
       fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
       gearEnchantCost=gearEnchantV1&&chosen.slot===1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;

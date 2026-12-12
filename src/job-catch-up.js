@@ -5,6 +5,9 @@ import {skillRefundProgress} from './skill-refund.js';
 import {firstJobTrainingGate,mayTrainSkillRank} from './skill-training.js';
 import {presetTrainingPolicy} from './build-training-policy.js';
 
+export const validJobCatchUpState=state=>Array.isArray(state?.characters)&&state.characters.every(c=>
+  !Object.hasOwn(c??{},'jobCatchUp')||validCatchUpLedger(c.job,c.jobCatchUp)&&!Object.hasOwn(c,'skillRefundJob'));
+
 const own=(obj,key)=>Object.hasOwn(obj,key);
 const parents=job=>{
   const result=[];
