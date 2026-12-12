@@ -6,6 +6,10 @@ export function gearStatDeltaMarkup(before, after) {
     const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
     return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}${id.endsWith('Pct')?'%':''}</span>` : '';
   }).filter(Boolean);
+  for(const id of ['str','agi','vit','int','dex','luk']){
+    const delta=after.roAttributes?.[id]?.bonus-before.roAttributes?.[id]?.bonus;
+    if(delta)parts.push(`<span class="${delta>0?'gain':'loss'}">${id.toUpperCase()} ${delta>0?'+':''}${delta}</span>`);
+  }
   if(before.signature!==after.signature){
     for(const [t,sign] of [[before.signature,-1],[after.signature,1]]){
       if(t?.skillPct)parts.push(`<span class="${sign>0?'gain':'loss'}">${t.name} skills ${sign>0?'+':''}${sign*t.skillPct}%</span>`);

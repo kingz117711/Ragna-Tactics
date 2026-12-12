@@ -4,7 +4,13 @@ export const ENCHANT_LINES = 3;
 const thresholds = [1, 50, 90, 115, 140];
 const small=[[1,1],[1,2],[1,2],[1,3],[2,3]];
 const medium=[[1,2],[1,3],[2,4],[2,5],[3,6]];
+// Attribute bonuses follow the equipment requirement, never the wearer.
+// Keep the original flat IDs and ranges below for saved and pending rolls.
+const attributes=['str','agi','vit','int','dex','luk'];
+const attributeRanges=[[1,2],[1,3],[2,3],[2,4],[3,5]];
 const ranges = {
+  ...Object.fromEntries(attributes.map(key=>[key,attributeRanges])),
+  fortitude:small,
   precision:small,haste:small,tempo:small,prayer:medium,surge:medium,
   critical:medium,volley:small,hunt:small,duel:small,cleave:small,renewal:medium,
   evasion:[[1,3],[2,5],[3,7],[4,9],[5,12]],ward:[[1,3],[2,5],[3,8],[5,11],[7,15]],
@@ -17,6 +23,8 @@ const ranges = {
 const mainSlots=['weapon','head','armor','shield','garment','footwear','accessory','accessory1','accessory2'];
 const acc=['accessory','accessory1','accessory2'];
 export const ENCHANT_STATS = Object.freeze({
+  ...Object.fromEntries(attributes.map(key=>[key,key])),
+  fortitude:'defPct',
   precision:'crit',haste:'speedPct',tempo:'castCutPct',prayer:'healPct',surge:'spRegenPct',
   critical:'critDamagePct',volley:'rangedDamagePct',hunt:'bossPct',duel:'strikePct',cleave:'areaPct',
   renewal:'healingReceivedPct',evasion:'flee',ward:'mdef',
@@ -36,19 +44,37 @@ export function enchantOptions(item){
 }
 // Each paid roll draws three different attributes from ONE focus.
 // Only the focus ID comes from the browser. Values and types are server draws.
+// Four primary stats and two percentage effects guarantee at least one
+// attribute on every three-line roll, with no change to the draw odds.
 const focuses={
-  assault:['Assault','force duel cleave hunt reserve haste','iron_force hunter'],
-  duelist:['Duelist','force precision critical haste evasion duel','razor_focus flurry'],
-  marksman:['Marksman','force volley precision critical hunt haste','farshot hunter'],
-  sorcery:['Sorcery','focus tempo surge reserve cleave duel','aether_surge quickspell'],
-  devotion:['Devotion','focus prayer tempo surge reserve vitality','benediction quickspell'],
-  guard:['Guardian','guard ward vitality renewal evasion reserve','stoneguard lifebloom'],
-  agility:['Evasion','evasion haste vitality ward guard renewal','fleetfoot stoneguard'],
-  brawler:['Brawler','duel cleave guard vitality evasion reserve','stoneguard fleetfoot'],
-  predator:['Predator','critical precision evasion haste ward vitality','fleetfoot lifebloom'],
-  scout:['Scout','volley critical evasion guard reserve vitality','fleetfoot stoneguard'],
-  arcane:['Arcane','cleave tempo surge ward reserve vitality','quickspell lifebloom'],
-  sustain:['Recovery','prayer tempo surge reserve ward renewal','benediction lifebloom'],
+  assault:['Assault','str dex vit agi duel cleave','iron_force hunter'],
+  duelist:['Duelist','str agi luk dex precision critical','razor_focus flurry'],
+  marksman:['Marksman','dex agi luk vit volley hunt','farshot hunter'],
+  sorcery:['Sorcery','int dex vit luk tempo cleave','aether_surge quickspell'],
+  devotion:['Devotion','int dex vit agi prayer surge','benediction quickspell'],
+  guard:['Guardian','vit int agi luk fortitude renewal','stoneguard lifebloom'],
+  agility:['Evasion','agi luk dex vit haste renewal','fleetfoot stoneguard'],
+  brawler:['Brawler','str vit agi dex duel cleave','stoneguard fleetfoot'],
+  predator:['Predator','luk agi str vit critical precision','fleetfoot lifebloom'],
+  scout:['Scout','dex agi luk vit volley critical','fleetfoot stoneguard'],
+  arcane:['Arcane','int dex vit luk cleave tempo','quickspell lifebloom'],
+  sustain:['Recovery','int vit dex agi prayer surge','benediction lifebloom'],
+};
+// Read-only compatibility with focused rolls from the first review build.
+// Do not allow a mix of old and new IDs in one saved roll.
+const previousPools={
+  assault:'force duel cleave hunt reserve haste',
+  duelist:'force precision critical haste evasion duel',
+  marksman:'force volley precision critical hunt haste',
+  sorcery:'focus tempo surge reserve cleave duel',
+  devotion:'focus prayer tempo surge reserve vitality',
+  guard:'guard ward vitality renewal evasion reserve',
+  agility:'evasion haste vitality ward guard renewal',
+  brawler:'duel cleave guard vitality evasion reserve',
+  predator:'critical precision evasion haste ward vitality',
+  scout:'volley critical evasion guard reserve vitality',
+  arcane:'cleave tempo surge ward reserve vitality',
+  sustain:'prayer tempo surge reserve ward renewal',
 };
 function focusKeys(item){
   if(!mainSlots.includes(item?.slot)||tier(item.equipLevel??1)<0)return [];
@@ -76,20 +102,26 @@ function optionsFor(item,ids){
 }
 export function enchantFocuses(item){
   const specials=specialEnchantOptions(item,true);
-  return focusKeys(item).map(id=>{
+  const pools=focusKeys(item).map(id=>{
     const [name,stats,rare]=focuses[id];
     return {id,name,normal:optionsFor(item,stats.split(' ')),specials:specials.filter(s=>rare.split(' ').includes(s.id))};
   });
+  // A pure attribute roll uses the item's usual special pair.
+  if(pools.length)pools.push({id:'attributes',name:'Attributes',normal:optionsFor(item,attributes),specials:pools[0].specials});
+  return pools;
 }
 const optionCache=new WeakMap();
 function allowedOptions(item){
-  if(!item||typeof item!=='object')return new Map();
+  if(!item||typeof item!=='object')return {byId:new Map(),pools:[]};
   if(optionCache.has(item))return optionCache.get(item);
-  const ids=new Set(enchantOptions(item).map(o=>o.id));
-  for(const k of focusKeys(item))for(const id of focuses[k][1].split(' '))ids.add(id);
-  const byId=new Map(optionsFor(item,[...ids]).map(o=>[o.id,o]));
-  optionCache.set(item,byId);
-  return byId;
+  const keys=focusKeys(item);
+  const pools=[enchantOptions(item).map(o=>o.id)];
+  if(keys.length)pools.push(attributes);
+  for(const id of keys)pools.push(focuses[id][1].split(' '),previousPools[id].split(' '));
+  const byId=new Map(optionsFor(item,[...new Set(pools.flat())]).map(o=>[o.id,o]));
+  const rules={byId,pools};
+  optionCache.set(item,rules);
+  return rules;
 }
 export function focusedDraws(item,focus,draws){
   if(draws?.length!==9||!draws.every(validDraw))return null;
@@ -99,21 +131,16 @@ export function focusedDraws(item,focus,draws){
   return {focus,normalIds,normalDraws:draws.slice(3,6),gateDraw:draws[6],pickDraw:draws[7],rankDraw:draws[8]};
 }
 export function enchantLine(item,id,draw) {
-  const opt=allowedOptions(item).get(id);
+  const opt=allowedOptions(item).byId.get(id);
   if(!opt||!Number.isFinite(draw)||draw<0||draw>=1)return null;
   const [low,high]=opt.range;
   return {id,value:low+Math.floor(draw*(high-low+1))};
 }
 export function validEnchantLines(item,lines){
   if(!Array.isArray(lines)||lines.length!==ENCHANT_LINES||new Set(lines.map(l=>l?.id)).size!==ENCHANT_LINES)return false;
-  const by=allowedOptions(item);
+  const {byId:by,pools}=allowedOptions(item);
   if(!lines.every(l=>{const o=by.get(l?.id);return o&&Number.isSafeInteger(l.value)&&l.value>=o.range[0]&&l.value<=o.range[1];}))return false;
-  const legacy=enchantOptions(item).map(o=>o.id);
-  if(lines.every(l=>legacy.includes(l.id)))return true;
-  return focusKeys(item).some(k=>{
-    const ids=focuses[k][1].split(' ');
-    return lines.every(l=>ids.includes(l.id));
-  });
+  return pools.some(ids=>lines.every(l=>ids.includes(l.id)));
 }
 // Rank is independent of normal attribute strength.
 const SPECIAL_RANK_RANGE=[1,4];

@@ -14,7 +14,8 @@ for(const width of [1440,390])test(`Forge rolls and cloud recovery at ${width}px
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  const mf=new Miniflare(opts);
  const base='https://restock.local.invalid',slot='/save-protocol/v4/slots/1';
- const account={username:'SupplyTester',email:'supplytest@example.invalid',password:'isolated test passphrase'};
+ const username='Forge'+crypto.randomUUID().slice(0,8);
+ const account={username,email:username+'@example.invalid',password:crypto.randomUUID()};
  let dropReply=false,failReadAfterAction=null,dropNextRead=false,failedReadbacks=0;const errors=[],traffic=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const db=await mf.getD1Database('DB');
@@ -116,6 +117,8 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     await page.locator('[data-forge-pick="forge_fixture"]').click();
   }
   const choice=panel.getByLabel('Enchant focus');
+  await choice.selectOption('attributes');
+  await expect(panel.locator('.enchant-focus [data-focus-info="attributes"]')).toContainText('STR · AGI · VIT · INT · DEX · LUK');
   await choice.selectOption('assault');
   await expect(panel.locator('.enchant-focus [data-focus-info="assault"]')).toContainText('Area skills');
   await expect(panel.locator('.enchant-focus [data-focus-info="duelist"]')).toBeHidden();
@@ -155,7 +158,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   const {envelope}=await saved.json();
   const item=envelope.state.inventory.gearItems.find(v=>v.uid==='forge_fixture');
   expect(item.enchant.sequence).toBe(1);
-  if(width===1440)expect(item.enchant.applied.normal.every(x=>['force','duel','cleave','hunt','reserve','haste'].includes(x.id))).toBe(true);
+  if(width===1440)expect(item.enchant.applied.normal.every(x=>['str','dex','vit','agi','duel','cleave'].includes(x.id))).toBe(true);
   expect(item.enchant.pending).toBeNull();
   expect(item.enchant.applied?.normal?.length??0).toBe(width===390?0:3);
   expect(envelope.state.inventory.materials['Enchanting Dust']).toBe(3);

@@ -58,10 +58,11 @@ function rawRank(i,item,role,refineBonuses,slot) {
     +(role==='Support'?(value.healPct||0)*2:0)+(role==='Ranged'?(value.rangedDamagePct||0)*2:0)
     +(role==='Magic'?(value.magicDamagePct||0)*2:0)+(value.hpPct||0)+(value.defPct||0);
   const physical=role==='Support'||role==='Magic' ? .38 : 1.15, magical=role==='Support'||role==='Magic'?1.35:role==='Hybrid' ? .85 : .28;
+  const attribute=key=>(item[key]||0)+(value[key]||0);
   return utility*4+.6*(value.mdef||0)+physical*value.atk*(slot===OFFHAND_DAGGER_SLOT ? .5 : 1)+magical*value.matk
     +(role==='Tank'?2:1)*(value.def+.6*(item.mdef||0)+.055*((item.hp||0)+(value.hp||0)))
-    +(value.sp||0)*.13+(item.int||0)*(magical*3)+(item.str||0)*(physical*2)
-    +(item.dex||0)*(role==='Ranged'?3.3:1.3)+(item.agi||0)*1.7+(item.vit||0)*1.7
+    +(value.sp||0)*.13+attribute('int')*(magical*3)+attribute('str')*(physical*2)
+    +attribute('dex')*(role==='Ranged'?3.3:1.3)+attribute('agi')*1.7+attribute('vit')*1.7+attribute('luk')*1.4
     +(item.walkSpeedPct||0)*.65+(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
 }
 function eligibleSlot(slot,item,gear,dual,unarmed) {

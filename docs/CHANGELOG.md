@@ -944,3 +944,8 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Give weapons main-hand skill specialties and separate armor, garment and boot bonuses by role. Show specialties in comparisons and make skill names searchable.
 - Let players choose an enchant focus, inspect ranges, and roll three distinct lines. Keep server-owned payment, existing Dust costs, rank 1–4 special lines, pity and pending previews.
 - Include applied enchants in Auto Gear selection and preserve saved items, card slots, refinement levels and existing set rules.
+
+## 2026-12-13 — Primary stat enchants
+
+- Replace flat resources, attack and defenses in focused normal rolls with equipment-level primary stats. Choose Attributes for three different primary stats or a build focus for a mix with percentage bonuses.
+- Include accepted bonuses in combat, the character sheet, comparisons and Auto Gear. Keep the previous flat rolls and pending previews readable. Special rank, chance, pity, Dust cost and core equipment values are unchanged.

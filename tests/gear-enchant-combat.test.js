@@ -140,3 +140,30 @@ test('a paid Sorcery roll persists through reload and changes spell output only 
   assert.equal(st.areaPct,base.areaPct+3);
   assert.ok(hit(read,'storm_gust',1)>damage);
 });
+
+test('all six attributes affect real combat stats without spending points or increasing allocated caps',()=>{
+  const [s,c,g]=setup('swordsman','armory_trinket_150_trinket1');
+  Object.assign(c,{attributes:{str:119,dex:40,vit:35,int:20,luk:20,agi:20}});
+  const original=structuredClone(c.attributes),baseline=hit(s,'bash',1);
+  const before=stats(c);
+  const roll=ids=>({normal:ids.map(id=>({id,value:5})),special:null});
+  const physical=roll(['str','agi','vit']),mental=roll(['int','dex','luk']);
+  g.enchant={version:1,misses:1,sequence:1,applied:physical,pending:null};
+  const a=stats(c);
+  assert.equal(a.roAttributes.str.total,125);
+  assert.equal(a.roAttributes.str.base,before.roAttributes.str.base);
+  assert.equal(a.roAttributes.str.nextCost,before.roAttributes.str.nextCost);
+  assert.ok(a.atk>before.atk&&a.hp>before.hp&&a.aspdExact>before.aspdExact&&a.flee>before.flee);
+  assert.ok(baseline>0&&hit(s,'bash',1)>baseline);
+  g.enchant={...g.enchant,misses:2,sequence:2,pending:{sequence:2,guaranteed:false,result:mental}};
+  assert.deepEqual(stats(c),a);
+  const loaded=decodeSave(encodeSave(s,1000),1000).state.characters[0];
+  assert.deepEqual(loaded.gear.accessory2.enchant,g.enchant);
+  g.enchant={...g.enchant,pending:null,applied:mental};
+  const b=stats(c);
+  assert.ok(b.matk>before.matk&&b.sp>before.sp&&b.hitScore>before.hitScore&&b.crit>before.crit);
+  assert.deepEqual(c.attributes,original);
+  assert.equal(b.roAttributes.str.bonus,before.roAttributes.str.bonus);
+  delete g.enchant;
+  assert.deepEqual(stats(c),before);
+});

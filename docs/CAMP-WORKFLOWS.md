@@ -35,7 +35,17 @@ At Base Lv. 150 the role pieces have these individual bonuses. Wear any combinat
 
 A ground or area skill still qualifies against one target. A strike is determined by the skill definition, even for multiple hits. The named weapon, boss and skill category bonuses add together on the matching direct attack. Summons and secondary card hits skip that bonus. Cast time reduction from equipment is capped at 40%. Existing attack speed limits apply.
 
-In Camp → Enchant, choose a copy and select a focus before spending Dust. See **Possible enchants & guarantee** for the six possible stats, their ranges and both ranked effects. Each focus gives 20 possible three-stat combinations. The selected focus controls the options, and the server rolls three distinct lines plus an independent 5% chance of a ranked fourth line. After 49 misses, the next paid roll on that copy guarantees a special. Changing focus keeps that counter. Seeing a special resets it even if you decline the roll. Applying replaces the whole previous roll. Keeping costs the same Dust and preserves the old result.
+In Camp → Enchant, choose a copy and select a focus before spending Dust. See **Possible enchants & guarantee** for the six possible stats, their ranges and both ranked effects. Choose **Attributes** to roll three different primary stats from STR, AGI, VIT, INT, DEX and LUK. For example, a Katar can roll STR, AGI and LUK together. Each other focus offers four primary stats and two percentage bonuses, guaranteeing at least one primary stat. These are equipment bonuses, so they do not spend points or count toward the allocation cap.
+
+| Equipment level | Primary stat per line |
+| --- | --- |
+| 1–49 | +1 to +2 |
+| 50–89 | +1 to +3 |
+| 90–114 | +2 to +3 |
+| 115–139 | +2 to +4 |
+| 140–150 | +3 to +5 |
+
+The Attributes option keeps the first focus’s pair of possible special effects. Each focus gives 20 possible three-stat combinations. The selected focus controls the options, and the server rolls three distinct lines plus an independent 5% chance of a ranked fourth line. After 49 misses, the next paid roll on that copy guarantees a special. Changing focus keeps that counter. Seeing a special resets it even if you decline the roll. Applying replaces the whole previous roll. Keeping costs the same Dust and preserves the old result.
 
 ### Design references
 

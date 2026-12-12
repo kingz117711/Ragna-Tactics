@@ -430,7 +430,7 @@ export function stats(c, {legacyVitals=false}={}) {
   cardSignature.hitChance=(cardSignature.hitChance||0)+(ob.hitScore||0)*.002;
   cardSignature.flee=(cardSignature.flee||0)+(ob.fleeScore||0)*.002;
   cardSignature.crit=(cardSignature.crit||0)+(ob.critPct||0)/100;
-  const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
+  const gearAttribute = key => gearBonus(key) + gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
   const attributeCap = attributeCapForLevel(c.level);
   // Preserve pre-existing allocations in saves. Above-cap points become active at Lv. 99.
   const effectiveAttribute = id => Math.min(attributeCap, c.attributes?.[id] || 0);

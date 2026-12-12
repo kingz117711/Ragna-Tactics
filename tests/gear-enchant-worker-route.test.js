@@ -312,5 +312,5 @@ test('paid focus is restricted to the item and the server owns all three draws',
   const roll=inventory.gearItems.find(g=>g.uid===uid).enchant.pending.result;
   assert.equal(inventory.materials[DUST],6);
   assert.equal(new Set(roll.normal.map(x=>x.id)).size,3);
-  assert.ok(roll.normal.every(x=>['focus','tempo','surge','reserve','cleave','duel'].includes(x.id)));
+  assert.ok(roll.normal.every(x=>['int','dex','vit','luk','tempo','cleave'].includes(x.id)));
 });

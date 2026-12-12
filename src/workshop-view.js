@@ -37,7 +37,7 @@ export function enchantWorkbench({item,preview,dust,cost,action,claim='',status=
     <footer class="enchant-decision"><div><strong>${count(dust)} Dust owned</strong>${cost?`<small>${count(cost)} Dust per roll</small>`:''}</div><div>${action}</div></footer>
     ${status?`<p class="craft-note">${x(status)}</p>`:''}
     <details class="craft-reference"><summary>Possible enchants &amp; guarantee</summary>
-      <p>Three normal attributes per roll. ${chancePercent}% chance of a special fourth line; guaranteed within ${untilGuarantee} paid roll${untilGuarantee===1?'':'s'} on this item. Type and rank are random.</p>
+      <p>Each roll includes at least one primary stat. Choose Attributes for three primary stats. The equipment level sets the ranges. Each roll has a ${chancePercent}% chance of a special fourth line, guaranteed within ${untilGuarantee} paid roll${untilGuarantee===1?'':'s'} on this item. Type and rank are random.</p>
       ${pools.map(v=>{
         const lines=v.normal.map(o=>`<li>${x(statLabel(o.stat))} +${o.range[0]} to +${o.range[1]}${statSuffix(o.stat)}</li>`).join('');
         const ranks=v.specials.map(o=>`<li><strong>${x(o.label||o.name)}</strong> · ${Object.entries(o.effectsPerRank||{}).map(([k,n])=>bonus(k,n)).join(' · ')} per rank</li>`).join('');
