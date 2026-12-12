@@ -35,3 +35,7 @@
 
 /assets/cosmetic-wardrobe/atlas-9e659e4a318ea588e001.png
   Access-Control-Allow-Origin: *
+
+/assets/tavern-37ce29448945/native-shared-*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin

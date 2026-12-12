@@ -136,7 +136,7 @@ export class Renderer {
   constructor(canvas, sprites) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.sprites = sprites;
     this.camera = { x: 0, y: 0, zoom: 0.8 }; this.mapId = 'meadow'; this.terrain = new Map(); this.hits = []; this.animations = new Map();
-    this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
+    this.width = 1000; this.height = 650; this.dpr = 1; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
     this.propOpacity = new WeakMap();
@@ -159,6 +159,8 @@ export class Renderer {
   }
   resize() {
     const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    // A hidden or not-yet-laid-out field must not zero its backing canvas.
+    if(r.width<=0||r.height<=0)return;
     this.width = r.width; this.height = r.height; this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
     this.dpr = dpr;
     this._bgGradient = null;
@@ -533,6 +535,10 @@ export class Renderer {
 
   /* ---------- main draw ---------- */
   draw(s, selected, hovered, frameRemainder = 0, huntPreview = null, elapsed = 0) {
+    // The first field frame can precede ResizeObserver delivery, especially
+    // after reopening a save. Measure it once so rendering does not depend on
+    // an observer having fired; the regular observer handles later resizing.
+    if(!this.initialized)this.resize();
     const ctx = this.ctx, z = this.camera.zoom, map = s.maps[this.mapId], now = performance.now();
     const snapshot = this.previousFrame;
     const previous = snapshot?.state === s && snapshot.map === this.mapId && Math.abs(s.time - snapshot.time - STEP) < 1e-6

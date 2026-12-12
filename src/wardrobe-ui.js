@@ -107,7 +107,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    const hairKey=hairLayerId(c.sex,hair());
    const list=accessoryLayerIds(c.sex,{accessories:choices()},nativeFor(c.job));
    const headPromise=usesLayeredWardrobeHair(nativeFor(c.job))?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
-   const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
+   const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true,native:nativeFor(c.job)}))]);
    if(!root.isConnected||seq!==sequence)return;
    layers={head,accessories,hairKey};dirty=true;time=performance.now();
    wasFallen=c.hp<=0; status.textContent=readyStatus();

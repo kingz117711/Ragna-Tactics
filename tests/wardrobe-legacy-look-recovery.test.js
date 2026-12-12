@@ -17,8 +17,9 @@ test('invalid or missing older hair fields do not drop independent saved accesso
  const [g,r]=loaded.characters;
  assert.deepEqual(g.appearance,{hairStyle:2,hairDye:0,accessories:{Head:'halo',Back:'wings'}});
  assert.deepEqual(r.appearance,{hairStyle:2,hairDye:0,accessories:{Head:'catEars',Mouth:'flower',Back:'ribbonWings'}});
- assert.deepEqual(accessoryLayerIds('m',g.appearance,4059),['piece-halo-m']);
- assert.deepEqual(accessoryLayerIds('f',r.appearance,4056),[]);
+ // The restored shared catalog fits these recognized saved pieces to both classes.
+ assert.deepEqual(accessoryLayerIds('m',g.appearance,4059),['piece-halo-m','piece-wings-m']);
+ assert.deepEqual(accessoryLayerIds('f',r.appearance,4056),['piece-catEars-f','piece-flower-f','piece-ribbonWings-f']);
  const reload=decodeSave(encodeSave(loaded)).state;
  assert.deepEqual(reload.characters.map(c=>c.appearance),loaded.characters.map(c=>c.appearance));
 });

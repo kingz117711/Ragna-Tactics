@@ -3,7 +3,11 @@ import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
+const engine = process.env.PLAYWRIGHT_BUILD_BROWSER || 'chromium';
+if (engine !== 'chromium' && engine !== 'webkit') throw new Error('Invalid PLAYWRIGHT_BUILD_BROWSER');
+const executablePath = process.env.PLAYWRIGHT_BUILD_EXECUTABLE_PATH ||
+  (engine === 'chromium' ? process.env.PLAYWRIGHT_CHROMIUM_PATH : undefined);
 const root = resolve('dist');
 const files = await readdir(root);
 assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','map-music.json','release.json','release-refresh.json','src'].sort());
@@ -30,13 +34,24 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
-  browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {});
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const failures = []; page.on('pageerror', e => failures.push(e.message)); page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
+  browser = await (engine === 'webkit' ? webkit : chromium).launch({executablePath});
+  const mobile=engine==='webkit';
+  const page = await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},deviceScaleFactor:mobile?2:1});
+  // Render the first frame without waiting for a browser resize callback.
+  // This also models slow or unavailable ResizeObserver delivery on devices.
+  await page.addInitScript(()=>Object.defineProperty(globalThis,'ResizeObserver',{value:undefined,configurable:true}));
+  const failures = []; page.on('pageerror', e => failures.push(e.stack ?? e.message)); page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
   await page.goto(`http://127.0.0.1:${server.address().port}/?skip-login=1`);
   await page.waitForFunction(() => document.getElementById('loading').hidden);
   assert.equal(await page.locator('.character-card').count(), 2);
+  await page.waitForFunction(()=>{
+    const c=document.querySelector('#battlefield'),r=c?.getBoundingClientRect();
+    if(!r?.width||!r.height)return false;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    return c.width===Math.round(r.width*dpr)&&c.height===Math.round(r.height*dpr);
+  },{},{timeout:15_000});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.deepEqual(failures, []);
-  await page.screenshot({ path: 'artifacts/foundation-built.png', fullPage: true });
-  console.log('Static build boots with two Novices, local assets, and no failed requests or runtime errors.');
+  await page.screenshot({path:'artifacts/foundation-built-'+engine+'.png',fullPage:true});
+  console.log(engine+': static build boots with two Novices and a correctly sized field before a resize callback.');
 } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }

@@ -48,6 +48,8 @@
 @media (max-width:680px) {
   :root :is(.sidebar,body.maps-collapsed .sidebar) {top:var(--top-bar-h);}
   :root .battlefield {top:calc(var(--top-bar-h) + 46px);}
+  /* Keep Map Data below the 46 px destination strip on wrapped phone headers. */
+  :root .navigator-panel {top:calc(var(--top-bar-h) + 52px);}
 }
 @media (max-width: 680px) {
   .hud-sp-warning { left: 7px; bottom: 4px; min-height: 26px; }

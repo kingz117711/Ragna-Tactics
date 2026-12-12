@@ -1,6 +1,7 @@
 /* Native actors use exact layered wardrobe frames, never generic stand-ins. */
 (() => {
  const index=globalThis.ragnaTavernNativeLookIndex;
+ const classic=globalThis.ragnaTavernClassicAccessoryFits;
  const cache=new Map(), dyedBody=new Map(), dyedHair=new Map(), headImages=new WeakMap();
  const bundles=globalThis.ragnaTavernSelectedAssets;
  const overImages=new Map(), selectedLoads=new Map(), completed=new Map();
@@ -38,7 +39,7 @@
   return image.complete&&image.naturalWidth?image:null;
  }
  const pending=new Set(), retryAt=new Map();
- const has=key=>Object.hasOwn(index,key);
+ const has=key=>Object.hasOwn(index,key)||Object.hasOwn(classic?.actors??{},key);
  function bodyTile(key,rectangle,dye,palette,image,coords){
   const id=[key,rectangle,dye].join('/');
   if(dyedBody.has(id))return dyedBody.get(id);
@@ -90,6 +91,7 @@
   return [dyedHair.get(id),ax+l+dx,ay+t+dy,z];
  }
  function getData(key,onReady) {
+  if(!Object.hasOwn(index,key))return null;
   const data=globalThis.ragnaTavernNativeLooks?.[key];
   if(data)return data;
   if(!pending.has(key)&&Date.now()>=(retryAt.get(key)||0)){
@@ -103,9 +105,48 @@
   return null;
  }
  const hasTimed=(job,sex,pieces)=>Array.isArray(pieces)&&pieces.some(name=>
-  index[job+':'+sex]?.accessories.includes(name)&&bundles.items?.[name+'-'+sex]?.startsWith('native-timed-'));
+  (index[job+':'+sex]?.accessories.includes(name)&&bundles.items?.[name+'-'+sex]?.startsWith('native-timed-'))||
+  (name==='blackThunder'&&has(job+':'+sex)));
+ function recoveredTrack(sex,name,mode,d,i,time,onReady){
+  const donor='guillotineCross:'+sex;
+  const asset=bundle('items','recovery:'+name+'-'+sex,onReady),img=accessory(asset,onReady);
+  const route=asset?.recoveryTracks?.[donor]?.[mode]?.[d];
+  const j=Math.min(i,(route?.length??0)-1), track=route?.[j];
+  const head=getData(donor,onReady)?.bankHead?.[mode]?.[d]?.[j];
+  if(!img||!track||!head)return null;
+  const [delay,frames]=track,phase=delay?Math.floor(Math.max(0,time??0)/delay)%frames.length:0;
+  return {asset,img,head,phase,layers:frames[phase]};
+ }
+ function classicPiece(name,sex,key,face,row,head,time,onReady){
+  const fit=classic?.actors[key]?.tracks[row*8+face];
+  if(!fit||!classic.items.includes(name))return null;
+  const [mode,i,dx,dy]=fit;
+  if(name==='blackThunder'){
+   const track=recoveredTrack(sex,name,mode,face,i,time,onReady);
+   if(!track||!head)return null;
+   return {stamp:track.phase,img:track.img,layers:track.layers.map(([r,x,y,z])=>
+    [...track.asset.rectangles[r],x+head[0]-track.head[1],y+head[1]-track.head[2],z<10000?0:z<15000?1:2,z])};
+  }
+  const asset=bundle('items',name+'-'+sex,onReady),img=accessory(asset,onReady);
+  const frames=asset?.actions?.['assassinCross:'+sex]?.[mode]?.[face];
+  const j=Math.min(i,(frames?.length??0)-1),layers=frames?.[j];
+  if(!img||!layers)return null;
+  return {stamp:j,img,layers:layers.map(([r,x,y,z])=>
+   [...asset.rectangles[r],x+dx,y+dy,z<10000?0:z<15000?1:2,z])};
+ }
+ function classicFrame(key,unit,mode,d,elapsed,onReady){
+  if(!unit.accessories?.some(name=>classic.items.includes(name)))return null;
+  const data=classic.actors[key],route=data.actions[mode]?.[d];
+  if(!route)return null;
+  const row=route.rows[(mode==='walk'?Math.floor((elapsed??0)/route.ms):0)%route.rows.length];
+  const look=globalThis.tavernSeatedHair?.({data},key,{...unit,sex:key.at(-1)},d,row,onReady);
+  if(!look)return null;
+  return {tile:look.tile,anchor:data.anchor.map((v,i)=>v+look.origin[i]),pieces:look.pieces??[],
+    hair:look.styled?unit.hairStyle+':'+unit.hairDye:'2:0',dye:look.dyed?unit.outfitDye:0};
+ }
  function frame(key,unit,mode,direction,elapsed,onReady,cosmeticTime) {
   if(!has(key))return null;
+  if(classic?.actors?.[key])return classicFrame(key,unit,mode,direction,elapsed,onReady);
   const data=getData(key,onReady);
   if(!data)return null;
   if(!cache.has(key)){
@@ -154,11 +195,35 @@
     }
    }
    if(config.selectedAssets)for(const name of look.pieces){
-    const asset=bundle('items',name+'-'+sex,onReady);
+    const fit=config.recovery?.includes(name);
+    const borrowed=(config.calibrated||config.borrowBlack)&&name==='blackThunder';
+    const asset=bundle('items',(fit||borrowed?'recovery:':'')+name+'-'+sex,onReady);
     const image=accessory(asset,onReady);
     if(!image){waiting=true;continue;}
     asset.padding?.[key]?.forEach((amount,i)=>{pad[i]=Math.max(pad[i],amount);});
-    if(asset.phase){
+    if(fit||borrowed){
+     const donorKey=borrowed?'guillotineCross:'+sex:key;
+     const framesForView=asset.recoveryTracks?.[donorKey]?.[mode]?.[direction];
+     const j=borrowed?Math.min(i,(framesForView?.length??0)-1):i;
+     const track=framesForView?.[j];
+     if(!track){waiting=true;continue;}
+     let dx=0,dy=0;
+     if(borrowed){
+      const core=getData(donorKey,onReady)?.bankHead?.[mode]?.[direction]?.[j];
+      if(!core||!bankCoords){waiting=true;continue;}
+      dx=bankCoords[1]-core[1];dy=bankCoords[2]-core[2];
+     }
+     const [delay,frames]=track;
+     const phase=delay?Math.floor(Math.max(0,cosmeticTime??0)/delay)%frames.length:0;
+     phaseStamps.push(name+':'+phase);
+     for(const [r,ox,oy,z] of frames[phase]){
+      const x=ox+dx,y=oy+dy;
+      const rect=asset.rectangles[r],[,,w,h]=rect;
+      pad[0]=Math.max(pad[0],-x);pad[1]=Math.max(pad[1],-y);
+      pad[2]=Math.max(pad[2],x+w-data.tile[0]);pad[3]=Math.max(pad[3],y+h-data.tile[1]);
+      decals.push([image,x,y,z,false,rect]);
+     }
+    }else if(asset.phase){
      const [delay,frames]=(mode==='sit'&&asset.seatPhase||mode==='walk'&&asset.walkPhase||asset.phase)[direction];
      const phase=delay?Math.floor(Math.max(0,cosmeticTime??0)/delay)%frames.length:0;
      phaseStamps.push(name+':'+phase);
@@ -169,11 +234,37 @@
       // Combat idle/walk uses the exact field layer depth. On a seat
       // preserve the independently witnessed room-relative layering.
       const layerZ=mode!=='sit'?z:seatStage===0?bodyZ-1:seatStage===1?headZ-1:30000;
-      decals.push([image,hx+x,hy+y,layerZ,false,asset.rectangles[r]]);
+      const rect=asset.rectangles[r],[,,w,h]=rect,u=hx+x,v=hy+y;
+      if(config.calibrated){
+       pad[0]=Math.max(pad[0],-u);pad[1]=Math.max(pad[1],-v);
+       pad[2]=Math.max(pad[2],u+w-data.tile[0]);pad[3]=Math.max(pad[3],v+h-data.tile[1]);
+      }
+      decals.push([image,u,v,layerZ,false,rect]);
      }
-    }else for(const [r,x,y,z] of asset.actions[key][mode][direction][i]){
-     const rect=asset.rectangles[r];
-     decals.push([image,x,y,z,false,rect]);
+    }else {
+     const donorKey=asset.actions[key]?key:config.transferFrom;
+     const route=asset.actions[donorKey]?.[mode]?.[direction];
+     if(!route){waiting=true;continue;}
+     const j=Math.min(i,route.length-1);
+     let dx=0,dy=0;
+     if(donorKey!==key){
+      if(config.garments?.includes(name)){
+       const rows=config.garmentShift?.[mode+direction];
+       [dx,dy]=rows?.[Math.min(i,rows.length-1)]??[0,0];
+      } else {
+       const core=getData(donorKey,onReady)?.bankHead?.[mode]?.[direction]?.[j];
+       if(!core||!bankCoords){waiting=true;continue;}
+       dx=bankCoords[1]-core[1];dy=bankCoords[2]-core[2];
+      }
+     }
+     for(const [r,x,y,z] of route[j]){
+      const rect=asset.rectangles[r],[,,w,h]=rect;
+      if(donorKey!==key){
+       pad[0]=Math.max(pad[0],-x-dx);pad[1]=Math.max(pad[1],-y-dy);
+       pad[2]=Math.max(pad[2],x+dx+w-data.tile[0]);pad[3]=Math.max(pad[3],y+dy+h-data.tile[1]);
+      }
+      decals.push([image,x+dx,y+dy,z,false,rect]);
+     }
     }
    }
    return waiting?null:{nativeHead,direct,decals,pad,phaseStamps};
@@ -212,5 +303,5 @@
   ready.stamp=stamp;
   return {tile:canvas,anchor,pieces,hair,dye};
  }
- globalThis.tavernNativeLook={has,frame,hasTimed};
+ globalThis.tavernNativeLook={has,frame,hasTimed,classicPiece};
 })();
