@@ -931,3 +931,10 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Protect catch-up checkpoints and local recovery copies against pre-feature readers. Preserve the appropriate rank, Forge or field generation across writes.
 - Check live Solo MVP settlement against a newer training checkpoint, including stale revisions and duplicate receipts.
 - Add a pinned Renewal cap comparison covering every local skill ID without changing learnable ranks.
+
+## Field skill visuals
+
+- Apply the reviewed effects: 57 current visuals retained, 17 combined, and 274 using the PR visuals.
+- Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
+- Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
+- Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.

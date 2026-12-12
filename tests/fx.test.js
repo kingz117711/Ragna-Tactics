@@ -388,3 +388,104 @@ test('GM tools have no client-side opt-in flag', async () => {
   assert.match(html, /Whole roster/i);
   assert.match(GM.gmSummary(), /Max level/);
 });
+
+test('Assassin field review keeps wide trails visual and never mutates the cast or actor',async()=>{
+  const {drawAssassinField,isAssassinCast}=await import('../src/assassin-field-fx.js');
+  const actor=Object.freeze({id:'c1',job:'guillotineCross',x:125,y:162,mapId:'meadow'});
+  const castName=Object.freeze({casterId:actor.id,x:actor.x,y:actor.y});
+  const target=Object.freeze({x:282,y:170});
+  const frame=(id,age,reduced=false)=>{
+    const ctx=recordingContext();
+    const r={ctx,dpr:1,width:640,height:480,mapId:'meadow',screen:p=>p,camera:{zoom:.78},reducedMotion:{matches:reduced}};
+    const cue=Object.freeze({id:10,kind:'skill',mapId:'meadow',catalogSound:id,castName,assassinTarget:target,life:1.1-age});
+    drawAssassinField(r,[cue],[actor],0,true);
+    drawAssassinField(r,[cue],[actor],0);
+    assert.equal(ctx.calls.filter(([op])=>op==='save').length,ctx.calls.filter(([op])=>op==='restore').length);
+    assert.ok(ctx.calls.every(row=>row.every(v=>typeof v!=='number'||Number.isFinite(v))));
+    return ctx.calls;
+  };
+  const chosen=Object.keys(SKILLS).filter(catalogSound=>isAssassinCast({kind:'skill',catalogSound,castName}));
+  assert.equal(chosen.length,20);
+  for(const id of chosen){
+    assert.ok(frame(id,.2).some(([op])=>op==='fill'),id);
+    assert.deepEqual(frame(id,.11,true),frame(id,.22,true),id);
+    assert.deepEqual(frame(id,1.09),[],id);
+  }
+  const sweep=frame('gx_counter_slash',.21);
+  assert.ok(sweep.some(([op,x])=>op==='translate'&&x===target.x));
+  assert.ok(sweep.some(([op,x])=>op==='lineTo'&&Math.abs(x)>180));
+  assert.ok(frame('rolling_cutter',.24).some(([op,x])=>op==='translate'&&x===actor.x));
+  assert.deepEqual(frame('frost_nova',.2),[]);
+});
+
+test('every non-passive skill follows the selected current, combined, or new FX route',async()=>{
+  const {schoolOf}=await import('../src/field-schools.js');
+  const {isAssassinCast,replacesAssassinArt}=await import('../src/assassin-field-fx.js');
+  const {keepsCurrentFieldFx,combinesFieldFx}=await import('../src/field-fx-review.js');
+  const {drawClassField,replacesFieldArt}=await import('../src/field-class-fx.js');
+  const castName=Object.freeze({casterId:'c1',x:140,y:191});
+  const classTarget=Object.freeze({x:320,y:175});
+  const render=(cue,age,reduced=false)=>{
+    const ctx=recordingContext();
+    const r={ctx,width:640,height:360,mapId:'meadow',camera:{zoom:.78},screen:p=>p,reducedMotion:{matches:reduced}};
+    drawClassField(r,[Object.freeze({...cue,life:1.1-age})],0);
+    assert.equal(ctx.calls.filter(a=>a[0]==='save').length,ctx.calls.filter(a=>a[0]==='restore').length);
+    assert.ok(ctx.calls.every(row=>row.every(v=>typeof v!=='number'||Number.isFinite(v))),cue.catalogSound);
+    return ctx.calls;
+  };
+  for(const [id,s] of Object.entries(SKILLS)){
+    const cue={id:17,kind:'skill',catalogSound:id,castName,classTarget,mapId:'meadow'};
+    if(keepsCurrentFieldFx(id)){
+      assert.equal(isAssassinCast(cue),false,id);
+      assert.equal(replacesFieldArt(cue),false,id);
+      assert.deepEqual(render(cue,.12),[],id);
+      continue;
+    }
+    if(combinesFieldFx(id)){
+      assert.equal(replacesAssassinArt(cue),false,id);
+      assert.equal(replacesFieldArt(cue),false,id);
+    }
+    assert.equal(Number(!!schoolOf(id))+Number(isAssassinCast(cue)),s.shape==='passive'?0:1,id);
+    if(!schoolOf(id)){
+      assert.equal(replacesFieldArt(cue),false);
+      assert.deepEqual(render(cue,.12),[]);
+      continue;
+    }
+    const main=render(cue,.147);
+    assert.ok(main.some(([op])=>op==='fill'||op==='stroke'||op==='rect'),id);
+    assert.deepEqual(render(cue,.14,true),render(cue,.34,true),id);
+    assert.deepEqual(render(cue,.98),[],id);
+    assert.deepEqual(render({...cue,mapId:'forest'},.2),[],id);
+    assert.deepEqual(render({...cue,castName:null},.2),[],id);
+  }
+});
+
+test('Spore Explosion waits for the actual detonation at the moved target',async()=>{
+  const {drawClassField,replacesFieldArt}=await import('../src/field-class-fx.js');
+  const event=Object.freeze({kind:'skill',mapId:'meadow',sound:'spore_explosion',catalogAudioPhase:'detonation',x:294,y:110,life:.94,life0:1.1});
+  const ctx=recordingContext();
+  const r={ctx,width:640,height:360,mapId:'meadow',camera:{zoom:.78},screen:p=>p,reducedMotion:{matches:false}};
+  const other={...event,catalogAudioPhase:'start'};
+  assert.equal(replacesFieldArt(other),false);
+  drawClassField(r,[other],0);
+  assert.equal(ctx.calls.length,0);
+  assert.equal(replacesFieldArt(event),true);
+  drawClassField(r,[event],0);
+  assert.deepEqual(ctx.calls.find(a=>a[0]==='translate'),['translate',294,88]);
+  assert.ok(ctx.calls.some(a=>a[0]==='arc'));
+});
+
+test('Sonic Blow grows only the flurry art, retaining its contact clock',async()=>{
+  const {sonicBlowVisualScale}=await import('../src/field-fx-review.js');
+  const {drawAssassinField}=await import('../src/assassin-field-fx.js');
+  const callAt=(catalogSound,age)=>{
+    const ctx=recordingContext();
+    drawAssassinField({ctx,camera:{zoom:.78},screen:x=>x,mapId:'meadow',width:640,height:360,reducedMotion:{matches:false}},
+      [{kind:'skill',catalogSound,mapId:'meadow',life:1.1-age,castName:{x:130,y:160},x:220,y:190}],[],0);
+    return ctx.calls;
+  };
+  assert.equal(sonicBlowVisualScale,1.24);
+  assert.ok(callAt('sonic_blow',.2).some(([op,x])=>op==='scale'&&x===1.24));
+  assert.ok(callAt('meteor_assault',.2).some(([op,x])=>op==='scale'&&x===1));
+  assert.deepEqual(callAt('sonic_blow',1.01),[]);
+});

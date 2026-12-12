@@ -3,6 +3,11 @@ import {canvasRender} from './preview/prontera/canvas.js';
 
 const W=640,H=348,CASTER={x:174,y:233},TARGET={x:440,y:223};
 const MAX_STAGES=4;
+// Several donor casts build some or all of their art around the donor actor.
+// In Tactics these are contact, ground or recipient effects. Collapse their
+// placeholder start/end on the stage, then project the illustration exactly
+// once at the fixed gameplay point; keep ranged/projectile donors separate.
+const impactOnlyDonors=new Set(['sr_tiger_cannon','raging_trifecta','great_echo','highness_heal','epiclesis']);
 let dependencies=null;
 const scripts=()=>globalThis.THREE?Promise.resolve():new Promise((resolve,reject)=>{
   const tag=document.createElement('script');tag.src='/src/preview/prontera/three-r128.min.js';
@@ -18,9 +23,9 @@ const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
 export function pronteraFieldFrame(e,project,age,zoom,reduced){
   const cue=approvedPronteraFx(e?.pronteraFxId);
   if(!cue||!finite(e.castName)||!finite(e.pronteraTarget)||!Number.isFinite(age)||age<0)return null;
-  const from=project(e.castName),to=project(e.pronteraTarget);
+  const from=project(finite(e.fxOrigin)?e.fxOrigin:e.castName),to=project(e.pronteraTarget);
   if(!finite(from)||!finite(to))return null;
-  return {...cue,id:e.id,from,to,age,zoom,reduced};
+  return {...cue,id:e.id,from,to,age,zoom,reduced,...impactOnlyDonors.has(e.pronteraFxId)?{impactOnly:true}:{}};
 }
 
 function makeStage({T,create}){
@@ -42,9 +47,9 @@ function makeStage({T,create}){
   const finish=canvasRender(T,scene,project,ctx,W,H);
   return {
     canvas,layers,clock:0,duration:0,
-    begin(id){
+    begin(id,impactOnly=false){
       runtime.clear();this.clock=0;
-      runtime.warm(id);this.duration=runtime.play(id,at(TARGET));
+      runtime.warm(id);this.duration=runtime.play(id,at(impactOnly?CASTER:TARGET));
     },
     tick(time){
       // Catch up at a bounded increment so one lazy load never restarts a cast.
@@ -83,7 +88,7 @@ export class PronteraFieldFx {
       if(!stage){
         if(this.entries.size>=MAX_STAGES||frame.age>PRONTERA_FX_WINDOW-.1)return false;
         stage=this.pool.pop()||makeStage(this.deps);
-        stage.begin(frame.donor);
+        stage.begin(frame.donor,frame.impactOnly);
         if(!stage.duration){this.pool.push(stage);return false;}
         this.entries.set(frame.id,stage);
       }
@@ -101,8 +106,8 @@ export class PronteraFieldFx {
           ctx.scale(length/Math.hypot(canonicalX,canonicalY),visualScale);
           ctx.rotate(-Math.atan2(canonicalY,canonicalX));ctx.translate(-CASTER.x,-CASTER.y);
         }else{
-          const targetAnchor=anchor!=='caster';
-          const screen=targetAnchor?to:from,art=targetAnchor?TARGET:CASTER;
+          const targetAnchor=anchor==='target';
+          const screen=targetAnchor?to:from,art=targetAnchor&&!frame.impactOnly?TARGET:CASTER;
           ctx.translate(screen.x,screen.y);ctx.scale(visualScale,visualScale);ctx.translate(-art.x,-art.y);
         }
         if(frame.reduced)ctx.globalAlpha*=Math.min(.65,Math.max(0,(.9-frame.age)*1.25));

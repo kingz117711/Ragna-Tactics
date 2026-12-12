@@ -2658,7 +2658,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
-function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDamage=0,damageVolley=null,landedHits=0){
+function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDamage=0,damageVolley=null,landedHits=0,fxPoints=null){
   if (c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
   const started=s.effects.some(e=>e.pendingCast===c.id&&!e.suppressText&&e.sound===skillId&&e.catalogAudioPhase==='start');
   for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
@@ -2666,6 +2666,8 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
   const cue=skillId&&Object.hasOwn(renewalFieldFx,skillId)?renewalFieldFx[skillId]:null;
   const life=cue?Math.max(1.1,cue.seconds+.25):1.1;
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title},...(skillId?{catalogSound:skillId}:{})};
+  if(fxPoints?.origin)presentation.fxOrigin=fxPoints.origin;
+  if(fxPoints?.aim)presentation.fxAim=fxPoints.aim;
   if(expandedVerifiedSkills[skillId]?.stage==='contact'&&landedHits>0)presentation.catalogLanded=true;
   if(started)presentation.catalogAudioStarted=true;
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
@@ -2677,6 +2679,9 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
   if(skillId==='asura_strike'&&landedHits>0&&visualAt?.id&&visualAt!==c){
     presentation.asuraImpact={from:{x:c.x,y:c.y},to:{x:visualAt.x,y:visualAt.y},targetId:visualAt.id};
   }
+  // Only the light trails use this fixed contact. Keep the cast label at its source.
+  if(['envenom','meteor_assault','ac_venom_edge','ac_venom_splasher','gx_poison_smoke','gx_counter_slash'].includes(skillId))
+    presentation.assassinTarget={x:visualAt.x,y:visualAt.y};
   if(skillId==='first_aid')presentation.firstAidFx=true;
   const archbishopArt=archbishopFieldKind(skillId);
   if(archbishopArt)presentation.archbishopArt=archbishopArt;
@@ -2694,6 +2699,10 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
       Object.assign(presentation,{fieldNativeFx:original,life:duration,life0:duration});
     }
   }
+  // Capture only the missing contact for a renderer that cannot infer it
+  // from the cast label. Reuse the existing target on routed events.
+  if(skillId&&visualAt!==at&&!presentation.assassinTarget&&!presentation.renewalTarget&&!presentation.pronteraTarget)
+    presentation.classTarget={x:visualAt.x,y:visualAt.y};
   if(damageVolley){
     const duration=Math.max(presentation.life0??1.1,damageVolleyDuration(damageVolley));
     Object.assign(presentation,{damageVolley,life:duration,life0:duration});
@@ -3776,7 +3785,7 @@ function castResurrection(s, c, def, preferredAlly=null) {
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
   for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
-  committedCast(s,c,def.name,def.fx,c,def.id);
+  committedCast(s,c,def.name,def.fx,c,def.id,ally);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }
@@ -4498,6 +4507,14 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if((def.areaSight||rule&&!self) && !clearFloorLine(c.mapId,c,centre))return false;
   if (!SELF_SWEEPS.has(def.id)&&distance(c, centre) > skillReach(st,def,c) + (direct?1e-6:0)) return false;
   if(TARGET_AOE_SUPPORT.has(def.id)&&!clearFloorLine(c.mapId,c,centre))return false;
+  // Record authored visual delivery points before movement or knockback.
+  const contactFx=['gun_dust','axe_boomerang','sr_knuckle_arrow'].includes(def.id)?
+    {x:centre.x,y:centre.y}:null;
+  const startFx=def.id==='sr_knuckle_arrow'?{x:c.x,y:c.y}:null;
+  const authoredOrigin=rule?.origin||def.areaOrigin;
+  const centeredFx=!direct?.ground&&def.shape==='area'&&!TARGET_SPLASHES.has(def.id)&&!TARGET_AOE_SUPPORT.has(def.id)&&
+    (SELF_SWEEPS.has(def.id)||authoredOrigin==='self'||(!authoredOrigin&&def.cells===0));
+  const aimFx=centeredFx&&target&&target!==c?{x:target.x,y:target.y}:null;
   if(needsSkillDash(c,def,centre)){
     const d=distance(c,centre), step=d-1.65;
     const end={x:c.x+(centre.x-c.x)*step/d,y:c.y+(centre.y-c.y)*step/d};
@@ -4720,10 +4737,10 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
   const quickAsura=suraAsuraPreset(c,st) && def.id==='asura_strike' && landed>0 &&
     (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,sonicDamage:sonicDamage?.total,damageVolley:damageVolley?damageVolleyCue(damageVolley,def.id,isDoubleStrafe(def.id)&&hits===1):null,landedHits:landed});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,visualContact:contactFx??(centeredFx?c:null),fxPoints:(startFx||aimFx)?{origin:startFx,aim:aimFx}:null,sonicDamage:sonicDamage?.total,damageVolley:damageVolley?damageVolleyCue(damageVolley,def.id,isDoubleStrafe(def.id)&&hits===1):null,landedHits:landed});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,sonicDamage=0,damageVolley=null,landedHits=0}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,visualContact=null,fxPoints=null,sonicDamage=0,damageVolley=null,landedHits=0}={}) {
   const aid=emergencySpCommit.get(c);
   if(aid?.id===def.id && c.sp<cost){
     emergencySpCommit.delete(c);
@@ -4744,7 +4761,7 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;
-  committedCast(s,c,def.name,fxOverride,at,def.id,impact||presentationTarget||at,sonicDamage,damageVolley,landedHits);
+  committedCast(s,c,def.name,fxOverride,at,def.id,visualContact||impact||presentationTarget||at,sonicDamage,damageVolley,landedHits,fxPoints);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
