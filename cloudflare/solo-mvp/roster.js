@@ -19,9 +19,12 @@ export function soloRoster(envelope,kind,leaderId,{perPotionCarry=false}={}) {
  installSoloMvpCards(CARDS);
  const {state}=decodeSave(JSON.stringify(envelope),envelope.savedAt);
  const leader=state.characters.find(c=>c.id===leaderId);
- if(leader?.mapId!==mapId||leader.hp<=0||leader.status==='retreating')throw Error('Deploy a standing adventurer on this MVP map.');
+ // Imported checkpoints may preserve a retreat order without the matching
+ // status or cast. Exclude it before the combat projection drops order.
+ const leaving=c=>c.status==='retreating'||(kind==='thanatos'&&c.order==='retreat');
+ if(leader?.mapId!==mapId||leader.hp<=0||leaving(leader))throw Error('Deploy a standing adventurer on this MVP map.');
  const party=leader.partyId?state.parties.find(p=>p.id===leader.partyId):null;
- const crew=state.characters.filter(c=>c.id===leader.id||(party&&c.partyId===party.id&&c.mapId===mapId&&c.status!=='retreating'));
+ const crew=state.characters.filter(c=>c.id===leader.id||(party&&c.partyId===party.id&&c.mapId===mapId&&!leaving(c)));
  const characters=crew.map(c=>{
   for(const item of Object.values(c.gear))if(!canEquipGear(c.job,item.itemId,c.level))throw Error('The solo loadout has an incompatible equipment piece.');
   // Carry credit belongs to the previous class, not current-class training.

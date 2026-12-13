@@ -49,6 +49,18 @@ test('Worker rejects an unwinnable Thanatos roster without reserving or replacin
    assert.match((await start(checkpoint,409)).error,/3 ready/);
    assert.deepEqual((await rows()).results,[]);
   }
+  // A legal older/imported checkpoint can have a retreat order without a
+  // retreat cast or status. Neither member nor leader may pass admission.
+  const imported=ready(4);
+  imported.state.characters[3].order='retreat';
+  ({checkpoint}=await save(imported,checkpoint));
+  assert.match((await start(checkpoint,409)).error,/3 ready/);
+  assert.deepEqual((await rows()).results,[]);
+  const leavingLeader=ready(5);
+  leavingLeader.state.characters[0].order='retreat';
+  ({checkpoint}=await save(leavingLeader,checkpoint));
+  assert.match((await start(checkpoint,409)).error,/roster not on this map/i);
+  assert.deepEqual((await rows()).results,[]);
   const down=ready(3,c=>Object.assign(c,{hp:0,status:'down'}));
   ({checkpoint}=await save(down,checkpoint));
   const owner=(await db.prepare('SELECT id FROM users').first()).id;
