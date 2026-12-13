@@ -5,10 +5,11 @@ import {DatabaseSync} from 'node:sqlite';
 import worker from '../cloudflare/worker.js';
 import {SoloStartEnd} from '../cloudflare/solo-mvp/encounter.js';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
-import {jobNeed,MAPS} from '../src/data.js';
-import {createGame,populateFieldMvps} from '../src/sim.js';
+import {JOBS,jobNeed,MAPS} from '../src/data.js';
+import {command,createGame,populateFieldMvps} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {recordEarlyPromotion,selectCatchUp} from '../src/job-catch-up.js';
+import {skillRefundQuote} from '../src/skill-refund.js';
 
 const protocol={cardSaveProtocol:2,potionCarryProtocol:1,travelPackProtocol:1,skillRankSaveProtocol:1};
 const query=new URLSearchParams({...protocol,checkpoint:1});
@@ -28,7 +29,7 @@ function harness(t){
   try{const rows=await Promise.all(statements.map(q=>q.all()));sql.exec('COMMIT');return rows;}
   catch(error){sql.exec('ROLLBACK');throw error;}
  };
- const env={DB,MVP_CARD_CATALOG_V2:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',ARMORY_ACQUISITION_V1:'1',SAVE_CONFLICT_GUARD:'1',FIELD_CARD_READER_V1:'1',GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:'3'};
+ const env={DB,JOB_CATCH_UP_V1:'1',MVP_CARD_CATALOG_V2:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',ARMORY_ACQUISITION_V1:'1',SAVE_CONFLICT_GUARD:'1',FIELD_CARD_READER_V1:'1',GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:'3'};
  const request=(method,url,body,reader=true,service=worker)=>service.fetch(new Request('https://example.test'+url+(url.includes('?')?'&':'?')+'armoryReader=1&skillRefundReader=1'+(reader?'&jobCatchUpReader=1':''),{
   method,headers:{Authorization:'Bearer session','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),
  }),env);
@@ -153,7 +154,7 @@ for(const [generation,route,options] of [
  ['R','v3',protocol],['G','v4',{...protocol,gearEnchantProtocol:1}],
  ['F','v5',{...protocol,gearEnchantProtocol:1,fieldCardSaveProtocol:1}],
 ])test(`catch-up ${generation} storage retains its underlying reader and rejects rollback`,async t=>{
- const {request,read,initial,sql}=harness(t),envelope=drakeSave();
+ const {request,read,initial,sql,env}=harness(t),envelope=drakeSave();
  const endpoint=`/save-protocol/${route}/slots/1`;
  const get=endpoint+'?'+new URLSearchParams({...options,checkpoint:1});
  const previous=process.env.RT_PREVIOUS_ROOT;
@@ -163,6 +164,7 @@ for(const [generation,route,options] of [
  const upgrade=await request('PUT',endpoint,{...options,expectedCheckpoint:10,envelope});
  assert.equal(upgrade.status,200,await upgrade.clone().text());
  const stored=read();assert.ok(stored.envelope.startsWith(prefix));
+ delete env.JOB_CATCH_UP_V1; // Compatible marked saves keep working while admission is held.
  const profile=await request('GET','/auth/me?'+new URLSearchParams(options));
  assert.equal((await profile.json()).jobCatchUpReader,1);
  const expectedCheckpoint=stored.updated_at;
@@ -207,4 +209,24 @@ test('local autosave and cloud reconciliation protect the pre-promotion fallback
   data.set('main','corrupt');
   assert.equal(loadGame(storage,101,keys).savedAt,95);
  }
+});
+
+test('a current reader can finish a completed catch-up ledger via full skill refund while first admission is paused',async t=>{
+ const {request,sql,env,read}=harness(t),state=createGame(328),[c]=state.characters;
+ Object.assign(c,{job:'rebellion',jobLevel:10,skills:{rapid_shower:1},jobCatchUp:recordEarlyPromotion(null,'gunslinger','rebellion',40)});
+ c.jobCatchUp.stages.gunslinger.level=JOBS.gunslinger.jobLevelCap;
+ const previous=JSON.parse(encodeSave(state,100));
+ const quote=skillRefundQuote(c);
+ assert.ok(quote);
+ delete env.JOB_CATCH_UP_V1;
+ sql.prepare('UPDATE saves SET envelope=?').run('rt-card-vR:'+JSON.stringify(previous));
+ assert.equal(command(state,{type:'full-skill-refund',ids:[c.id],expected:quote.key}),null);
+ assert.equal(c.skillRefundJob,'rebellion');
+ const envelope=JSON.parse(encodeSave(state,101));
+ assert.equal(envelope.version,1);
+ assert.equal((await request('PUT',path,{...protocol,expectedCheckpoint:10,envelope},false)).status,428);
+ assert.match(read().envelope,/^rt-card-vR:/);
+ const save=await request('PUT',path,{...protocol,expectedCheckpoint:10,envelope});
+ assert.equal(save.status,200,await save.clone().text());
+ assert.match(read().envelope,/^rt-card-v6:/);
 });

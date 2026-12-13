@@ -1,5 +1,11 @@
 # Changelog
 
+## Hearth Hall and Tavern roster
+
+- Hearth Hall replaces the older room; up to five active and ten resting adventurers share the scene. Characters can walk through one another without bypassing furniture or claiming occupied seats.
+- Rest, Rejoin, and free hiring use the active roster’s unlocked slots. Rest preserves level, Job EXP, skills, gear, carried supplies and appearance. Older clients refuse protected Tavern saves rather than silently dropping resting heroes.
+- Auto-attack can leave a distant lock for a reachable, clearly nearer mob even during cooldown. A small hysteresis avoids close-tie switching; focus orders, party assist and lowest-HP boss hunts keep their own rules.
+
 ## Manual field targeting
 
 - Restore direct single-adventurer focus and floor movement, plus original Ragnarok cursor and placement art. Existing group commands stay unchanged.
@@ -944,3 +950,15 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
 - Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
 - Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.
+
+## Hearth Hall Tavern
+
+- Seat the first five adventurers together in a firelit timber hall with an innkeeper, leaded windows and a stocked bar.
+- Tap an adventurer for Wardrobe, choose a lower close-up camera or turn their standing outfit through eight directions.
+- Clear field panels while resting, restore them on exit and keep Classic available from the room controls.
+
+## Expanded Hearth Hall
+
+- Pull the resting camera back and widen the room to 25 seats, including one open bar stool. Add games and chart tables, a woven aisle runner, pendant lamps and flower vases.
+- Drag to pan on touch screens and desktops. Tap Hall to return to the opening view. Preserve close-up and outfit camera scales.
+- Smooth the room edges separately from native character art and refresh ambient effects up to 20 times per second.

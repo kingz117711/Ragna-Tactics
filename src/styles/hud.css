@@ -2862,6 +2862,15 @@ body.maps-collapsed .sidebar {
   #field-hotbar button { min-width: 0; padding-inline: 5px; }
 }
 
+/* Keep cast danger visible while the shield and its action share the HUD. */
+#solo-mvp-attack-warning, #solo-mvp-followup-warning {
+  margin-top: 4px;
+  line-height: 1.3;
+}
+#solo-mvp-followup-warning {
+  color: var(--danger);
+  font-weight: 700;
+}
 /* The HP overlay lets battlefield taps through; its explicit action is clickable. */
 .boss-status [data-thanatos-assign] {
   pointer-events: auto;

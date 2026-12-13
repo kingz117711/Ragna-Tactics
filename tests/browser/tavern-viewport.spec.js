@@ -26,7 +26,7 @@ for(const width of [1440,390])test('Tavern renders the full field aspect through
  await page.locator('input[name="password"]').fill('gmtest123');
  await page.locator('.login-submit').click();
  await expect(page.locator('#loading')).toBeHidden({timeout:40000});
- const open=page.getByRole('button',{name:'Tavern',exact:true});
+ const open=page.locator('#tavern-button');
  await open.click();
  const frame=page.frameLocator('.private-tavern iframe'),canvas=frame.locator('#canvas');
  await expect(canvas).toHaveAttribute('data-guest-count','2',{timeout:30000});

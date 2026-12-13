@@ -59,10 +59,10 @@ test('the protected client route never falls back on an old server 404',async()=
   await assert.rejects(cloudPutSave(host,session,1,{state:{inventory:{}}},mock,guard),failure);
   await assert.rejects(cloudDeleteSave(host,session,1,mock,guard),failure);
   assert.deepEqual(calls,[
-    ['/auth/me?cardSaveProtocol=1&armoryReader=1&skillRefundReader=1&jobCatchUpReader=1','GET',undefined],
-    ['/save-protocol/v1/slots/1?checkpoint=1&cardSaveProtocol=1&armoryReader=1&skillRefundReader=1&jobCatchUpReader=1','GET',undefined],
-    ['/save-protocol/v1/slots/1?armoryReader=1&skillRefundReader=1&jobCatchUpReader=1','PUT',{envelope:{state:{inventory:{}}},...guard}],
-    ['/save-protocol/v1/slots/1?armoryReader=1&skillRefundReader=1&jobCatchUpReader=1','DELETE',guard],
+    ['/auth/me?cardSaveProtocol=1&armoryReader=1&skillRefundReader=1&jobCatchUpReader=1&tavernProtocol=1','GET',undefined],
+    ['/save-protocol/v1/slots/1?checkpoint=1&cardSaveProtocol=1&armoryReader=1&skillRefundReader=1&jobCatchUpReader=1&tavernProtocol=1','GET',undefined],
+    ['/save-protocol/v1/slots/1?armoryReader=1&skillRefundReader=1&jobCatchUpReader=1&tavernProtocol=1','PUT',{envelope:{state:{inventory:{}}},...guard}],
+    ['/save-protocol/v1/slots/1?armoryReader=1&skillRefundReader=1&jobCatchUpReader=1&tavernProtocol=1','DELETE',guard],
   ]);
 });
 

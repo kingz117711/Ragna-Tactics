@@ -2,6 +2,21 @@
 >
 > **Balance work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md). The map pilot does not complete that separate roadmap.
 
+# Tavern and targeting handoff — 2026-12-13
+
+Follow [Tavern roster release gate](TAVERN-ROSTER-RELEASE.md). The Tavern and
+nearest-target fixes are isolated from other pending gear/skill proposals.
+Retargeting keeps focus and leader rules and no longer depends on monster
+array order during cooldown. Tavern housing does not change hire costs or
+remove equipment when dismissing a guest. Keep v2 guest vitals/Job EXP in
+checkpoint units and gate all guest saves with the outer Tavern marker.
+
+Run the real-room mobile/desktop, browser reload, and Workerd/D1 fixtures
+with the exact candidate before deployment. Deploy the compatible Worker first
+and retain it once any account has used Rest. Test rollback with
+`RT_PREVIOUS_ROOT` set to the actual pre-Tavern revision. The larger historical
+test-suite baseline is not a substitute for these focused release gates.
+
 # Current balance/revival handoff — 2026-11-30
 
 The latest owner-approved decisions, research scripts, test results, asset blocker

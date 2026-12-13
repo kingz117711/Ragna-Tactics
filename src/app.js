@@ -1,7 +1,9 @@
+import {starterDismissBlock} from './tavern-adventure-ids.js';
 import {primeManualFieldArt,manualFieldCursorReady} from './manual-field-review.js';
 import {manualGroundReviewTarget, manualGroundReviewStyle} from './sim.js';
 import {catchUpControls} from './job-catch-up-ui.js';
 import {hasJobCatchUp} from './job-catch-up-protocol.js';
+import {hasTavernState} from './tavern-save-protocol.js';
 import { selectedMonsterDetails, displayedMonsterSelection } from './selected-monster-hud.js';
 import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
 import {bindCurrentMapIntel,currentMapIntelMarkup,monsterDropMarkup} from './current-map-intel.js';
@@ -24,6 +26,7 @@ import {POTION_CARRY_PROTOCOL} from './potion-carry-protocol.js';
 import {installSoloMvpCards} from './mvp-reward-catalog.js';
 import {futureMvpCardFitsSlot} from './mvp-card-effects.js';
 import {soloMvpIntent,soloMvpOrder,soloMvpView} from './solo-mvp-controls.js';
+import {SEAL_HOLD_SECONDS,thanatosEntryError} from './thanatos-soul-seals.js';
 import {createSoloMvpSession} from './solo-mvp-session.js';
 import {ownerMonitorMarkup,mountOwnerMonitor} from './owner-monitor-ui.js';
 import { mvpTierProfile } from './field-mvp-tier-tuning.js';
@@ -442,7 +445,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
-let skillRefundReaderReady=false,jobCatchUpReaderReady=false;
+let skillRefundReaderReady=false,jobCatchUpReaderReady=false,tavernV1=false;
 let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false,armoryGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
@@ -454,6 +457,8 @@ const carryWire=()=>({
 const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
 // Catch-up is admitted only after a compatible reader and checkpoint handshake.
 const jobCatchUpReady=()=>currentSession?.mode==='test'||Boolean(jobCatchUpReaderReady&&skillRankV1&&cloudConflictGuard);
+// Tavern management needs the compatible Worker reader before any roster mutation.
+const tavernReady=()=>currentSession?.mode!=='cloud'||tavernV1;
 setJobCatchUpAdmission(jobCatchUpReady);
 const expandedCarry=()=>potionCarryV1&&cloudReady();
 setExpandedSkillTrainingAdmission(expandedSkillTraining);
@@ -486,19 +491,33 @@ const soloMatch=createSoloMvpSession({
   request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,(action==='start'||action==='settle')&&gearEnchantV1?{...body,gearEnchantProtocol:1,...(fieldCardV1?{fieldCardSaveProtocol:1}:{})}:body),
   readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
 });
-const soloControlStatus=(message,seals=null)=>{
+const canStartSoloControls=()=>soloControlsEnabled&&cloudReady()&&isProtectedCardSave(currentKeys);
+const thanatosDeploymentError=ids=>{
+  const crew=state.characters.filter(c=>ids.includes(c.id));
+  const leader=crew.find(c=>state.parties.some(p=>p.id===c.partyId&&p.leaderId===c.id))??crew[0];
+  return thanatosEntryError(crew,leader?.id);
+};
+const soloControlStatus=(message,seals=null,warning='',followup='')=>{
   const surface=$('solo-mvp-preview');
-  if(surface){
-    surface.hidden=!message;
-    $('solo-mvp-status-text').textContent=message;
-    $('solo-mvp-assign-seals').hidden=seals?.phase!=='shielded';
+  if(!surface)return;
+  surface.hidden=!message;
+  for(const [id,text] of [['solo-mvp-status-text',message],['solo-mvp-attack-warning',warning],['solo-mvp-followup-warning',followup]]){
+    const node=$(id);
+    if(node.textContent!==text)node.textContent=text;
+    node.hidden=!text;
   }
+  $('solo-mvp-assign-seals').hidden=seals?.phase!=='shielded';
 };
 function closeSoloControls(){
   soloActive=null;soloNextPulse=0;soloMatch.close();soloControlStatus('');
 }
 async function beginSoloControls(intent){
   if(intent.conflict){error('Select one party or one adventurer for a solo MVP.');return;}
+  if(intent.kind==='thanatos'){
+    const crew=state.characters.filter(c=>c.mapId===intent.mapId);
+    const eligibility=thanatosEntryError(crew,intent.leader);
+    if(eligibility){error(eligibility);return;}
+  }
   const pending={...intent};
   soloActive=pending;
   $('boss-status').hidden=true;
@@ -600,9 +619,16 @@ function pulseSoloControls(now){
     if(result.phase!=='finished'){
       const cast=result.frame.telegraph;
       const seals=result.frame.seals;
-      soloControlStatus(seals?.phase==='shielded'
-       ?'Soul Shield · '+Math.min(seals.occupied,seals.required)+' / '+seals.required+' seals'
-       :cast?'Solo MVP · '+castWarning(cast):'Solo MVP · '+number(result.frame.boss.hp)+' / '+number(pending.maximumHp)+' HP',seals);
+      if(seals?.phase==='shielded'){
+        const resonance=pending.kind==='thanatos'&&Boolean(cast?.cleaveTarget);
+        const shield='Soul Shield · '+Math.min(seals.occupied,seals.required)+' / '+seals.required+' seals';
+        const hold=seals.hold>0?' · '+seals.hold.toFixed(1)+' / '+SEAL_HOLD_SECONDS.toFixed(1)+'s':'';
+        soloControlStatus(shield+hold,seals,cast?castWarning(cast,pending.mapId,!resonance):'',
+          resonance?'Party-wide follow-up: Soul Resonance':'');
+      }else{
+        soloControlStatus(cast?'Solo MVP · '+castWarning(cast,pending.mapId):
+          'Solo MVP · '+number(result.frame.boss.hp)+' / '+number(pending.maximumHp)+' HP');
+      }
     }
     if(result.phase==='finished'){
       pending.done=true;
@@ -636,6 +662,9 @@ function issue(cmd, { close = false, quiet = false } = {}) {
       error('Connect to a compatible game session for early promotion, or reach job cap first.');return false;
     }
   }
+  if(['tavern-store','tavern-recall','tavern-dismiss'].includes(cmd.type)&&!tavernReady()){
+    error('Connect to a compatible game session to manage the Tavern roster.');return false;
+  }
   const sourceMap=cmd.mapId||renderer.mapId;
   if(soloActive){
     const order=sourceMap===soloActive.mapId&&soloActive.frame&&!soloActive.done
@@ -645,7 +674,12 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     void soloMatch.order(order).then(result=>{if(result?.frame&&soloActive===pending){pending.frame=result.frame;pending.view=null;}},e=>error(e.message));
     return true;
   }
-  if(soloControlsEnabled&&cmd.type==='focus'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+  if(canStartSoloControls()&&cmd.type==='deploy'&&sourceMap==='thanatos-tower'){
+    const crewIds=cmd.partyId?state.characters.filter(c=>c.partyId===cmd.partyId).map(c=>c.id):ids;
+    const eligibility=thanatosDeploymentError(crewIds);
+    if(eligibility){error(eligibility);return false;}
+  }
+  if(canStartSoloControls()&&cmd.type==='focus'){
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent){void beginSoloControls(intent);return true;}
   }
@@ -658,11 +692,11 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally', 'mvp-move'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type==='mvp-move'?'move':cmd.type);
   if (close) closeModal();
-  if (/^(gear-|refine-gear)/.test(cmd.type)) invalidateGearWorkbench();
+  if (/^(gear-|refine-gear|tavern-(?:store|recall|dismiss)$)/.test(cmd.type)) invalidateGearWorkbench();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   if(cmd.type==='wardrobe-hair')tavern?.refreshRoster();
   persist(); renderUI(); renderWorkspace();
-  if(soloControlsEnabled&&cmd.type==='deploy'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+  if(canStartSoloControls()&&cmd.type==='deploy'){
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent)void beginSoloControls(intent);
   }
@@ -1019,12 +1053,12 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
@@ -1666,13 +1700,14 @@ function renderUI() {
   $('boss-status').hidden = soloActive?.mapId===mapId || !boss || !state.characters.some(c => c.mapId === mapId);
   const seals = mapId==='thanatos-tower'&&boss?.hp>0 ? thanatosSoulSealStatus(state) : null;
   const sealHelp = seals?.phase==='shielded' ? `<p><strong>Soul Shield · ${Math.min(seals.occupied,seals.required)}/${seals.required} seals</strong><br>Hold four of the five seals for four seconds${seals.hold>0?' · '+seals.hold.toFixed(1)+' / 4.0s':''}</p><button type="button" data-thanatos-assign>Assign Soul Seals</button>`:'';
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? esc(castWarning(encounter.telegraph)) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
 }
-function castWarning(cast) {
+function castWarning(cast,mapId=renderer.mapId,includeFollowup=true) {
   if(cast.cleaveTarget){
     const target=state.characters.find(c=>c.id===cast.cleaveTarget);
-    return (renderer.mapId==='biolabs-3f'?'Assassin’s Mark':'Soul Cleave')+' · '+esc(target?.name||'marked adventurer')+(cast.cleaveIntercepted?' intercepted':' · Provoke can intercept')
-      +' · Party-wide '+(renderer.mapId==='biolabs-3f'?'Containment Shock':'Soul Resonance')+' follows · '+Math.max(0,cast.remaining).toFixed(1)+'s';
+    return (mapId==='biolabs-3f'?'Assassin’s Mark':'Soul Cleave')+' · '+(target?.name||'marked adventurer')+(cast.cleaveIntercepted?' intercepted':' · Provoke can intercept')
+      +(includeFollowup?' · Party-wide '+(mapId==='biolabs-3f'?'Containment Shock':'Soul Resonance')+' follows':'')
+      +' · '+Math.max(0,cast.remaining).toFixed(1)+'s';
   }
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
   // boss, and it is avoidable by movement, so the warning has to say what to do
@@ -1683,9 +1718,9 @@ function castWarning(cast) {
   }) : null;
   const regional = mvp
     ? `${mvp.name} winds up · leave the ring to avoid it`
-    : renderer.mapId==='thanatos-tower'?(cast.innerRadius?'Memory Seal · move inside the centre or beyond the ring':'Soul Rupture · leave the red circle')
-    : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
-  const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
+    : mapId==='thanatos-tower'?(cast.innerRadius?'Memory Seal · move inside the centre or beyond the ring':'Soul Rupture · leave the red circle')
+    : mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
+  const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';
 }
 function tacticsMarkup(c) {
@@ -1805,7 +1840,7 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
       <img src="${mapPreview(esc(m.id))}" loading="lazy" decoding="async" alt="">
       <span class="deploy-map-copy"><small>${esc(m.type)} · LV. ${m.min}–${m.max}${m.id === renderer.mapId ? ' · VIEWING' : ''}</small><strong>${esc(m.name)}</strong><em>${esc((MAPS[m.id]?.species || []).map(id => MONSTERS[id]?.name).filter(Boolean).slice(0, 2).join(' · '))}</em></span><span class="deploy-map-check" aria-hidden="true">✓</span></label>`).join('')}</div>
     <p id="deploy-empty" hidden>No maps found. Try another search.</p>${modalError}
-    <div class="modal-footer deploy-footer"><span>Selected: <strong id="deploy-selected">${esc(MAPS[destination].name)}</strong><small>In combat? Retreat before redeploying.</small></span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+    <div class="modal-footer deploy-footer"><span>Selected: <strong id="deploy-selected">${esc(MAPS[destination].name)}</strong><small>In combat? Retreat before redeploying.</small><small id="deploy-soul-seal-note" role="status" hidden></small></span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
   modal.classList.add('deployment-dialog'); modal.scrollTop = 0;
   const updateFilter = () => {
     const query = $('deploy-search').value.trim().toLowerCase();
@@ -1820,14 +1855,21 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
   };
   $('deploy-search').oninput = updateFilter;
   $('deploy-region').onchange = () => { $('deploy-search').value = ''; updateFilter(); };
+  const updateSoulSealNote=()=>{
+    const note=$('deploy-soul-seal-note');
+    const group=groups.find(g=>g.id===deploymentDraft.group);
+    note.hidden=!canStartSoloControls()||deploymentDraft.destination!=='thanatos-tower'||!group;
+    note.textContent=note.hidden?'':thanatosDeploymentError(group.ids)||'Soul Shield: four party members must hold seals together.';
+  };
   $('deployment-form').onchange = event => {
     if (event.target.name === 'group') deploymentDraft.group = event.target.value;
     if (event.target.name === 'destination') {
       deploymentDraft.destination = event.target.value;
       $('deploy-selected').textContent = MAPS[event.target.value].name;
     }
+    updateSoulSealNote();
   };
-  updateFilter();
+  updateFilter();updateSoulSealNote();
   $('deployment-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));
@@ -3652,7 +3694,7 @@ function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
     showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed hunt unlocks one slot; previously earned slots are preserved. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
-  showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
+  showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free to recruit · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
 }
 function attributes(pendingDraft={}) {
@@ -3875,7 +3917,7 @@ function takeGoalAction() {
     else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
-    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('forest'); deployment('forest', party?.id);
+    selected = new Set([party?.leaderId || starters[0]?.id || state.characters[0]?.id].filter(Boolean)); switchMap('forest'); deployment('forest', party?.id);
   } else if (step === 5) recruit();
 }
 function worldActivity(c) {
@@ -5628,7 +5670,18 @@ document.addEventListener('click', event => {
       const trigger=event.target.closest('button');
       import('./tavern.js').then(({createTavern})=>{
         if(!ready||!state||!canEnterTavern())return;
-        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showWardrobe});
+        tavern??=createTavern($('tavern-map'),()=>state?.characters,{
+          onWardrobe:showWardrobe,getResting:()=>state.tavern?.guests??[],
+          getManage:()=>({canManage:tavernReady(),
+            active:state.characters.map(c=>({id:c.id,name:c.name,job:c.job,level:c.level,
+              canRest:!c.mapId&&c.hp>0&&c.status!=='down',
+              restReason:c.hp<=0||c.status==='down'?'Revive this adventurer first.':'Return this adventurer to camp first.'})),
+            guests:(state.tavern?.guests??[]).map(c=>({id:c.id,name:c.name,job:c.job,level:c.level,
+              dismissReason:starterDismissBlock(state,c.id)})),
+            activeCount:state.characters.length,rosterMax:rosterLimit(state)}),
+          onStore:id=>issue({type:'tavern-store',id}),onRecall:id=>issue({type:'tavern-recall',id}),
+          onDismiss:id=>issue({type:'tavern-dismiss',id}),onHire:()=>recruit(),
+        });
         manualHotbar.cancel();closeAutoBattle();setWorkspace(false);
         pointer=null;minimapGesture=null;previewPointer=null;hovered=null;orderMode=null;
         closeMapRegion();tavern.show(trigger);
@@ -6337,7 +6390,7 @@ $('import-file').onchange = async event => {
     const loaded = decodeSave(await file.text());
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasTavernState(loaded.state)&&!tavernReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -7022,8 +7075,10 @@ const loginParams = new URLSearchParams(location.search);
 const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
   .some(suffix=>location.hostname.endsWith(suffix));
 const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
-const tavernGuestPreview = (previewHost || (testLoginHost() && navigator.webdriver)) &&
-  loginParams.get('tavern-preview') === '1';
+// Pages preview entry uses a local test profile by design. Don't require a
+// hidden URL flag to show the Tavern there; keep localhost test opt-in.
+const tavernGuestPreview = previewHost || (testLoginHost() && navigator.webdriver &&
+  loginParams.get('tavern-preview') === '1');
 function canEnterTavern() {
   const test=currentSession?.mode==='test';
   const redesignDemo=currentSession?.profileId==='interface-workshop-demo'&&
@@ -7057,7 +7112,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  skillRefundReaderReady=false;jobCatchUpReaderReady=false;
+  skillRefundReaderReady=false;jobCatchUpReaderReady=false;tavernV1=false;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
   if(session.mode==='test'&&['interface-workshop-demo','dec10-ui-polish-demo'].includes(session.profileId))expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
@@ -7106,6 +7161,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
       skillRefundReaderReady=player?.skillRefundReader===1&&cloudConflictGuard&&skillRankV1;
       jobCatchUpReaderReady=player?.jobCatchUpReader===1&&cloudConflictGuard&&skillRankV1;
+      tavernV1=player?.tavernProtocol===1&&cloudConflictGuard;
       fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
       fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
       gearEnchantCost=gearEnchantV1&&chosen.slot===1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;

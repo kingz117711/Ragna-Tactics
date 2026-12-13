@@ -1,4 +1,5 @@
 import {CATCH_UP_RANK_PREFIX} from './job-catch-up-protocol.js';
+import {ownedRoster,unwrapTavernRow} from './tavern-save-protocol.js';
 import {SKILLS} from './skills-catalog.js';
 import {GEAR_ITEMS} from './data.js';
 import {FOOTWEAR_ROLL_ID,footwearRollRange} from './footwear-walking.js';
@@ -13,20 +14,20 @@ export const requiresExpandedSkillRank=(id,rank)=>Object.hasOwn(OLD_RANK_LIMITS,
 
 function* expandedFootwearRows(state){
   const bag=Array.isArray(state?.inventory?.gearItems)?state.inventory.gearItems:[];
-  const worn=Array.isArray(state?.characters)?state.characters.flatMap(c=>Object.values(c?.gear??{})):[];
+  const worn=ownedRoster(state).flatMap(c=>Object.values(c?.gear??{}));
   for(const item of [...bag,...worn]){
     const rolls=Array.isArray(item?.affixes)?item.affixes.filter(affix=>affix?.id===FOOTWEAR_ROLL_ID):[];
     if(rolls.length)yield {item,rolls};
   }
 }
 export function needsExpandedSkillReader(state){
-  return !expandedFootwearRows(state).next().done||Array.isArray(state?.characters)&&state.characters.some(c=>
+  return !expandedFootwearRows(state).next().done||ownedRoster(state).some(c=>
     Object.entries(OLD_RANK_LIMITS).some(([id,oldCap])=>Number.isSafeInteger(c?.skills?.[id])&&c.skills[id]>oldCap)
   );
 }
 
 export function hasSkillRankPrefix(raw){
-  return typeof raw==='string'&&(raw.startsWith(SKILL_RANK_ROW_PREFIX)||raw.startsWith(CATCH_UP_RANK_PREFIX));
+  return typeof raw==='string'&&(unwrapTavernRow(raw).startsWith(SKILL_RANK_ROW_PREFIX)||unwrapTavernRow(raw).startsWith(CATCH_UP_RANK_PREFIX));
 }
 
 // Scoped to the changed fields: the legacy save route remains compatible
@@ -38,7 +39,7 @@ export function validExpandedSkillShape(state,{footwearOnly=false}={}){
     if(!range||rolls.length!==1||!Number.isInteger(rolls[0].value)||rolls[0].value<range[0]||rolls[0].value>range[1])return false;
   }
   if(footwearOnly||!Array.isArray(state?.characters))return true;
-  return state.characters.every(c=>Object.keys(OLD_RANK_LIMITS).every(id=>{
+  return ownedRoster(state).every(c=>Object.keys(OLD_RANK_LIMITS).every(id=>{
     if(!c?.skills||!Object.hasOwn(c.skills,id))return true;
     const rank=c.skills[id];
     return Number.isSafeInteger(rank)&&rank>=1&&rank<=(SKILLS[id]?.maxRank??1);

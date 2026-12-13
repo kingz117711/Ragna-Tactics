@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from '../cloudflare/solo-mvp/fight.js';
+import {soloRoster} from '../cloudflare/solo-mvp/roster.js';
+import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
+import {encodeSave} from '../src/persistence.js';
+
+test('with four adventurers, a seal-holder death resets the timer and Resurrection lets the party finish the hold',()=>{
+ const state=soloTestPartySave('thanatos',41);
+ const last=state.characters[4];
+ Object.assign(last,{mapId:null,partyId:null,status:'camp',order:'farm'});
+ let fight=startSoloFight(soloRoster(JSON.parse(encodeSave(state)),'thanatos','c1'),41);
+ const field=()=>fight.s.maps[fight.mapId];
+ const actor=id=>fight.s.characters.find(c=>c.id===id);
+ const go=n=>{for(let i=0;i<n;i++){stepSoloFight(fight,1);fight=normalizeSoloFight(fight);}};
+ const boss=field().monsters.find(m=>m.id===fight.bossId);
+ // Isolate the native half-health mechanic from the rest of the encounter.
+ field().monsters=[boss];boss.hp=Math.ceil(boss.hp/2);boss.attackTimer=999;field().bossTimer=999;
+ for(const c of fight.s.characters)Object.assign(c,{order:'hold',attackTimer:999,cooldown:99});
+ go(1);
+ assert.equal(fight.sealView.phase,'shielded');
+ assert.equal(soloOrder(fight,{type:'thanatos-assign-seals',ids:['c2']}),null);
+ for(let i=0;i<180&&fight.sealView.hold<.9;i++)go(1);
+ assert.equal(fight.sealView.occupied,4,JSON.stringify({seals:fight.sealView,crew:fight.s.characters.map(c=>[c.id,c.job,c.hp,c.order,c.x,c.y,c.status])}));
+ assert.ok(fight.sealView.hold>=.9);
+ const fallen=actor('c1');
+ fallen.hp=1;
+ field().telegraph={x:fallen.x,y:fallen.y,radius:1,remaining:.01,duration:.01};
+ go(2);
+ assert.equal(actor('c1').hp,0);
+ assert.equal(fight.sealView.occupied,3);
+ assert.equal(fight.sealView.hold,0);
+ assert.match(soloOrder(fight,{type:'thanatos-assign-seals',ids:['c2']}),/at least four standing/);
+ const healer=actor('c2');
+ Object.assign(healer,{x:actor('c1').x,y:actor('c1').y,cooldown:0,cast:null});
+ assert.equal(soloOrder(fight,{type:'manual-skill',ids:['c2'],skillId:'resurrection',allyId:'c1'}),null);
+ for(let i=0;i<70&&actor('c1').hp<=0;i++)go(1);
+ assert.ok(actor('c1').hp>0);
+ assert.equal(soloOrder(fight,{type:'thanatos-assign-seals',ids:['c2']}),null);
+ for(let i=0;i<220&&fight.sealView.phase!=='broken';i++)go(1);
+ assert.equal(fight.sealView.phase,'broken');
+ assert.equal(fight.sealView.occupied,4,JSON.stringify({seals:fight.sealView,crew:fight.s.characters.map(c=>[c.id,c.job,c.hp,c.order,c.x,c.y,c.status])}));
+});

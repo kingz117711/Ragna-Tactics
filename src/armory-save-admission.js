@@ -1,3 +1,4 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 // The reader can be deployed and tested with acquisition disabled. Old
 // clients cannot overwrite saves with items they cannot deserialize.
 export const ARMORY_READER_PARAM='armoryReader';
@@ -8,7 +9,7 @@ let admit=()=>true; // Pure-engine fixtures opt in; app and offline worker set t
 export function setArmoryAdmission(value){admit=typeof value==='function'?value:()=>value===true;}
 export const armoryAdmitted=()=>admit()===true;
 function footprint(state){
- const inv=state?.inventory??{},bag=Array.isArray(inv.gearItems)?inv.gearItems:[],units=Array.isArray(state?.characters)?state.characters:[];
+ const inv=state?.inventory??{},bag=Array.isArray(inv.gearItems)?inv.gearItems:[],units=ownedRoster(state);
  const worn=units.flatMap(c=>Object.values(c?.gear??{}));
  const asId=item=>typeof item==='string'?item:item?.itemId;
  const items=new Map(),counts=new Map(),catalog=new Set(),wornCounts=new Map();

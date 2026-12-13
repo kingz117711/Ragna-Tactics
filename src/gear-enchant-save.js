@@ -1,4 +1,5 @@
 import {CATCH_UP_GEAR_PREFIX} from './job-catch-up-protocol.js';
+import {ownedRoster,unwrapTavernRow} from './tavern-save-protocol.js';
 // Schema for the enchant payload, shared by future browser and Worker readers.
 // This validates shape only; a server commit must also verify prior revision.
 import { ENCHANT_MATERIAL, ENCHANT_STATS, SPECIAL_ENCHANT_PITY, specialEnchantEffects, validEnchantLines, validSpecialEnchant } from './gear-enchant-rules.js';
@@ -43,15 +44,14 @@ export function appliedEnchantStats(item,instance){
 }
 
 export const GEAR_ENCHANT_ROW_PREFIX='rt-card-v7:';
-export const hasGearEnchantPrefix=raw=>typeof raw==='string'&&(raw.startsWith(GEAR_ENCHANT_ROW_PREFIX)||raw.startsWith(CATCH_UP_GEAR_PREFIX));
+export const hasGearEnchantPrefix=raw=>typeof raw==='string'&&(unwrapTavernRow(raw).startsWith(GEAR_ENCHANT_ROW_PREFIX)||unwrapTavernRow(raw).startsWith(CATCH_UP_GEAR_PREFIX));
 
 // This index is independent from where an item is equipped, so an ordinary
 // checkpoint can move it between bag and slots without altering paid rolls.
 export function protectedGearEnchantState(state,items){
   const dust=state?.inventory?.materials?.[ENCHANT_MATERIAL]??0;
   if(!integer(dust,0,1e12))return null;
-  const worn=Array.isArray(state?.characters)
-    ?state.characters.flatMap(c=>Object.values(c?.gear||{})):[];
+  const worn=ownedRoster(state).flatMap(c=>Object.values(c?.gear||{}));
   const bag=Array.isArray(state?.inventory?.gearItems)?state.inventory.gearItems:[];
   const enc=new Map(),seen=new Set(),duplicate=new Set();
   for(const instance of [...bag,...worn]){

@@ -3,7 +3,7 @@ import { ALL_GEAR_SETS, RECOGNIZED_GEAR_SETS, GEAR_ITEMS, gearSetPieceId, gearSe
 
 export const MAX_BULK_GEAR = 10_000;
 export const MAX_TRADE_BALANCE = 1_000_000_000_000;
-export const equippedGearIds = state => new Set((state.characters || []).flatMap(c =>
+export const equippedGearIds = state => new Set([...(state.characters||[]), ...(state.tavern?.guests||[])].flatMap(c =>
   Object.values(c.gear || {}).map(i => i?.uid).filter(Boolean)));
 export const gearSaleLocked = item => item?.saleLocked === true;
 const protectedBossPieces=new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));

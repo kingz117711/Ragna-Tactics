@@ -5179,3 +5179,7 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 @media (pointer:coarse) {
   .rotation-workbench .combo-slot-btns .icon-btn { min-width: 32px; min-height: 32px; }
 }
+
+/* The mechanic requirement is not the generic retreat hint hidden on phones. */
+#deploy-soul-seal-note[hidden] { display: none; }
+#deploy-soul-seal-note:not([hidden]) { display: block; color: var(--text-secondary); }

@@ -2,6 +2,17 @@ export const SEAL_HOLD_SECONDS = 4;
 export const SEAL_RADIUS = 1.15;
 export const SEAL_COUNT = 5;
 export const REQUIRED_SOUL_SEALS = 4;
+export function thanatosReadyParty(characters,leaderId) {
+  const standing=c=>c.hp>0&&c.status!=='down'&&c.status!=='retreating'&&c.order!=='retreat';
+  const leader=characters.find(c=>c.id===leaderId);
+  return standing(leader??{})&&leader.partyId
+    ?characters.filter(c=>c.partyId===leader.partyId&&standing(c)).length:0;
+}
+export function thanatosEntryError(characters,leaderId) {
+  const count=thanatosReadyParty(characters,leaderId);
+  return count>=REQUIRED_SOUL_SEALS?'':
+    `Thanatos requires at least ${REQUIRED_SOUL_SEALS} standing adventurers in the same party to hold the Soul Seals (${count} ready).`;
+}
 export const soulSealDistances = [6.4,8.4,5.2];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function placeSoulSeals(anchor, valid) {

@@ -1,3 +1,4 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 // These additions need the cumulative v7 save reader, even without a paid roll.
 // The armory Forge trinkets plus the first pass's saved pairs. Both need the
 // cumulative v7 reader, so both stay behind the same gate.
@@ -11,7 +12,7 @@ export function needsForgeGearReader(state){
   return Object.keys(bag?.gear||{}).some(needsForgeGearId)||
     Object.keys(state?.collection?.items||{}).some(needsForgeGearId)||
     (Array.isArray(bag?.gearItems)&&bag.gearItems.some(needsGearInstance))||
-    (Array.isArray(state?.characters)&&state.characters.some(c=>Object.values(c?.gear||{}).some(needsGearInstance)));
+    ownedRoster(state).some(c=>Object.values(c?.gear||{}).some(needsGearInstance));
 }
 let admit=()=>false;
 export function setForgeGearAdmission(value){admit=typeof value==='function'?value:()=>value===true;}
@@ -36,7 +37,7 @@ export const forgeGearCatalogEnabled=(env,owner)=>env.GEAR_CATALOG_V7==='1'&&for
 // can move, be sold, or be unsocketed, but not gain a new copy or insertion.
 function gearFootprint(state){
   const inventory=state?.inventory;
-  const worn=Array.isArray(state?.characters)?state.characters.flatMap(c=>Object.values(c?.gear||{})):[];
+  const worn=ownedRoster(state).flatMap(c=>Object.values(c?.gear||{}));
   const bag=Array.isArray(inventory?.gearItems)?inventory.gearItems:[];
   const idOf=entry=>typeof entry==='string'?entry:entry?.itemId;
   const copies=new Map(), wornCounts=new Map(), totalCounts=new Map(), sockets=new Set();
