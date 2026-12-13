@@ -1383,19 +1383,21 @@ function renderFieldMvpDanger(mapId) {
   const avoid = cast ? fieldMvpTelegraphHint(danger.enc, cast) : '';
   const embers = cast?.mvpFollowUp && danger.mvp.kind==='gloomUnderNight' && mvpTierProfile(danger.mvp)
     ? ' Searing Embers hit the party after the pillars.' : '';
-  const copy = cast
-    ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid}${embers} <span aria-hidden="true" data-mvp-countdown></span></span>`
-    : danger.defeated
-    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Field farming is open. <span aria-hidden="true" data-mvp-countdown></span></span>`
-    : danger.engaged
-      ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
-      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it. Select the MVP to join.</span>`;
+  const title = cast ? `${fieldMvpCastName(danger.enc, cast)} · ${danger.enc.name}`
+    : danger.defeated ? `${danger.enc.name} is down`
+    : danger.engaged ? `${danger.enc.name} engaged` : `${danger.enc.name} roams this field`;
+  const description = cast ? avoid+embers : danger.defeated ? 'Field farming is open.'
+    : danger.engaged ? `Lv. ${number(danger.level)}. Your party is joined to this fight.`
+    : `Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it. Select the MVP to join.`;
+  const indicator = cast ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠';
+  const countdownMarkup = cast || danger.defeated ? ' <span aria-hidden="true" data-mvp-countdown></span>' : '';
+  const copy = `<div class="mvp-danger-copy"><strong><span class="mvp-danger-icon" aria-hidden="true">${indicator}</span> ${esc(title)}</strong><span class="mvp-danger-description">${esc(description)}${countdownMarkup}</span></div>`;
   const joined = cast && here.some(c=>danger.mvp.mvpParticipants?.includes(c.id) && c.order!=='retreat');
   const pattern = cast ? fieldMvpTelegraphShape(danger.enc,cast) : null;
   const button = joined ? pattern.shape === 'guard'
     ? '<button type="button" data-mvp-order="mvp-hold">Hold fire</button>'
     : `<button type="button" data-mvp-order="mvp-move" aria-pressed="${orderMode==='mvp-move'}">${pattern.shape==='stack'?'Stack or exit':pattern.shape==='spread'?'Spread team':'Move team'}</button>` : '';
-  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}${button}`;
+  const markup = copy+button;
   node.className = `mvp-danger ${tone}`;
   // Only rewrite the DOM when the message actually changes, so the live region
   // does not re-announce on every simulation frame.

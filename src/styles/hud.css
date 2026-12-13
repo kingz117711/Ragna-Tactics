@@ -2773,10 +2773,11 @@ body.maps-collapsed .sidebar {
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
-.mvp-danger {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
+.mvp-danger:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px 8px;
+  align-items: start;
   margin-top: 8px;
   padding: 8px 10px;
   border: 1px solid var(--line);
@@ -2794,10 +2795,16 @@ body.maps-collapsed .sidebar {
   color: var(--text);
 }
 
-.mvp-danger span:not(.mvp-danger-icon) {
+.mvp-danger-copy { min-inline-size: 0; overflow-wrap: anywhere; }
+.mvp-danger-description {
   display: block;
   color: var(--text-secondary);
 }
+.mvp-danger [data-mvp-countdown] { display: inline-block; white-space: nowrap; }
+@media (min-width: 761px) {
+  .mvp-danger:not([hidden]):has([data-mvp-order]) { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
 
 .mvp-danger-icon {
   font-size: 13px;
@@ -2849,6 +2856,11 @@ body.maps-collapsed .sidebar {
 .mvp-danger [data-mvp-order][aria-pressed="true"] {
   border-color: var(--warning);
   color: var(--warning);
+}
+
+@media (max-width: 760px) {
+  .mvp-danger:not([hidden]) { padding: 5px 6px; }
+  .mvp-danger [data-mvp-order] { inline-size: 100%; min-height: 44px; margin-inline-start: 0; }
 }
 
 /* Compact field orders: preserve existing Quick Skill and party controls. */
