@@ -7022,8 +7022,10 @@ const loginParams = new URLSearchParams(location.search);
 const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
   .some(suffix=>location.hostname.endsWith(suffix));
 const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
-const tavernGuestPreview = (previewHost || (testLoginHost() && navigator.webdriver)) &&
-  loginParams.get('tavern-preview') === '1';
+// Pages preview entry uses a local test profile by design. Don't require a
+// hidden URL flag to show the Tavern there; keep localhost test opt-in.
+const tavernGuestPreview = previewHost || (testLoginHost() && navigator.webdriver &&
+  loginParams.get('tavern-preview') === '1');
 function canEnterTavern() {
   const test=currentSession?.mode==='test';
   const redesignDemo=currentSession?.profileId==='interface-workshop-demo'&&

@@ -1,11 +1,16 @@
 # Tavern and Wardrobe
 
-Sign in and choose **Tavern** below the Field Destinations list. The room displays
+Sign in and choose **Tavern** in the top menu or below Field Destinations. The room displays
 a resting copy of the current account's adventurer roster. Opening or leaving
 does not deploy, move, heal, or change orders for the actual adventurers.
 Choose an adventurer by tapping their sprite or using **Adventurer roster**.
 Click open floor to walk or an empty stool to sit. The innkeeper is scenery.
 The room is private.
+
+On a Pages branch preview, the Tavern also opens from the disposable demo profile
+without a special Tavern flag. Use `/?skip-login=1` on the review deployment for
+direct demo entry. Do not enter real credentials on preview deployments. The
+production Tavern still requires a signed-in account.
 
 ## Hearth Hall
 
@@ -51,4 +56,5 @@ camera changes. The existing sprite canvas handles fire and candle animation.
 Run `node --test tests/tavern-*.test.js` and
 `npm run test:browser -- --workers=1 tests/browser/tavern-hearth.spec.js tests/browser/tavern-viewport.spec.js`
 for the room, Wardrobe selection, camera and Classic handoff. The release
-browser checks cover saved looks and restored accessories.
+browser checks cover ordinary Pages preview entry at phone and desktop widths,
+cloud sign-in on the isolated local server, room exit/reopen, and saved looks.
