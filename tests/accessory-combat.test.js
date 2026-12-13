@@ -1,5 +1,5 @@
 // The armory's universal accessory pairs. Either piece fits either accessory
-// slot. Ordinary trinkets do not grant passive effects.
+// slot. Individual trinkets have different intrinsic roles, not a set effect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GEAR_ITEMS,STEP} from '../src/data.js';
@@ -53,14 +53,14 @@ function skillHit(fixture,skill,seed) {
   return hits;
 }
 
-test('either trinket fits either slot without adding innate damage or crit',()=>{
+test('either trinket fits either slot and only its own effect applies',()=>{
   for(const [job,skill] of [['swordsman','bash'],['mage','fire_bolt']]){
     const equipped=campFixture(job,skill);
     const single=without(equipped,'accessory1');
     const full=stats(equipped.characters[0]), one=stats(single.characters[0]);
     assert.equal(full.atk,one.atk);
     assert.equal(full.matk,one.matk);
-    assert.equal(full.crit,one.crit);
+    assert.ok(full.crit>one.crit,'only the second trinket supplies crit');
     assert.deepEqual(activeGearSets(equipped.characters[0]),[]);
     assert.deepEqual(activeGearSets(single.characters[0]),[]);
     // Both slots accept either piece of the same pair.
@@ -70,7 +70,7 @@ test('either trinket fits either slot without adding innate damage or crit',()=>
     const [pieceA,pieceB]=trinketPair(TOP).items;
     assert.equal(command(slots,{type:'gear-equip',item:pieceA,slot:'accessory2',ids:[wearer.id]}),null);
     assert.equal(command(slots,{type:'gear-equip',item:pieceB,slot:'accessory1',ids:[wearer.id]}),null);
-    assert.deepEqual(activeGearSets(wearer),[],'either piece fits either slot but does not grant a passive');
+    assert.deepEqual(activeGearSets(wearer),[],'either piece fits either slot but does not grant a set effect');
     let witnessed=false;
     for(let seed=1;seed<=20&&!witnessed;seed++){
       const hit=skillHit(equipped,skill,seed)[0], solo=skillHit(single,skill,seed)[0];
@@ -90,12 +90,15 @@ test('ordinary trinkets and matching role armor never activate a boss set',()=>{
   assert.deepEqual(activeGearSets(without(s,'accessory1').characters[0]),[]);
 });
 
-test('the trinket pair does not change swing speed, crit or magic damage',()=>{
+test('skill damage and critical trinket identities activate independently',()=>{
   const s=campFixture('swordsman','bash'), single=without(s,'accessory1');
   const full=stats(s.characters[0]), one=stats(single.characters[0]);
   assert.equal(full.interval,one.interval);
-  assert.equal(full.crit,one.crit);
+  assert.ok(full.crit>one.crit);
   assert.equal(full.magicDamageMultiplier,one.magicDamageMultiplier);
+  const none=stats(without(single,'accessory2').characters[0]);
+  assert.ok(one.skillDamagePct>none.skillDamagePct);
+  assert.equal(one.crit,none.crit);
 });
 
 test('an incomplete pair never applies the bonus, and a mismatched tier never pairs',()=>{
@@ -110,10 +113,10 @@ test('an incomplete pair never applies the bonus, and a mismatched tier never pa
   assert.deepEqual(activeGearSets(mixed.characters[0]).map(set=>set.id),[],'mixed tiers do not pair');
 });
 
-test('two plain accessory items do not add innate attack, crit or defense',()=>{
-  const s=campFixture('royalGuard','bash'), single=without(s,'accessory1');
+test('the Lv. 50 guard trinket adds defense, not attack or crit',()=>{
+  const s=campFixture('royalGuard','bash',{tier:50}), single=without(s,'accessory1');
   const full=stats(s.characters[0]), one=stats(single.characters[0]);
-  assert.equal(full.def,one.def,'trinkets are offence, not armour');
+  assert.ok(full.def>one.def);
   assert.equal(full.atk,one.atk);
   assert.equal(full.crit,one.crit);
 });
@@ -143,4 +146,37 @@ test('the trinket pair is order-independent: swapping the two pieces does not ac
   assert.equal(command(s,{type:'gear-equip',item:second,slot:'accessory2',ids:[c.id]}),null);
   assert.equal(command(s,{type:'gear-equip',item:first,slot:'accessory1',ids:[c.id]}),null);
   assert.deepEqual(activeGearSets(c),[]);
+});
+
+test('walking, attack interval, and critical accessories are different upgrades',()=>{
+  const [c]=createGame(38).characters;
+  Object.assign(c,{level:150,job:'guillotineCross',attributes:{agi:45,luk:60,dex:40}});
+  const bare=stats(c);
+  const wearing=(itemId,level=c.level)=>stats({...c,level,gear:{accessory1:{itemId,uid:'trinket',refine:0,affixes:[],cards:[]}}});
+  const trail=wearing('armory_trinket_140_trinket2'),quick=wearing('armory_trinket_140_forge2'),
+        crit=wearing('armory_trinket_150_trinket2'),skill=wearing('armory_trinket_150_trinket1');
+  assert.equal(trail.accessoryWalkPct,5);
+  assert.ok(Math.abs(trail.speed/bare.speed-1.05)<1e-9);
+  assert.equal(trail.interval,bare.interval);
+  assert.equal(wearing('armory_trinket_140_trinket2',139).accessoryWalkPct,0);
+  assert.equal(quick.speed,bare.speed);
+  assert.ok(quick.interval<bare.interval);
+  assert.equal(crit.interval,bare.interval);
+  assert.ok(crit.criticalHitMultiplier>bare.criticalHitMultiplier);
+  assert.ok(Math.abs(crit.crit-bare.crit-.02)<1e-9);
+  assert.equal(skill.skillDamagePct,4);
+  assert.equal(skill.healingMultiplier,bare.healingMultiplier);
+});
+
+test('general skill trinket improves physical and magic casts without a matching skill name',()=>{
+  for(const [job,k] of [['swordsman','bash'],['mage','fire_bolt']]){
+   const fixture=campFixture(job,k),one=without(fixture,'accessory1'),bare=without(one,'accessory2');
+   let hit=false;
+   for(let seed=1;seed<=16&&!hit;seed++){
+    const a=skillHit(bare,k,seed).reduce((n,e)=>n+Number(e.text),0);
+    const b=skillHit(one,k,seed).reduce((n,e)=>n+Number(e.text),0);
+    if(a>0){assert.ok(b>a,[job,k,a,b]);hit=true;}
+   }
+   assert.ok(hit,job);
+  }
 });

@@ -51,7 +51,7 @@ test('promotion returns the same Thief bow, and legacy checkpoints return it onc
 test('merchant explains Meteo protection by actual active boss-set identity, not a guessed drop origin',()=>{
   const s=createGame(23),id='meteo_plate_armor_2364';
   const meteo=addGearToBag(s,id),ordinary=addGearToBag(s,'armory_weapon_katar_50');
-  assert.ok(GEAR_SHOP.includes(id));
+  assert.ok(!GEAR_SHOP.includes(id));
   assert.ok(FIELD_MVP_GEAR_POOLS.orcLord.includes(id));
   assert.equal(bulkGearProtection(meteo,new Set()),'Boss set');
   assert.match(bossSetProtectionNote(GEAR_ITEMS[id]),/Warlord’s Bulwark.*regardless of where/);

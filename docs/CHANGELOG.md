@@ -962,3 +962,11 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Pull the resting camera back and widen the room to 25 seats, including one open bar stool. Add games and chart tables, a woven aisle runner, pendant lamps and flower vases.
 - Drag to pan on touch screens and desktops. Tap Hall to return to the opening view. Preserve close-up and outfit camera scales.
 - Smooth the room edges separately from native character art and refresh ambient effects up to 20 times per second.
+
+## 2026-12-13 — Equipment, Forge and field balance
+
+- Keep Kronos and Staff of Destruction as hunt rewards with their existing base MATK, upgrades and card slots. Separate their merchant alternatives and show actual sources in the Index.
+- Add equipment specialties and distinct accessory roles, and include their effects in gear comparisons and Auto Gear.
+- Roll three different normal lines from a mix of attributes and flat combat stats. Percentage specialties remain on the advanced fourth line. Keep prior rolls and paid previews readable.
+- Apply a small ordinary-monster HP increase in the mid and late game. Leave starter areas, Clock Tower, Arcane, elites and bosses unchanged.
+- Variable instant cast now requires 155 total DEX or 2×DEX + INT at least 380. Skill-specific windups are unchanged.

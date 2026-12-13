@@ -18,7 +18,7 @@ export function bossCardDamageMarkup(profile){
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {cardForMonster} from './field-card-expansion.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
-import {CARDS,EQUIPMENT,FORGE,GEAR_ITEMS,GEAR_SHOP,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,mapLevels,monsterLevel,gearIconPath,supplyIconPath} from './data.js';
+import {CARDS,EQUIPMENT,FORGE,GEAR_ITEMS,GEAR_SHOP,reservedGear,SKILLS,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,mapLevels,monsterLevel,gearIconPath,supplyIconPath} from './data.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').toLowerCase().trim();
@@ -27,10 +27,12 @@ const placedCards=new Set(PLACED_CARDS);
 const gearLabels={atk:'ATK',matk:'MATK',def:'DEF',mdef:'MDEF',hp:'HP',sp:'SP',crit:'CRIT',range:'Range'};
 const gearDescription=item=>[
   Object.entries(gearLabels).filter(([key])=>Number.isFinite(item[key])&&item[key]!==0).map(([key,label])=>`${item[key]} ${label}`).join(' · '),
+  traitText(item,SKILLS),
   [item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
 ].filter(Boolean).join(' / ');
 
-import {FIELD_MVP_GEAR_POOLS,fieldGearResidents,fieldSpeciesGearPool,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
+import {traitText} from './gear-traits.js';
+import {miniGearFor,FIELD_MVP_GEAR_POOLS,fieldGearResidents,fieldSpeciesGearPool,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
 import {armoryTierForMap,armoryLootPool} from './armory.js';
 import {isArmoryId} from './armory-save-admission.js';
 import {needsForgeGearId} from './forge-gear-catalog.js';
@@ -61,8 +63,14 @@ for(const [id,map] of Object.entries(MAPS)){
       if(!map.boss) {
         for(const item of fieldSpeciesGearPool(id,kind,{armory:true,forgeGear:true}))add(gearSources,item,`Drop: ${place}`);
         for(const item of fieldSpeciesGearPool(id,kind))add(legacyGearSources,item,`Drop: ${place}`);
+        if(map.miniBoss===kind&&map.count>=4){
+          const reward=miniGearFor(id,kind);
+          if(reward)add(gearSources,reward,`Miniboss: ${place}`);
+        }
       }else{
-        for(const item of [...regionalGearPool(id),...(monster.gearDrop?.pool??[])])addBoth(item,`Drop: ${place}`);
+        if(isBoss)for(const item of regionalGearPool(id))addBoth(item,`MVP: ${place}`);
+        for(const item of monster.gearDrop?.pool??[])
+          if(isBoss||!reservedGear(item))addBoth(item,`Drop: ${place}`);
         if(isBoss){
           const tier=armoryTierForMap(id,Math.max(mapLevels(id)?.[1]||0,monsterLevel({kind,mapId:id})));
           for(const item of armoryLootPool(tier,{forgeGear:true}))add(gearSources,item,`Armory drop: ${place}`);

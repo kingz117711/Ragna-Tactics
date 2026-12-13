@@ -2,7 +2,7 @@ import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,JOB_CATC
 import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader} from '../../src/armory-save-admission.js';
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
-import {ENCHANT_MATERIAL,enchantMaterialYield} from '../../src/gear-enchant-rules.js';
+import {ENCHANT_MATERIAL,enchantMaterialYield,MIXED_ENCHANT_READER,MIXED_ENCHANT_RELOAD,needsMixedEnchantReader} from '../../src/gear-enchant-rules.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix} from '../../src/gear-enchant-save.js';
 import {needsExpandedSkillReader} from '../../src/skill-rank-save-protocol.js';
 import {setExpandedSkillTrainingAdmission} from '../../src/skill-training.js';
@@ -18,7 +18,7 @@ import {soloRoster} from './roster.js';
 import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from './fight.js';
 import {encodeCloudEnvelope} from '../../src/save-compression.js';
 import {FIELD_MVP_RESPAWN_SECONDS,MVP_RESPAWN_MAX_SECONDS} from '../../src/field-mvp.js';
-import {STEP} from '../../src/data.js';
+import {GEAR_ITEMS,STEP} from '../../src/data.js';
 import {thanatosEntryError} from '../../src/thanatos-soul-seals.js';
 import {thanatosSoulSealStatus,applySoloMvpOutcome} from '../../src/sim.js';
 import {decodeSave,encodeSave} from '../../src/persistence.js';
@@ -60,7 +60,7 @@ export async function soloStartEnd(request,env,authenticate){
  catch{return reply({error:'invalid action'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return reply({error:'invalid action'},400);
  const [_,kind,action]=m,stub=env.SOLO_MVP.get(env.SOLO_MVP.idFromName(JSON.stringify([user.id,kind])));
- return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',catchUpReader:new URL(request.url).searchParams.get(JOB_CATCH_UP_READER)==='1',tavernReader:new URL(request.url).searchParams.get('tavernProtocol')==='1',kind,action,input})});
+ return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',catchUpReader:new URL(request.url).searchParams.get(JOB_CATCH_UP_READER)==='1',tavernReader:new URL(request.url).searchParams.get('tavernProtocol')==='1',mixedEnchantReader:new URL(request.url).searchParams.get(MIXED_ENCHANT_READER)==='1',kind,action,input})});
 }
 
 const generationFor=row=>(row?.generation??0)+1;
@@ -108,14 +108,18 @@ export class SoloStartEnd {
   this.serial=run.catch(()=>{});
   return run;
  }
- async apply({owner,ownerUsername,armoryReader=false,catchUpReader=false,tavernReader=false,kind,action,input}){
+ async apply({owner,ownerUsername,armoryReader=false,catchUpReader=false,tavernReader=false,mixedEnchantReader=false,kind,action,input}){
   const {DB:db}=this.env;
   if(action==='settle'&&typeof input.id==='string'){
    const prior=await db.prepare('SELECT result FROM solo_mvp_attempts WHERE owner=? AND kind=? AND id=?').bind(owner,kind,input.id).first();
    if(prior?.result)return reply(JSON.parse(prior.result));
   }
   let row=await db.prepare('SELECT * FROM solo_mvp_attempts WHERE owner=? AND kind=? ORDER BY generation DESC LIMIT 1').bind(owner,kind).first();
-  if(row&&!row.result&&!catchUpReader&&JSON.parse(row.roster).requiresCatchUpReader)return reply({error:JOB_CATCH_UP_RELOAD},428);
+  if(row&&!row.result){
+   const pinnedReaders=JSON.parse(row.roster);
+   if(!catchUpReader&&pinnedReaders.requiresCatchUpReader)return reply({error:JOB_CATCH_UP_RELOAD},428);
+   if(!mixedEnchantReader&&pinnedReaders.requiresMixedEnchantReader)return reply({error:MIXED_ENCHANT_RELOAD},428);
+  }
   if(action==='start'){
    if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol','fieldCardSaveProtocol'].includes(k))||!/^c[1-9]\d{0,3}$/.test(input.leader??'')||
       (!Number.isSafeInteger(input.saveRevision)||input.saveRevision<1)||
@@ -133,11 +137,13 @@ export class SoloStartEnd {
     if(hasTavernPrefix(current.envelope)&&!tavernReader)return reply({error:TAVERN_RELOAD},428);
     try{const read=await readSoloEnvelope(current.envelope);
       if(!armoryReader&&needsArmoryReader(read.state))return reply({error:ARMORY_RELOAD},428);
+      if(!mixedEnchantReader&&needsMixedEnchantReader(read.state,GEAR_ITEMS))return reply({error:MIXED_ENCHANT_RELOAD},428);
       if(!catchUpReader&&hasJobCatchUp(read.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
       if(!tavernReader&&hasTavernState(read.state))return reply({error:TAVERN_RELOAD},428);
       roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});
       // Pin admission, never the ledger: payout must use the latest checkpoint.
-      if(hasJobCatchUp(read.state))roster.requiresCatchUpReader=true;}
+      if(hasJobCatchUp(read.state))roster.requiresCatchUpReader=true;
+      if(needsMixedEnchantReader(read.state,GEAR_ITEMS))roster.requiresMixedEnchantReader=true;}
     catch{return reply({error:'roster not on this map'},409);}
    }
    const pinned=row&&!row.result?JSON.parse(row.roster):null;
@@ -252,6 +258,7 @@ export class SoloStartEnd {
   }
   const candidate=await readSoloEnvelope(save.envelope);
   if(!armoryReader&&needsArmoryReader(candidate.state))return reply({error:ARMORY_RELOAD},428);
+  if(!mixedEnchantReader&&needsMixedEnchantReader(candidate.state,GEAR_ITEMS))return reply({error:MIXED_ENCHANT_RELOAD},428);
   if(!catchUpReader&&hasJobCatchUp(candidate.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
   if(!tavernReader&&hasTavernState(candidate.state))return reply({error:TAVERN_RELOAD},428);
   const at=save.saved_at+1;

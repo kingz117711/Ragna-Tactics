@@ -2,24 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gearStatDeltaMarkup} from '../src/gear-stat-deltas.js';
 import {createGame,stats} from '../src/sim.js';
-const unit={...createGame(33).characters[0],job:'archBishop',level:140,jobLevel:50,attributes:{int:80,dex:60,vit:40},gear:{}};
-for(const [role,expected,decreases] of [
- ['keenstrike',['Crit chance +8%','Skill crit chance +8%','Crit damage +18%'],['Crit chance -8%','Skill crit chance -8%','Crit damage -15.3%']],
- ['spellburst',['Magic damage +13%'],['Magic damage -11.5%']],
- ['mercywell',['Healing +8%','SP recovery +0.08/s'],['Healing -7.4%','SP recovery -0.08/s']],
-])test('gear comparison shows numerical effects when completing or breaking '+role,()=>{
- const make=piece=>({itemId:`progression_140_${role}_${piece}`,refine:0});
- const partial={...unit,gear:{accessory1:make('ring')}};
- const complete={...partial,gear:{...partial.gear,accessory2:make('pendant')}};
- const before=stats(partial),after=stats(complete);
+const unit={...createGame(33).characters[0],job:'archBishop',level:150,jobLevel:50,attributes:{int:80,dex:60,vit:40},gear:{}};
+for(const [itemId,gain,loss] of [
+ ['armory_trinket_140_trinket2','Accessory move speed +5%','Accessory move speed -5%'],
+ ['armory_trinket_150_trinket1','Damaging skills +4%','Damaging skills -4%'],
+ ['armory_trinket_150_trinket2','Crit damage +5%','Crit damage -4.8%'],
+])test('gear comparison shows real gains and losses for '+itemId,()=>{
+ const equipped={...unit,gear:{accessory1:{itemId,uid:'trinket',refine:0,affixes:[],cards:[]}}};
+ const before=stats(unit),after=stats(equipped);
  const gains=gearStatDeltaMarkup(before,after),losses=gearStatDeltaMarkup(after,before);
- for(const text of expected){
-  assert.ok(gains.includes(text),gains);
-
- }
- for(const text of decreases)assert.ok(losses.includes(text),losses);
- assert.doesNotMatch(gains,/No change/);
- assert.doesNotMatch(losses,/No change/);
+ assert.ok(gains.includes(gain),gains);assert.ok(losses.includes(loss),losses);
 });
 test('unchanged or incomplete comparisons do not invent temporary damage bonuses',()=>{
  assert.equal(gearStatDeltaMarkup({atk:100},{atk:100,crit:.02}),'<span>No change in primary combat stats</span>');

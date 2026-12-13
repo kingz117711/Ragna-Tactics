@@ -2,19 +2,22 @@ import {test,expect} from '@playwright/test';
 import {readFileSync,rmSync} from 'node:fs';
 import {stageSoloWorker} from '../fixtures/mvp-workerd-stage.mjs';
 import {addGearToBag,command,createGame} from '../../src/sim.js';
+import {GEAR_ITEMS} from '../../src/data.js';
 import {encodeSave} from '../../src/persistence.js';
-import {BALANCED_ENCHANT_DUST_COST} from '../../src/gear-enchant-rules.js';
+import {BALANCED_ENCHANT_DUST_COST,normalEnchantOptions} from '../../src/gear-enchant-rules.js';
 
 for(const width of [1440,390])test(`Forge rolls and cloud recovery at ${width}px`,async({page})=>{
  test.setTimeout(45000);
  page.setDefaultTimeout(7000);
  const {Miniflare}=await import(process.env.RT_CARRY_MINIFLARE||'miniflare');
  const {stage,opts,cloud}=stageSoloWorker();
- opts.bindings={MVP_CARD_CATALOG_V2:'1',SOLO_MVP_CLIENT:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:String(BALANCED_ENCHANT_DUST_COST),GEAR_ENCHANT_FIELD_DUST:'1'};
+ opts.bindings={MVP_CARD_CATALOG_V2:'1',SOLO_MVP_CLIENT:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:String(BALANCED_ENCHANT_DUST_COST),GEAR_ENCHANT_FIELD_DUST:'1',GEAR_ENCHANT_MIXED_V1:'1'};
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  const mf=new Miniflare(opts);
  const base='https://restock.local.invalid',slot='/save-protocol/v4/slots/1';
- const account={username:'SupplyTester',email:'supplytest@example.invalid',password:'isolated test passphrase'};
+ const username='Forge'+crypto.randomUUID().slice(0,8);
+ const account={username,email:username+'@example.invalid',password:crypto.randomUUID()};
+ const forgeRolls=[];
  let dropReply=false,failReadAfterAction=null,dropNextRead=false,failedReadbacks=0;const errors=[],traffic=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const db=await mf.getD1Database('DB');
@@ -32,7 +35,8 @@ for(const width of [1440,390])test(`Forge rolls and cloud recovery at ${width}px
     c.autoBattle.enabled=false;
     c.attackTimer=60;
   }
-  s.inventory.gearItems.find(v=>v.itemId==='knife').uid='forge_fixture';
+  const original={normal:[{id:'force',value:3},{id:'focus',value:3},{id:'reserve',value:4}],special:{id:'razor_focus',rank:4}};
+  Object.assign(s.inventory.gearItems.find(v=>v.itemId==='knife'),{uid:'forge_fixture',enchant:{version:1,sequence:1,misses:0,applied:original,pending:null}});
   if(width===390){
     const fixture=addGearToBag(s,'knife');
     const normal=[{id:'force',value:3},{id:'focus',value:3},{id:'reserve',value:4}];
@@ -59,6 +63,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    const res=await mf.dispatchFetch(base+url.pathname.slice(4)+url.search,{method:q.method(),
     headers:q.headers(),...(q.postData()===null?{}:{body:q.postData()})});
    const raw=await res.text();
+   if(q.method()==='POST'&&url.pathname.endsWith(slot)&&q.postDataJSON()?.action==='roll')forgeRolls.push(q.postDataJSON());
    traffic.push([url.pathname,url.search,q.method(),res.status,url.pathname.endsWith('/auth/me')?raw:undefined]);
    if(failReadAfterAction&&url.pathname.endsWith(slot)&&q.method()==='POST'&&q.postDataJSON()?.action===failReadAfterAction){
     failReadAfterAction=null;dropNextRead=true;
@@ -115,12 +120,16 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     await page.locator('[data-bag-char="c2"]').click();
     await page.locator('[data-forge-pick="forge_fixture"]').click();
   }
+  await expect(panel.locator('select')).toHaveCount(0);
+  await expect(panel.locator('.enchant-stats')).toContainText('STR · AGI · VIT · INT · DEX · LUK');
+  await expect(panel.locator('.enchant-stats')).toContainText('+2 to +4');
   if(width===390)dropReply=true;
   else failReadAfterAction='roll';
   await panel.getByRole('button',{name:rollName}).click();
   if(width===390)panel=await reloadForge();
   await expect(panel.getByRole('heading',{name:'New roll'})).toBeVisible();
   await expect(panel).toHaveAttribute('data-pending-roll','true');
+  await page.screenshot({path:`artifacts/forge-stats-${width}.png`});
   if(width===1440)expect(failedReadbacks).toBe(1);
   if(width===390)await panel.getByRole('button',{name:'Keep current roll'}).click();
   else{
@@ -145,19 +154,27 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     await expect(panel).toHaveAttribute('data-pending-roll','false');
     await expect(panel.getByText('Razor Focus · Rank 4',{exact:false})).toBeVisible();
   }
-  const saved=await mf.dispatchFetch(base+slot+'?cardSaveProtocol=2&potionCarryProtocol=1&skillRankSaveProtocol=1&travelPackProtocol=1&gearEnchantProtocol=1&checkpoint=1',{headers});
+  const saved=await mf.dispatchFetch(base+slot+'?cardSaveProtocol=2&potionCarryProtocol=1&skillRankSaveProtocol=1&travelPackProtocol=1&gearEnchantProtocol=1&mixedEnchantReader=1&checkpoint=1',{headers});
   expect(saved.status,await saved.clone().text()).toBe(200);
   const {envelope}=await saved.json();
   const item=envelope.state.inventory.gearItems.find(v=>v.uid==='forge_fixture');
-  expect(item.enchant.sequence).toBe(1);
+  expect(item.enchant.sequence).toBe(2);
+  expect(forgeRolls).toHaveLength(1);
+  expect(forgeRolls[0].mixedEnchantRoll).toBe(true);
+  if(width===1440){
+    const options=new Map(normalEnchantOptions(GEAR_ITEMS.knife).map(x=>[x.id,x.range]));
+    expect(item.enchant.applied.normal.every(x=>options.has(x.id)&&x.value>=options.get(x.id)[0]&&x.value<=options.get(x.id)[1])).toBe(true);
+    expect(item.enchant.applied).not.toEqual(original);
+  }else expect(item.enchant.applied).toEqual(original);
   expect(item.enchant.pending).toBeNull();
-  expect(item.enchant.applied?.normal?.length??0).toBe(width===390?0:3);
+  expect(item.enchant.applied?.normal?.length??0).toBe(3);
   expect(envelope.state.inventory.materials['Enchanting Dust']).toBe(3);
   if(width===390){
     const retained=envelope.state.inventory.gearItems.find(v=>v.uid==='forge_preserve');
     expect([retained.refine,retained.cards,retained.enchant.applied.special,retained.enchant.pending])
       .toEqual([7,['drops'],{id:'razor_focus',rank:4},null]);
   }
+  await page.screenshot({path:`artifacts/forge-stats-${width}.png`});
   if(width===1440)expect(failedReadbacks).toBe(2);
   expect(traffic.filter(v=>v[0].includes('/save-protocol/v4/')&&v[2]==='POST')).toHaveLength(width===390?4:3);
   expect(errors).toEqual([]);

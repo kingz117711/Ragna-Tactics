@@ -22,3 +22,11 @@ test('Forge preview separates fixed set effects from applied and proposed ranked
   assert.deepEqual(set.set.bonus,{matkPct:13,magicDamagePct:9});
   assert.equal(forgeEnchantPreview({...c,gear:{weapon:plain}},item,plain).sets.find(s=>s.set.name==='Spellscale').active,false);
 });
+
+test('a paused Forge lists the old fixed types and values rather than the mixed pool',()=>{
+  const item=GEAR_ITEMS.knife, instance={uid:'paused',refine:0,affixes:[],cards:[]};
+  const previous=forgeEnchantPreview(null,item,instance,{legacyPool:true});
+  assert.equal(previous.legacyPool,true);
+  assert.deepEqual(previous.normal.map(x=>[x.id,x.range]),[['force',[3,8]],['focus',[3,8]],['reserve',[4,12]]]);
+  assert.equal(forgeEnchantPreview(null,item,instance).normal.length,9);
+});
