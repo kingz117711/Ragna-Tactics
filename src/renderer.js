@@ -59,6 +59,7 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
+const HIGHLIGHT_LABELS = new Set(['heal', 'skill', 'cast', 'danger']);
 const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-slice', 'skill-total', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
@@ -1017,8 +1018,20 @@ export class Renderer {
     const visibleEffects=expandCombatDamageVolleys(this.manualFieldOverlay
       ?manualVolleyPaintEffects(effects,this.mapId,frameRemainder,this.manualVolleyBeats??=new Map())
       :effects);
-    const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
-      (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder+1e-7>=(e.delay??0)).slice(-24));
+    const inFeedbackView = p => p.x >= -90 && p.x <= this.width + 90 && p.y >= -40 && p.y <= this.height + 220;
+    const textBudget = new Map();
+    // Reserve slots for labels the player can actually see. Off-camera hits
+    // and labels hidden by the user's text preference must not evict them.
+    for (let i = visibleEffects.length - 1; i >= 0 && textBudget.size < 24; i--) {
+      const e = visibleEffects[i];
+      if (e.mapId !== this.mapId || e.kind === 'fx' || suppressCombatFeedbackText(e) ||
+          replacesAssassinArt(e) || replacesFieldArt(e)) continue;
+      if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
+          (this.combatText === 'highlights' && !EMPHASIZED_HITS.has(e.kind) && !HIGHLIGHT_LABELS.has(e.kind)))) continue;
+      if ((e.life0 || EFFECT_LIFETIME)-e.life+frameRemainder+1e-7 < (e.delay??0)) continue;
+      const point = this.screen(e);
+      if (inFeedbackView(point)) textBudget.set(e, point);
+    }
     for (const e of visibleEffects) {
       if (e.mapId !== this.mapId || replacesAssassinArt(e) || replacesFieldArt(e)) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
@@ -1047,7 +1060,6 @@ export class Renderer {
       // donor load. Sonic Blow's fallback follows the target, not the caster.
       if (onScreen && !fieldArt && e.pronteraFxId==='sonic_blow')
         drawSonicBlowFallback(ctx,donor.to,age,z,reduced);
-      const quiet=suppressCombatFeedbackText(e);
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       if(e.asuraImpact){
         const a=e.asuraImpact, to=this.screen(a.to), from=this.screen(a.from);
@@ -1060,17 +1072,15 @@ export class Renderer {
           this.approvedNativeFx.draw(ctx,'asura_strike',to,impact,z,reduced,e.id);
         }
       }
-      const point = this.screen(e);
-      if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
+      const point = textBudget.get(e) ?? this.screen(e);
+      if (!inFeedbackView(point)) continue;
       // Self buffs also emit a separate +ATK label at the caster.
       const pairedBuff=e.fx&&e.kind==='skill'&&!e.castName&&effects.some(v=>(replacesAssassinArt(v)||replacesFieldArt(v))&&
         v.mapId===e.mapId&&v.fx===e.fx&&v.x===e.x&&v.y===e.y&&Math.abs(v.life-e.life)<.001);
       if (e.fx&&!pairedBuff&&!fieldArt&&!e.asuraImpact&&e.pronteraFxId!=='sonic_blow') this.drawSkillFx(point, e.fx, age, z);
       // Draw Tiger Cannon's emblem after the legacy flames, before its label.
       if(e.catalogSound==='sr_tiger_cannon')drawClassField(this,effects,frameRemainder,e.id);
-      if (quiet||!textBudget.has(e)) continue;
-      if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
-        (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
+      if (!textBudget.has(e)) continue;
       if (isDamageFloat(e.kind)) {
         drawDamageFloat(ctx,e,point,age,lifetime,z,reduced);
         continue;
