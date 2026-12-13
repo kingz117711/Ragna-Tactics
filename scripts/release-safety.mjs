@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const target = process.argv[2];
 const nodeTests = [
   'data', 'map-geometry', 'field-respawn', 'field-route-balance',
-  'manual-skill', 'ranged-area-spells', 'ordered-skill-rebuild', 'thanatos-entry', 'thanatos-pattern',
+  'manual-skill', 'skill-targeting-origins', 'ranged-area-spells', 'ordered-skill-rebuild', 'thanatos-entry', 'thanatos-pattern',
   'bag-capacity', 'two-handed-gear', 'trade-in', 'potion-restock',
   'boss-gear-balance', 'gear-build-variety', 'gear-enchant-worker-route',
   'graduated-field-hp', 'instant-cast-threshold-candidate',
@@ -22,7 +22,7 @@ const browserTests = [
   'mobile-tavern-map-dock', 'wardrobe-legacy-look-recovery',
   'tavern-preview-access', 'tavern-hearth', 'tavern-viewport', 'tavern-selected-idle',
   'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
-  'accessory-variety', 'gear-stat-deltas', 'login-on-demand-art',
+  'accessory-variety', 'gear-stat-deltas', 'login-on-demand-art', 'ninja-targeting',
 ].map(name => `tests/browser/${name}.spec.js`);
 const files = target === 'unit' ? nodeTests : target === 'browser' ? browserTests : null;
 if (!files) throw new Error('Usage: node scripts/release-safety.mjs [unit|browser]');

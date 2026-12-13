@@ -318,6 +318,11 @@ export function validateState(s, migration = null) {
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
     if(c.cast?.kind==='manual-skill'&&c.cast.skillId==='gunslinger_desperado'&&c.cast.targetId!==null) c.cast=null;
+    // A queued enemy cast cannot be reinterpreted as a ground or self cast.
+    // Drop only the old unpaid wind-up, not the character's saved progress.
+    if(c.cast?.kind==='manual-skill'&&typeof c.cast.targetId==='string'&&
+      ['magnum_break','ignition_break','raid','meteor_assault_cross','solar_wrath','grand_cross',
+        'magnetic_earth','diamond_dust','psychic_wave','severe_rainstorm','kagerou_shuriken','oboro_dance'].includes(c.cast.skillId)) c.cast=null;
     if(c.cast?.kind==='manual-skill'){
       const cast=c.cast, aim=manualSkillAim(c,cast.skillId), bounds=mapBounds(c.mapId);
       valid(cast.mapId===c.mapId && c.order!=='retreat' && cast.remaining<=cast.total &&
