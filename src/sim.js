@@ -2496,7 +2496,7 @@ function applyCommand(s, cmd) {
     if (!point(cmd.point, scope)) return 'Choose a point inside the battlefield.';
     if (!onFloor(scope,cmd.point)) return 'Choose walkable ground on this field.';
   }
-  const deployed = units.filter(active);
+  const deployed = units.filter(c=>active(c) && (!MAPS[cmd.mapId]?.towerInstance || c.mapId===cmd.mapId));
   if (!deployed.length) return 'Deploy your selection first.';
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {

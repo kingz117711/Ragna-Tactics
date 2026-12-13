@@ -1,6 +1,6 @@
 # Challenger Tower: reward proposal and balance gate
 
-**Status: owner direction recorded, quantities provisional.** The owner selected a no-reward pilot and has since requested normal MVP drops on the weekly ladder and Enchanting Dust in Endless. The current combat lab is detached from guild saves; it awards nothing. Rates and amounts below remain unvalidated.
+**Status: owner direction recorded, quantities provisional.** The owner selected a no-reward pilot and has since requested normal MVP drops on the weekly ladder and Enchanting Dust in Endless. The standalone combat lab is detached; the in-game pilot uses the live guild and saves local progress. Neither awards anything. Rates and amounts below remain unvalidated.
 
 ## Suggested first-clear rewards
 

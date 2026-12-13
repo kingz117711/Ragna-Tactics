@@ -15,7 +15,7 @@ for (const hall of Object.keys(halls)) {
   const layout = towerLayout(hall);
   if (!Object.hasOwn(MAPS, layout.id)) Object.defineProperty(MAPS, layout.id, {
     value: {id: layout.id, name: layout.name, bounds: layout.bounds,
-      deploy: layout.anchors.entry, boss: false, count: 0, zones: [], towerInstance: true},
+      deploy: layout.anchors.entry, subtitle: 'Challenger Tower', tier: 'DUNGEON · WEEKLY', biome:'cave', boss: false, count: 0, zones: [], towerInstance: true},
     enumerable: false, writable: false, configurable: false
   });
 }
@@ -24,11 +24,15 @@ function prepareRoom(fight) {
   const {s, run} = fight, layout = towerLayout(run.encounter.hall), id = layout.id;
   // Only the detached state is modified. Restore of real field assignments is
   // intentionally left to the future authoritative instance integration.
-  s.maps = {[id]: {id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0}};
+  const room={id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0};
+  if(fight.liveWorld){
+    if(fight.mapId && fight.mapId!==id)delete s.maps[fight.mapId];
+    s.maps[id]=room;
+  } else s.maps = {[id]:room};
   fight.mapId = id;
   fight.bossPattern = newBossPatternState();
   fight.bossElapsed = 0;
-  s.characters.forEach((c, index) => {
+  s.characters.filter(c=>run.party.includes(c.id)).forEach((c, index) => {
     c.mapId = id; Object.assign(c, layout.anchors.party[index]);
     c.home = {x: c.x, y: c.y}; c.order = 'farm'; c.status = c.hp > 0 ? 'farming' : 'down';
     c.targetId = null; c.destination = null; c.cast = null;
@@ -121,10 +125,15 @@ export function readyTowerFight(fight) { fight.run = readyTowerAttempt(fight.run
 export function stepTowerFight(fight, ticks=1) {
   if (!Number.isSafeInteger(ticks) || ticks < 1 || ticks > 1000) throw RangeError('Invalid tick count');
   for (let i=0;i<ticks;i++) {
-    if (['cleared','complete','wipe','leave','ready'].includes(fight.run.phase)) break;
+    if (['cleared','complete','wipe','leave','ready'].includes(fight.run.phase)) {
+      if(fight.liveWorld)tick(fight.s,STEP);
+      else break;
+      continue;
+    }
     const previous = fight.run.phase;
     fight.run = tickTowerAttempt(fight.run, STEP);
     if (previous !== 'combat' && fight.run.phase === 'combat') spawnWave(fight);
+    if (fight.liveWorld && fight.run.phase !== 'combat')tick(fight.s,STEP);
     if (fight.run.phase === 'combat') {
       if (fight.run.encounter.rank === 'mvp') {
         const boss=fight.s.maps[fight.mapId].monsters.find(m=>m.towerId===`${fight.run.floor}:0:0` && m.hp>0);
@@ -145,8 +154,10 @@ export function stepTowerFight(fight, ticks=1) {
           delete fight.bossPattern.resolved;
         }
       }
+      const phaseBeforeDefeats=fight.run.phase;
       for (const mob of fight.s.maps[fight.mapId].monsters) if (mob.hp <= 0)
         fight.run = towerEnemyDefeated(fight.run, mob.towerId);
+      if(fight.run.phase==='cleared' && phaseBeforeDefeats==='combat')fight.onClear?.(fight.run);
       if (fight.run.phase !== 'cleared' && !fight.s.characters.some(c=>c.hp>0 && c.mapId===fight.mapId))
         fight.run = endTowerAttempt(fight.run, 'wipe');
     }
@@ -163,7 +174,7 @@ export function nextTowerFight(fight) {
   // Between-floor recovery applies only to living members. Every five floors
   // the next block starts fully restored, including previously defeated members.
   const block = (fight.run.floor-1)%5 === 0;
-  for (const c of fight.s.characters) {
+  for (const c of fight.s.characters.filter(c=>fight.run.party.includes(c.id))) {
     const st = stats(c);
     if (block) {c.hp=st.hp; c.sp=st.sp; c.status='farming';}
     else if (c.hp>0) {c.hp=Math.min(st.hp,c.hp+st.hp*.2); c.sp=Math.min(st.sp,c.sp+st.sp*.2);}

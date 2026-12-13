@@ -1,3 +1,4 @@
+import {bossWarningPaths} from './challenger-tower/boss-patterns.js';
 import {manualVolleyPaintEffects} from './manual-volley-beats.js';
 import {reviewNativeCursor,reviewGroundArt} from './manual-field-review.js';
 import {drawClassField,replacesFieldArt} from './field-class-fx.js';
@@ -586,8 +587,18 @@ export class Renderer {
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
     if(!meshVisible){
-      if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
+      const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current.towerFloor : null;
+      if(tower){ctx.save();ctx.scale(1,.5);ctx.drawImage(tower,-704,-704,1408,1408);ctx.restore();}
+      else if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
       else this.drawLegacyGround(ctx,z);
+    }
+    if(this.towerWarning && MAPS[this.mapId]?.towerInstance){
+      ctx.save();ctx.beginPath();
+      for(const path of bossWarningPaths(this.towerWarning)){
+        path.forEach((point,i)=>{const p=this.surface(point.x,point.y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();
+      }
+      ctx.fillStyle=this.towerWarning.type==='stack'?'#389fff88':'#ef352d88';ctx.strokeStyle='#ffe190';ctx.lineWidth=3/z;
+      ctx.fill('evenodd');ctx.stroke();ctx.restore();
     }
     const scenery = meshVisible || scene?.imported ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
     const foreground = meshVisible || scene?.imported ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
@@ -673,7 +684,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
+    if (!meshVisible && !scene?.imported && !MAPS[this.mapId]?.towerInstance) this.drawScenery(ctx);
     const soulSeals = this.mapId==='thanatos-tower' ? (s.soloSealView??thanatosSoulSealStatus(s)) : null;
     if(soulSeals?.phase==='shielded'){
       for(const [i,seal] of soulSeals.points.entries()){
@@ -1256,6 +1267,12 @@ export class Renderer {
     polygon(ctx, corners); ctx.clip();
     const map = MAPS[this.mapId];
     const scene = this.fieldArt.active;
+    const towerFloor=this.fieldArt.current?.id===this.mapId?this.fieldArt.current.towerFloor:null;
+    if(towerFloor){
+      ctx.globalAlpha=.7;
+      ctx.drawImage(towerFloor,offX-704*scale,offY-352*scale,1408*scale,704*scale);
+      ctx.globalAlpha=1;
+    }
     if (scene?.minimap) {
       const [rx,ry,rw,rh] = scene.layout.rect;
       ctx.globalAlpha = .64;

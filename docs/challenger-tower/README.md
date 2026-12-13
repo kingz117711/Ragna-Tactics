@@ -1,8 +1,8 @@
 # Challenger Tower
 
-**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower practice. Players can select living guild members and fight with a detached snapshot of their characters, gear and supplies. The actual guild continues farming, receives no rewards, pays no costs and saves no Tower progress; closing practice discards the run. The standalone combat lab also remains available with a synthetic party. Weekly rosters, floor tuning and warning shapes are provisional. Real instance deployment, persistent checkpoints, server-selected weeks, settlement, full boss mechanics and balance validation are not yet implemented. Do not enable payouts.
+**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower. Weekly and Infinite runs use the actual guild and the main game's HUD, controls, fixed-step simulation and renderer. Selected characters temporarily leave their fields; other fields continue, and prior assignments are restored on exit. Health, supplies, and changes to tactics carry over. Weekly and Infinite bests are separately saved; the weekly best resets for the next locally calculated week. The five-floor checkpoints are available in the lobby. The main renderer currently displays the authored Tower floor textures in the normal isometric field view, **not** the handoff's 3D chamber architecture. Rewards remain disabled. The standalone lab is still detached. Weekly reset/progress are client-managed, not server-authoritative; balance, full boss mechanics, rollback compatibility, offline/crash behaviour and wider release QA remain unfinished. Do not enable payouts.
 
-**Design handoff, 13 December 2026.** Five enclosed 3D arenas, their navigation masks, a read-only staging viewer and a proposed encounter book are ready for review. The game still has no Tower entry, combat instance, saved checkpoint or reward grant. This package does not touch field farming, Tavern guests, existing boss drops or account data.
+**Original design handoff, 13 December 2026:** The sections below describe the original 3D staging package and proposals. The integration status above supersedes historical statements about what the game lacks.
 
 [All 100 floors](FLOORS.md) · [Encounter source](../../src/challenger-tower/plan.js) · [Geometry](../../src/challenger-tower/layout.js) · [Scene API](../../src/challenger-tower/scene.js)
 
@@ -128,17 +128,28 @@ Run `node --test tests/challenger-tower.test.js`, `node scripts/tower-atlas.mjs 
 
 The review lab rotates every floor's monsters weekly (chapter packs repeat after
 10 weeks; the 14 MVPs repeat after 14; the combined rotation repeats after 70).
-The chosen week is pinned for the entire detached attempt. The clock currently
+The chosen week is pinned for the entire attempt. The clock currently
 uses Monday 00:00 Malaysia time (UTC+8); this is a **provisional product choice**,
 not a server-authoritative reset. The generated `FLOORS.md` is the original
 week-zero roster and authored budgets, not the currently active roster or the
 lab's tuned HP. A production service must select and pin the week itself.
 
-The review-only floor HP curve and MVP HP curve are enabled in the lab and can
-be switched off independently. MVPs on a particular floor use a common HP,
+Provisional floor HP and MVP HP curves are enabled in the live pilot; the lab can switch them off independently. MVPs on a particular floor use a common HP,
 attack, defense, level and basic AI template; their guards also use a common
 combat template. Boss warning shapes remain species-specific, and ordinary
 floor species retain their native combat traits. Equal displayed budgets do not
 prove equal difficulty. Curves do not affect ordinary fields and are **not a
-production balance or reward rollout**. The standalone lab uses a synthetic party; the in-game practice entry can instead
-use a detached copy of selected guild characters, never the live guild.
+production balance or reward rollout**. The standalone lab uses a synthetic party; the in-game entry uses the live guild.
+
+
+### Runtime and checkpoint safety
+
+The main loop drives `live-session.js` on the same simulation state as field
+farming. A save during an active run projects the selected members onto their
+prior assignments on a copy, preserving used supplies and current vitals while
+omitting the transient room. Reloading or a crash resumes from that safe field
+checkpoint, not the middle of the run. A hidden tab ends the run before offline
+settlement. Floor clears update client-side milestones, not authoritative
+receipts. Rewards, including normal MVP drops and Infinite Dust, remain disabled.
+More testing is required for cloud conflict/rollback, unusual interruption paths,
+full 100-floor playthroughs, player gear combinations and all boss mechanics.

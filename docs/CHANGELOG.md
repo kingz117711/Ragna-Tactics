@@ -1,18 +1,11 @@
 # Changelog
 
-- Challenger Tower no-reward practice is accessible from Expeditions with a detached copy of selected guild members. It does not alter field assignments, save progress, charge supplies or grant rewards. This is not yet persistent Tower integration.
+## Challenger Tower pilot (in progress)
 
-## Challenger Tower integration (in progress)
-
-- Import the reviewed tower design and register its five world-space masks with dungeon navigation.
-- Add an isolated, deterministic no-reward encounter lifecycle with encounter-wide HP budgets, checkpoints, wave warnings and clear handling. It is not yet wired into live combat or saves.
-- Add a detached combat harness that runs native simulation against Tower waves without mutating the source guild or granting field rewards. Tower-specific attack tuning and boss mechanics remain outstanding.
-- Add provisional MVP warning shapes, shared-stack handling and a phased Thanatos sequence to the detached test harness. These are not balanced or a complete implementation of every boss mechanic.
-- Add a separate combat lab for the detached harness. It uses a temporary test party, never reads or writes guild saves, and is not the live pilot.
-- Add an active-time MVP soft enrage to the detached harness; it does not affect field monsters.
-- Record the owner’s Regular MVP drop and Endless Dust direction; add isolated, MVP-only balance controls and comparative level-43 probes. Payouts remain disabled.
-- Document the proposed drops and a reproducible 30-seed early-floor combat diagnostic. Rates remain unapproved and no rewards are enabled.
-- The no-reward pilot is not yet playable: encounter simulation, party lifecycle, rendering, progression and lobby integration remain. No Tower payouts are enabled.
+- Weekly and Infinite Tower now enter through Expeditions into the normal game field and controls with actual guild members. Other fields keep progressing; the selected party returns to its prior assignments on exit.
+- Weekly and Infinite bests and five-floor checkpoints are saved separately. A safe field projection is saved during an active run; a reload ends the run. Weekly timing and progression are local, not server-authoritative.
+- Tower uses authored floor textures in the main isometric renderer, with provisional warning shapes and balancing. The original 3D chamber architecture remains in the standalone viewer, not the main field renderer.
+- No rewards are enabled. Full boss mechanics, cross-roster balance and release/cloud compatibility QA remain unfinished.
 
 ## Hearth Hall and Tavern roster
 

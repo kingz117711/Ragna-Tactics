@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame,command} from '../src/sim.js';
+import {encodeSave,decodeSave} from '../src/persistence.js';
+import {readyTowerFight,stepTowerFight} from '../src/challenger-tower/fight.js';
+import {beginLiveTower,endLiveTower,hasLiveTower,advanceLiveTowerFloor} from '../src/challenger-tower/live-session.js';
+
+const game=()=>createGame(71);
+
+test('live admission uses real characters and restores field assignments without refunding supplies',()=>{
+  const s=game();assert.equal(command(s,{type:'deploy',ids:['c1'],mapId:'meadow'}),null);
+  const c=s.characters[0],other=structuredClone(s.characters[1]);
+  const prior=structuredClone({mapId:c.mapId,x:c.x,y:c.y,home:c.home,order:c.order,status:c.status,autoBattle:c.autoBattle});
+  const inventory=structuredClone(s.inventory),session=beginLiveTower(s,{party:['c1'],week:42});
+  assert.equal(session.fight.s,s);assert.equal(hasLiveTower(s),true);
+  assert.equal(c.mapId,'challenger-vesper');assert.deepEqual(s.characters[1],other);
+  assert.throws(()=>beginLiveTower(s,{party:['c2']}));
+  assert.throws(()=>decodeSave(encodeSave(s)),/./);
+  c.potions=0;c.hp=Math.max(1,c.hp-3);
+  const hp=c.hp;assert.equal(endLiveTower(session),true);
+  assert.equal(hasLiveTower(s),false);assert.equal(endLiveTower(session),false);
+  assert.deepEqual({mapId:c.mapId,x:c.x,y:c.y,home:c.home,order:c.order,status:c.status,autoBattle:c.autoBattle},prior);
+  assert.equal(c.potions,0);assert.equal(c.hp,hp);assert.deepEqual(s.inventory,inventory);
+  assert.equal(Object.hasOwn(s.maps,'challenger-vesper'),false);
+  assert.doesNotThrow(()=>decodeSave(encodeSave(s)));
+});
+
+test('world continues once per step in ready, warning and combat while the instance runs',()=>{
+  const s=game();const session=beginLiveTower(s,{party:['c1']});
+  let t=s.time;stepTowerFight(session.fight,10);assert.ok(Math.abs(s.time-t-1)<1e-6);
+  readyTowerFight(session.fight);t=s.time;stepTowerFight(session.fight,46);
+  assert.ok(Math.abs(s.time-t-4.6)<1e-6);assert.equal(session.fight.run.phase,'combat');
+  assert.ok(session.fight.s.maps[session.fight.mapId].monsters.length>0);
+  endLiveTower(session);
+});
+
+test('invalid entry is atomic, floor transition never moves unrelated guild members, and wipe cannot revive',()=>{
+  const s=game(),before=structuredClone(s);assert.throws(()=>beginLiveTower(s,{party:['missing']}));assert.deepEqual(s,before);
+  const session=beginLiveTower(s,{party:['c1']}),other=structuredClone(s.characters[1]);
+  session.fight.run={...session.fight.run,phase:'cleared'};
+  advanceLiveTowerFloor(session);assert.equal(session.fight.run.floor,2);assert.deepEqual(s.characters[1],other);
+  s.characters[0].hp=0;s.characters[0].status='down';endLiveTower(session);
+  assert.equal(s.characters[0].hp,0);assert.equal(s.characters[0].status,'down');
+  assert.doesNotThrow(()=>decodeSave(encodeSave(s)));
+});
+
+test('live tower clears grant no tower loot and preserve other field state',()=>{
+  const s=game(),session=beginLiveTower(s,{party:['c1']}),inventory=structuredClone(s.inventory),milestones=structuredClone(s.milestones);
+  readyTowerFight(session.fight);stepTowerFight(session.fight,46);
+  for(let i=0;i<120&&session.fight.run.phase==='combat';i++){
+    for(const mob of s.maps[session.fight.mapId].monsters)if(mob.hp>0)mob.hp=1;
+    stepTowerFight(session.fight,10);
+  }
+  assert.equal(session.fight.run.phase,'cleared');
+  assert.deepEqual(s.inventory,inventory);assert.deepEqual({...s.milestones,towerWeekly:undefined},{...milestones,towerWeekly:undefined});
+  endLiveTower(session);assert.doesNotThrow(()=>decodeSave(encodeSave(s)));
+});
+
+test('save projection restores fields on a copy without ending the live attempt',async()=>{
+  const {towerSaveProjection}=await import('../src/challenger-tower/live-session.js');
+  const s=game();assert.equal(command(s,{type:'deploy',ids:['c1'],mapId:'meadow'}),null);
+  const c=s.characters[0],session=beginLiveTower(s,{party:['c1']});c.potions=0;
+  const projected=towerSaveProjection(s);
+  assert.notEqual(projected,s);assert.equal(c.mapId,session.fight.mapId);
+  assert.equal(projected.characters[0].mapId,'meadow');assert.equal(projected.characters[0].potions,0);
+  assert.equal(Object.hasOwn(projected.maps,session.fight.mapId),false);
+  const loaded=decodeSave(encodeSave(projected)).state;
+  assert.equal(loaded.characters[0].mapId,'meadow');assert.equal(loaded.characters[0].potions,0);
+  assert.equal(hasLiveTower(s),true);endLiveTower(session);
+});
+
+test('weekly clears are saved and a new week cannot reuse old checkpoints',async()=>{
+  const {towerSaveProjection}=await import('../src/challenger-tower/live-session.js');
+  const s=game(),session=beginLiveTower(s,{party:['c1'],week:17});
+  readyTowerFight(session.fight);stepTowerFight(session.fight,46);
+  for(let i=0;i<120&&session.fight.run.phase==='combat';i++){
+    for(const m of s.maps[session.fight.mapId].monsters)if(m.hp>0)m.hp=1;
+    stepTowerFight(session.fight,10);
+  }
+  assert.equal(session.fight.run.phase,'cleared');
+  assert.deepEqual(s.milestones.towerWeekly,{week:17,best:1});
+  const decoded=decodeSave(encodeSave(towerSaveProjection(s))).state;
+  assert.deepEqual(decoded.milestones.towerWeekly,{week:17,best:1});
+  endLiveTower(session);
+  assert.throws(()=>beginLiveTower(s,{party:['c1'],week:18,floor:6,best:100}));
+  const next=beginLiveTower(s,{party:['c1'],week:18});assert.equal(next.fight.run.best,0);endLiveTower(next);
+  decoded.milestones.towerWeekly.best=101;
+  assert.throws(()=>decodeSave(encodeSave(decoded)));
+});
+
+test('Infinite has independent persistent progress and crosses floor 100',async()=>{
+  const {towerSaveProjection}=await import('../src/challenger-tower/live-session.js');
+  const s=game();s.milestones.towerEndlessBest=100;
+  const session=beginLiveTower(s,{party:['c1'],mode:'endless',floor:101,week:20});
+  assert.equal(session.fight.run.floor,101);
+  assert.equal(session.fight.run.best,100);
+  assert.equal(session.fight.run.mode,'endless');
+  assert.equal(decodeSave(encodeSave(towerSaveProjection(s))).state.milestones.towerEndlessBest,100);
+  endLiveTower(session);
+  const weekly=beginLiveTower(s,{party:['c1'],week:20});assert.equal(weekly.fight.run.best,0);endLiveTower(weekly);
+});
+
+test('tower group orders cannot move party members still farming another map',()=>{
+  const s=game();assert.equal(command(s,{type:'party',ids:['c1','c2']}),null);
+  assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:'meadow'}),null);
+  const session=beginLiveTower(s,{party:['c1']});
+  readyTowerFight(session.fight);stepTowerFight(session.fight,46);
+  const fieldMember=structuredClone(s.characters[1]);
+  assert.equal(command(s,{type:'move',ids:['c1'],individual:false,mapId:session.fight.mapId,point:{x:0,y:0}}),null);
+  assert.deepEqual(s.characters[1],fieldMember);
+  endLiveTower(session);
+});
+
+test('tactics changed during a run persist, but original field range is restored',()=>{
+  const s=game(),c=s.characters[0],priorWholeMap=c.autoBattle.wholeMap;
+  const session=beginLiveTower(s,{party:['c1']});
+  c.autoBattle={...c.autoBattle,target:'nearest',wholeMap:true};
+  endLiveTower(session);
+  assert.equal(c.autoBattle.target,'nearest');assert.equal(c.autoBattle.wholeMap,priorWholeMap);
+});

@@ -25,6 +25,15 @@ export class FieldArt {
   constructor() { this.current=null;this.scenes=new Map(); }
   select(id) {
     if(this.current?.id===id) return this.current.ready;
+    if(id.startsWith('challenger-')){
+      if(this.scenes.has(id)){this.current=this.scenes.get(id);return this.current.ready;}
+      const hall=id.slice('challenger-'.length),scene={id,status:'loading'};
+      this.current=scene;this.scenes.set(id,scene);
+      scene.ready=Promise.all([import('./challenger-tower/materials.js'),import('./challenger-tower/pavement.js')])
+        .then(async ([{materials},{groundLayer}])=>{scene.towerFloor=groundLayer(hall,await materials(hall)).texture;scene.status='tower';})
+        .catch(error=>{scene.status='fallback';scene.error=String(error);});
+      return scene.ready;
+    }
     if(this.scenes.has(id)) {this.current=this.scenes.get(id);return this.current.ready;}
     if(importedFields[id])return this.selectImported(id);
     const root=ROOT+id+'/', scene={id,status:'loading'};

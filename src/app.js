@@ -1,3 +1,6 @@
+import {beginLiveTower,endLiveTower,advanceLiveTowerFloor,towerSaveProjection} from './challenger-tower/live-session.js';
+import {readyTowerFight,stepTowerFight} from './challenger-tower/fight.js';
+import {towerWeek,resumeFloor} from './challenger-tower/plan.js';
 import {starterDismissBlock} from './tavern-adventure-ids.js';
 import {variableCastReadout as roCastReadout} from './cast-threshold.js';
 import {TRAIT_LABELS,traitText,statSuffix} from './gear-traits.js';
@@ -114,6 +117,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const number = value => Math.floor(value).toLocaleString();
 const formatHp = value => Math.ceil(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+let towerLive=null;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let fieldAwardFreeze=null;
@@ -429,6 +433,18 @@ modal.addEventListener('pointerdown',event => {
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
+  if(event.target.id==='tower-mode'){
+    const mode=event.target.value,week=towerWeek(Date.now());
+    const best=mode==='endless'?(state.milestones.towerEndlessBest??0):(state.milestones.towerWeekly?.week===week?state.milestones.towerWeekly.best:0);
+    const checkpoint=mode==='regular'&&best===100?96:resumeFloor(best,mode);
+    // Avoid rendering an unbounded list for very deep Infinite progress.
+    const first=Math.max(1,checkpoint-95),floors=Array.from({length:Math.floor((checkpoint-first)/5)+1},(_,i)=>first+i*5);
+    if(first>1)floors.unshift(1);
+    $('tower-start-floor').innerHTML=floors.map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
+    $('tower-mode-progress').textContent=`${mode==='endless'?'Infinite best':'Weekly best'}: ${best}`;
+    return;
+  }
+
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
@@ -668,6 +684,12 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     error('Connect to a compatible game session to manage the Tavern roster.');return false;
   }
   const sourceMap=cmd.mapId||renderer.mapId;
+  if(towerLive){
+    const allowed=['move','focus','hold','resume','manual-skill','manual-skill-cancel','manual-hotbar-slot','tactic','tactic-config','auto-battle','supply-use'];
+    if(!allowed.includes(cmd.type)||sourceMap!==towerLive.fight.mapId||!ids.length||!ids.every(id=>towerLive.fight.run.party.includes(id))){
+      error('Finish your Tower run before changing other guild settings.');return false;
+    }
+  }
   if(soloActive){
     const order=sourceMap===soloActive.mapId&&soloActive.frame&&!soloActive.done
       ?soloMvpOrder({...cmd,individual:cmd.individual??ids.length===1},ids,soloActive):null;
@@ -685,7 +707,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent){void beginSoloControls(intent);return true;}
   }
-  const message = command(state, { individual:ids.length === 1, ...cmd, ids,
+  const message = command(state, { individual:ids.length === 1, ...cmd, ids, ...(towerLive?{mapId:sourceMap}:{}),
     ...(expandedCarry()?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
     ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy','supply-restock','auto-supply'].includes(cmd.type))?packSaveOption():{}) });
   if (message) { error(message); return false; }
@@ -719,7 +741,7 @@ function persist(checkpoint,{soloFinish=false}={}) {
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
   try {
-    saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
+    saveGame(localStorage, towerSaveProjection(state), (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
     saveError = false;
     checkpointRevision++;
     checkpointProgress = cloudSaveGuard.revision;
@@ -1103,7 +1125,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
 // account save or an explicit exit. It is never uploaded for every action.
 function prepareMemoryCloudSnapshot() {
   try {
-    const raw=encodeSave(state,hiddenAt??Date.now());
+    const raw=encodeSave(towerSaveProjection(state),hiddenAt??Date.now());
     if(raw.length>MAX_SAVE_CHARACTERS)return {reason:'snapshot-too-large'};
     decodeSave(raw);
     checkpointRevision++;
@@ -1494,6 +1516,7 @@ function setMapTransition(id) {
 }
 function switchMap(id) {
   if (!Object.hasOwn(MAPS, id)) return;
+  if(towerLive && id!==towerLive.fight.mapId)finishLiveTower(false);
   tavern?.close({ restoreFocus: false });
   if (renderer.mapId !== id) {
     manualHotbar.cancel();
@@ -2214,28 +2237,55 @@ function guildPanel({expeditions=false}={}) {
     : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Your roster has completed every expedition stage.</p></div>';
 
   if(expeditions){
-    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button><section class="camp-panel"><h3>Challenger Tower practice</h3><p>Try the unfinished tower with a copy of your adventurers. No rewards or progress are saved; your field assignments continue normally.</p><button data-tower-practice>Choose practice party</button></section></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
+    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button><section class="camp-panel"><h3>Challenger Tower</h3><p>Bring your adventurers into the weekly Tower. Other fields keep running; rewards are disabled during the pilot.</p><button data-tower-practice>Choose Tower party</button></section></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
   showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
 }
-// A no-settlement practice session receives only a detached snapshot. It does
-// not move real characters, pause field simulation, or write tower progress.
+// A Tower uses the main world and main controls. An interrupted run returns
+// adventurers to their prior assignments; only validated floor clears persist.
 function towerPracticeParty() {
+  const week=towerWeek(Date.now()),progress=state.milestones.towerWeekly;
+  const best=progress?.week===week?progress.best:0;
+  const checkpoint=best===100?96:resumeFloor(best);
   const choices=state.characters.map(c=>{
     const available=c.hp>0&&c.status!=='down'&&c.order!=='retreat';
     return `<label style="display:block;margin:.5em 0"><input type="checkbox" data-tower-character value="${esc(c.id)}" ${available?'checked':'disabled'}> ${esc(c.name)} · ${esc(JOBS[c.job]?.name||c.job)} · Lv.${c.level}${available?'':' · unavailable'}</label>`;
   }).join('');
-  showModal('Challenger Tower practice',`<section class="camp-panel"><p>Select living adventurers. This is a practice copy: no rewards, consumable costs, persistent progress, or changes to field assignments.</p>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter practice</button></section>`,'NO-REWARD PREVIEW');
+  const floors=Array.from({length:Math.floor((checkpoint-1)/5)+1},(_,i)=>1+i*5).map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
+  showModal('Challenger Tower',`<section class="camp-panel"><p>Weekly best: ${best}/100. Choose one to five living adventurers and an unlocked checkpoint. Your selected adventurers leave their fields during the run; their health and used supplies carry over. Other fields continue. Rewards are disabled.</p><label>Mode <select id="tower-mode"><option value="regular">Weekly</option><option value="endless">Infinite</option></select></label> <label>Start at <select id="tower-start-floor">${floors}</select></label> <span id="tower-mode-progress"></span>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter Tower</button></section>`,'WEEKLY · NO REWARDS');
+}
+function loadTowerSprites(fight){
+  const kinds=new Set(fight.run.encounter.waves.flat().map(unit=>MONSTERS[unit.kind].sprite));
+  for(const id of kinds)void sprites.loadMonster(id).catch(e=>console.error('Tower monster sprite',e));
+}
+function renderTowerControls(){
+  const el=$('tower-live-controls');if(!el||!towerLive)return;
+  const run=towerLive.fight.run,warning=towerLive.fight.bossPattern?.warning;
+  const sig=[run.floor,run.phase,Math.ceil(run.timer),warning?.type,Math.ceil(warning?.remaining??0)].join('|');
+  if(el.dataset.signature===sig)return;el.dataset.signature=sig;
+  el.innerHTML=`<strong>${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}</strong> <span>${esc(warning?warning.label:run.phase)}${['countdown','warning'].includes(run.phase)?` · ${Math.ceil(run.timer)}s`:''} · no rewards</span> <button data-tower-ready ${run.phase==='ready'?'':'disabled'}>Ready</button> <button data-tower-next ${run.phase==='cleared'?'':'disabled'}>Next floor</button> <button data-tower-exit>Leave Tower</button>`;
+}
+function finishLiveTower(returnToPrevious=true){
+  if(!towerLive)return;
+  const session=towerLive; towerLive=null;renderer.towerWarning=null;
+  endLiveTower(session);$('tower-live-controls')?.remove();
+  if(returnToPrevious&&renderer.mapId===session.fight.mapId)switchMap(session.previousMap);
+  if(writable&&!document.hidden)persist();
 }
 function launchTowerPractice() {
+  if(towerLive||!ready||!writable||settling||resumeJob||soloActive){error('Tower entry is unavailable right now.');return;}
   const ids=[...modal.querySelectorAll('[data-tower-character]:checked')].map(el=>el.value);
   const chosen=state.characters.filter(c=>ids.includes(c.id)&&c.hp>0&&c.status!=='down'&&c.order!=='retreat');
   if(!chosen.length||chosen.length>5||chosen.length!==ids.length){$('tower-practice-error').textContent='Select one to five available adventurers.';return;}
-  const guild=structuredClone({characters:chosen,parties:state.parties,inventory:state.inventory});
-  showModal('Challenger Tower practice',`<p>Practice copy only · no rewards, saved progress, or changes to your active guild. Close this window to leave.</p><iframe id="tower-practice-frame" title="Challenger Tower practice" src="./src/challenger-tower/combat.html" style="display:block;width:100%;height:min(75vh,850px);border:1px solid #66584a"></iframe>`,'NO-REWARD PREVIEW');
-  const frame=$('tower-practice-frame');
-  frame.addEventListener('load',()=>frame.contentWindow?.postMessage({type:'tower-preview-guild',guild},location.origin),{once:true});
+  try {
+    const previousMap=renderer.mapId,week=towerWeek(Date.now()),floor=Number($('tower-start-floor').value),mode=$('tower-mode').value;
+    const session=beginLiveTower(state,{party:ids,floor,week,mode,bossHpMultiplier:'template',floorTemplate:true});
+    session.previousMap=previousMap;towerLive=session;selected=new Set(ids);
+    const bar=document.createElement('div');bar.id='tower-live-controls';bar.setAttribute('role','region');bar.setAttribute('aria-label','Tower controls');
+    Object.assign(bar.style,{position:'fixed',top:'52px',left:'50%',transform:'translateX(-50%)',zIndex:'90',background:'#201c29eb',padding:'8px',border:'1px solid #b88e58',borderRadius:'5px',display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'});
+    document.body.append(bar);closeModal();loadTowerSprites(session.fight);switchMap(session.fight.mapId);renderTowerControls();persist();
+  } catch(e){$('tower-practice-error').textContent=e.message;}
 }
 // Shared visual frame for the Camp stations. The active redesign keeps the bag,
 // forge and merchant focused on their controls; other stations use a compact summary.
@@ -4606,7 +4656,7 @@ function exportCurrentSave() {
   // pending upload must never prevent downloading the in-memory progress.
   if(!state||settling||resumeJob){toast('Wait for farming catch-up before downloading your backup.');return false;}
   try{
-    download(encodeSave(state,hiddenAt??Date.now()),'ragna-tactics-save.json');
+    download(encodeSave(towerSaveProjection(state),hiddenAt??Date.now()),'ragna-tactics-save.json');
     toast('Backup download requested. Check your browser downloads.');
     return true;
   }catch{toast('Could not start the backup download. Keep this tab open and try again.');return false;}
@@ -4803,7 +4853,7 @@ async function openCloudReview(){
   cloudResolution=review;
   renderCloudReview(review,'Checking the cloud copy…');
   try {
-    review.rawDevice=encodeSave(state,hiddenAt??Date.now());
+    review.rawDevice=encodeSave(towerSaveProjection(state),hiddenAt??Date.now());
     review.device=decodeSave(review.rawDevice);
     const profile=await cloudMe(api,session.token,cloudReviewFetch,cardProfileOptions);
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
@@ -5879,6 +5929,13 @@ document.addEventListener('click', event => {
   if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  if(event.target.closest('[data-tower-ready]')&&towerLive){readyTowerFight(towerLive.fight);renderTowerControls();return;}
+  if(event.target.closest('[data-tower-next]')&&towerLive){
+    advanceLiveTowerFloor(towerLive);
+    if(towerLive.fight.run.phase==='complete'){renderTowerControls();persist();return;}
+    loadTowerSprites(towerLive.fight);switchMap(towerLive.fight.mapId);renderTowerControls();persist();return;
+  }
+  if(event.target.closest('[data-tower-exit]')&&towerLive){finishLiveTower();return;}
   if(event.target.closest('[data-tower-practice]')){towerPracticeParty();return;}
   if(event.target.closest('[data-tower-launch]')){launchTowerPractice();return;}
   const guildLogo = event.target.closest('[data-guild-logo]');
@@ -6758,7 +6815,7 @@ document.addEventListener('visibilitychange', () => {
   combatAudio.setAttackPlaybackPaused(document.hidden);
   if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
   if(soloActive)return;
-  if (document.hidden) markBackgroundCheckpoint(Date.now());
+  if (document.hidden) {if(towerLive)finishLiveTower(); markBackgroundCheckpoint(Date.now());}
   else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
   else if (resumeJob) showBackgroundProgress();
   else void resumeHiddenProgress();
@@ -6796,7 +6853,12 @@ function frame(now) {
   const advanced = accumulator >= STEP;
   while (accumulator >= STEP) {
     renderer.capturePositions(state);
-    tick(state);
+    if(towerLive){
+      const before=towerLive.fight.run.phase;
+      stepTowerFight(towerLive.fight,1);
+      renderer.towerWarning=towerLive.fight.bossPattern?.warning||null;
+      if(before!==towerLive.fight.run.phase){renderTowerControls();if(towerLive.fight.run.phase==='cleared'){noteCloudProgress(true);persist();}}
+    }else tick(state);
     // Observe fresh field cues at the simulation step that made
     // them. A slow foreground frame can otherwise age a valid hit past the
     // stale/replay filter before the renderer gets a chance to hear it.
@@ -6869,7 +6931,7 @@ function frame(now) {
       if (art.status === 'fallback') toast('Full scenery could not load. Showing the simpler map.');
     }
   }
-  if (now - lastUI > 500) { renderUI(); lastUI = now; }
+  if (now - lastUI > 500) { if(towerLive)renderTowerControls(); renderUI(); lastUI = now; }
   updateSaveCountdown(now);
   if (now - lastSave >= AUTOSAVE_INTERVAL_MS) scheduledSave();
 }

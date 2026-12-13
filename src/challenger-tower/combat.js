@@ -1,6 +1,7 @@
 // Detached combat preview: never reads a player save or commits a result.
-import {MONSTERS, defaultSkills, STEP} from '../data.js';
-import {character, createGame, stats} from '../sim.js';
+import {MONSTERS, SKILLS, defaultSkills, STEP} from '../data.js';
+import {character, createGame, stats, manualSkillAim} from '../sim.js';
+import {manualHotbarSlots} from '../manual-hotbar.js';
 import {Sprites} from '../sprites.js';
 import {FIELD_SPRITE_SCALE, project} from '../renderer.js';
 import {onFloor} from '../dungeon-navigation.js';
@@ -27,7 +28,7 @@ function testGuild(level=30) {
   });
   return guild;
 }
-let guildSnapshot=null;
+let guildSnapshot=null, selectedIds=new Set(), aiming=null;
 const source=testGuild();
 const spriteReady=sprites.init({firstRoster:source.characters,firstMapMonsters:[]});
 
@@ -38,6 +39,10 @@ window.addEventListener('message',event=>{
   const snapshot=event.data.guild;
   if(!snapshot||!Array.isArray(snapshot.characters)||!snapshot.characters.length||snapshot.characters.length>5||!Array.isArray(snapshot.parties))return;
   guildSnapshot=structuredClone(snapshot);
+  selectedIds=new Set(guildSnapshot.characters.map(c=>c.id));
+  document.body.classList.add('guild-practice');
+  document.querySelector('header small').textContent='Practice · no rewards or saved progress';
+  $('return-game').hidden=false;$('orders').hidden=false;
   document.querySelector('.notice').innerHTML='<strong>Guild practice · no rewards or saves</strong><br>This is a detached copy of your selected adventurers. Your real assignments and supplies continue unchanged. Closing this window discards the run.';
   $('test-level').closest('label').hidden=true;
   document.querySelector('[aria-label="Temporary test party"] h2').textContent='Selected guild practice party';
@@ -98,11 +103,55 @@ function controls() {
   $('frame').dataset.mvpAttack=String(fight.bossAttackMultiplier);
   const party=$('party');
   party.replaceChildren(...fight.s.characters.map(c=>{
-    const el=document.createElement('span'), title=document.createElement('strong'), hp=document.createElement('small');
+    const el=document.createElement(guildSnapshot?'button':'span'), title=document.createElement('strong'), hp=document.createElement('small');
     title.textContent=c.name+' · '+c.job; hp.textContent=`HP ${Math.max(0,Math.round(c.hp)).toLocaleString()} / ${Math.round(stats(c).hp).toLocaleString()}`;
+    if(guildSnapshot){el.type='button';el.dataset.characterId=c.id;el.setAttribute('aria-pressed',String(selectedIds.has(c.id)));el.onclick=event=>selectCharacter(c.id,event.shiftKey);}
     el.append(title,hp); return el;
   }));
+  if(guildSnapshot)renderSkills();
 }
+
+function selectCharacter(id,additive=false) {
+  if(!additive)selectedIds=new Set([id]);
+  else if(selectedIds.has(id)&&selectedIds.size>1)selectedIds.delete(id);
+  else selectedIds.add(id);
+  aiming=null;controls();
+}
+function selectedActor(){return selectedIds.size===1?fight?.s.characters.find(c=>selectedIds.has(c.id)):null;}
+function renderSkills(){
+  const actor=selectedActor(),root=$('skill-slots');root.replaceChildren();
+  if(!actor){$('aim-status').textContent='Select one adventurer for skills';return;}
+  for(const [index,id] of manualHotbarSlots(actor).slice(0,4).entries()){
+    const button=document.createElement('button');button.type='button';button.disabled=!id;
+    button.textContent=`${index+1} · ${SKILLS[id]?.name||'Empty'}`;button.dataset.skillSlot=String(index);
+    button.onclick=()=>chooseSkill(index);root.append(button);
+  }
+  $('aim-status').textContent=aiming?`Choose ${aiming.mode} target · Esc cancels`:'';
+}
+function chooseSkill(index){
+  const actor=selectedActor(),id=actor&&manualHotbarSlots(actor)[index];
+  if(!actor||!id||fight.run.phase!=='combat')return;
+  const mode=manualSkillAim(actor,id);if(!mode)return;
+  if(mode==='self'){const error=towerFightOrder(fight,{type:'manual-skill',ids:[actor.id],skillId:id});if(error)$('status').textContent=error;}
+  else aiming={actorId:actor.id,skillId:id,mode};
+  renderSkills();
+}
+function orderSelected(type){
+  if(!fight||!selectedIds.size)return;
+  const ids=[...selectedIds],error=towerFightOrder(fight,{type,ids,individual:ids.length===1});
+  if(error)$('status').textContent=error;
+}
+$('select-all').onclick=()=>{if(fight){selectedIds=new Set(fight.run.party);aiming=null;controls();}};
+$('hold').onclick=()=>orderSelected('hold');$('resume').onclick=()=>orderSelected('resume');
+$('return-game').onclick=()=>window.parent.postMessage({type:'tower-preview-close'},location.origin);
+window.addEventListener('keydown',event=>{
+  if(!guildSnapshot||event.target.matches('input,select,textarea'))return;
+  if(event.key==='Escape'){aiming=null;renderSkills();return;}
+  if(event.key.toLowerCase()==='h'){orderSelected('hold');event.preventDefault();}
+  if(event.key.toLowerCase()==='r'){orderSelected('resume');event.preventDefault();}
+  const index=/^[1-4]$/.test(event.key)?Number(event.key)-1:/^F[1-4]$/.test(event.key)?Number(event.key.slice(1))-1:-1;
+  if(index>=0){chooseSkill(index);event.preventDefault();}
+});
 
 function makeCamera() {
   const zoom=Number($('zoom').value)/100;
@@ -186,12 +235,25 @@ canvas.onclick=event=>{
   const rect=canvas.getBoundingClientRect(), x=(event.clientX-rect.left)*canvas.width/rect.width, y=(event.clientY-rect.top)*canvas.height/rect.height;
   const enemies=fight.s.maps[fight.mapId].monsters.filter(m=>m.hp>0).map(m=>({m,...camera.project(m)})).sort((a,b)=>b.depth-a.depth);
   const enemy=enemies.find(p=>Math.abs(x-p.x)<32*p.k && y>p.y-100*p.k && y<p.y+12*p.k);
+  const hero=fight.s.characters.map(c=>({c,...camera.project(c)})).sort((a,b)=>b.depth-a.depth).find(p=>Math.abs(x-p.x)<25*p.k&&y>p.y-90*p.k&&y<p.y+10*p.k);
+  const point=camera.pick(x,y);
   let result;
-  if(enemy)result=towerFightOrder(fight,{type:'focus',ids:fight.run.party,targetId:enemy.m.id});
+  if(guildSnapshot&&aiming){
+    let target;
+    if(aiming.mode==='enemy'&&enemy)target={targetId:enemy.m.id};
+    else if(aiming.mode==='ally'&&hero)target={allyId:hero.c.id};
+    else if(aiming.mode==='ground'&&onFloor(fight.mapId,point))target={point};
+    if(!target){$('aim-status').textContent=`Choose ${aiming.mode} target · Esc cancels`;return;}
+    result=towerFightOrder(fight,{type:'manual-skill',ids:[aiming.actorId],skillId:aiming.skillId,...target});
+    if(!result)aiming=null;renderSkills();
+  }else if(guildSnapshot&&hero&&!enemy){selectCharacter(hero.c.id,event.shiftKey);return;}
   else {
-    const point=camera.pick(x,y);
-    if(!onFloor(fight.mapId,point)){ $('status').textContent='Choose walkable ground.';return; }
-    result=towerFightOrder(fight,{type:'move',ids:fight.run.party,point});
+    const ids=guildSnapshot?[...selectedIds]:fight.run.party;
+    if(enemy)result=towerFightOrder(fight,{type:'focus',ids,targetId:enemy.m.id,individual:ids.length===1});
+    else {
+      if(!onFloor(fight.mapId,point)){ $('status').textContent='Choose walkable ground.';return; }
+      result=towerFightOrder(fight,{type:'move',ids,point,individual:ids.length===1});
+    }
   }
   if(result)$('status').textContent=result;
 };
