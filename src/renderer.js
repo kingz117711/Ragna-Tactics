@@ -587,8 +587,12 @@ export class Renderer {
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
     if(!meshVisible){
-      const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current.towerFloor : null;
-      if(tower){ctx.save();ctx.scale(1,.5);ctx.drawImage(tower,-704,-704,1408,1408);ctx.restore();}
+      const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current : null;
+      if(tower?.towerModel)ctx.drawImage(tower.towerModel,-800,-tower.towerModelY);
+      else if(tower?.towerFloor){
+        if(tower.towerBack)ctx.drawImage(tower.towerBack,-1030,-625);
+        ctx.save();ctx.scale(1,.5);ctx.drawImage(tower.towerFloor,-704,-704,1408,1408);ctx.restore();
+      }
       else if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
       else this.drawLegacyGround(ctx,z);
     }
@@ -947,6 +951,8 @@ export class Renderer {
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
+    const towerFront=this.fieldArt.current?.id===this.mapId?this.fieldArt.current.towerFront:null;
+    if(towerFront&&!this.fieldArt.current.towerModel)ctx.drawImage(towerFront,-1030,-625);
     this.drawZoneLabels(ctx, s.maps[this.mapId]);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();

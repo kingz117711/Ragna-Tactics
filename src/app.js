@@ -2262,9 +2262,10 @@ function loadTowerSprites(fight){
 function renderTowerControls(){
   const el=$('tower-live-controls');if(!el||!towerLive)return;
   const run=towerLive.fight.run,warning=towerLive.fight.bossPattern?.warning;
-  const sig=[run.floor,run.phase,Math.ceil(run.timer),warning?.type,Math.ceil(warning?.remaining??0)].join('|');
+  const marked=warning && ['stack','pursuit'].includes(warning.type) ? state.characters.find(c=>c.id===warning.targetId)?.name : null;
+  const sig=[run.floor,run.phase,Math.ceil(run.timer),warning?.type,marked,Math.ceil(warning?.remaining??0)].join('|');
   if(el.dataset.signature===sig)return;el.dataset.signature=sig;
-  el.innerHTML=`<strong>${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}</strong> <span>${esc(warning?warning.label:run.phase)}${['countdown','warning'].includes(run.phase)?` · ${Math.ceil(run.timer)}s`:''} · no rewards</span> <button data-tower-ready ${run.phase==='ready'?'':'disabled'}>Ready</button> <button data-tower-next ${run.phase==='cleared'?'':'disabled'}>Next floor</button> <button data-tower-exit>Leave Tower</button>`;
+  el.innerHTML=`<strong>${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}</strong> <span>${esc(warning?warning.label:run.phase)}${marked?` · ${esc(marked)}`:''}${warning?` · ${Math.ceil(warning.remaining)}s`:['countdown','warning'].includes(run.phase)?` · ${Math.ceil(run.timer)}s`:''} · no rewards</span> <button data-tower-ready ${run.phase==='ready'?'':'disabled'}>Ready</button> <button data-tower-next ${run.phase==='cleared'?'':'disabled'}>Next floor</button> <button data-tower-exit>Leave Tower</button>`;
 }
 function finishLiveTower(returnToPrevious=true){
   if(!towerLive)return;

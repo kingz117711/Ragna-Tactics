@@ -26,7 +26,10 @@ function prepareRoom(fight) {
   // intentionally left to the future authoritative instance integration.
   const room={id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0};
   if(fight.liveWorld){
-    if(fight.mapId && fight.mapId!==id)delete s.maps[fight.mapId];
+    if(fight.mapId && fight.mapId!==id){
+      delete s.maps[fight.mapId];
+      s.effects=s.effects.filter(e=>e.mapId!==fight.mapId);
+    }
     s.maps[id]=room;
   } else s.maps = {[id]:room};
   fight.mapId = id;

@@ -29,8 +29,31 @@ export class FieldArt {
       if(this.scenes.has(id)){this.current=this.scenes.get(id);return this.current.ready;}
       const hall=id.slice('challenger-'.length),scene={id,status:'loading'};
       this.current=scene;this.scenes.set(id,scene);
-      scene.ready=Promise.all([import('./challenger-tower/materials.js'),import('./challenger-tower/pavement.js')])
-        .then(async ([{materials},{groundLayer}])=>{scene.towerFloor=groundLayer(hall,await materials(hall)).texture;scene.status='tower';})
+      if(this.scenes.size>3)this.scenes.delete(this.scenes.keys().next().value);
+      scene.ready=Promise.all([import('./challenger-tower/materials.js'),import('./challenger-tower/pavement.js'),import('./challenger-tower/architecture.js')])
+        .then(async ([{materials,sheet},{groundLayer},{architecture}])=>{
+          const images=await materials(hall),back=sheet(2060,1250),front=sheet(2060,1250);
+          architecture(back,hall,images).background();architecture(front,hall,images).foreground();
+          scene.towerBack=back.canvas;scene.towerFront=front.canvas;
+          const ground=groundLayer(hall,images);
+          scene.towerFloor=ground.texture;scene.status='tower';
+          // Render the authored 3D chamber with an orthographic camera matching
+          // native isometric ground projection. Keep painted architecture as a
+          // fallback if WebGL is unavailable; never hold a context per cached map.
+          try {
+            const [{towerGL},{towerCamera},{towerLayout}]=await Promise.all([
+              import('./challenger-tower/tower-gl.js'),import('./challenger-tower/camera.js'),import('./challenger-tower/layout.js')]);
+            const gl=await towerGL(hall,towerLayout(hall),ground,images);
+            if(gl){
+              try {
+                const camera=towerCamera({yaw:0,pitch:30,zoom:1/.84,distance:1e9});
+                const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=940;
+                gl.render(canvas.getContext('2d'),camera,0,0,false);
+                scene.towerModel=canvas;scene.towerModelY=camera.cy;
+              } finally {gl.dispose();}
+            }
+          } catch(error) {scene.towerModelError=String(error);}
+        })
         .catch(error=>{scene.status='fallback';scene.error=String(error);});
       return scene.ready;
     }

@@ -63,3 +63,14 @@ test('pursuit follows its marked target while other warnings stay fixed',()=>{
   state=stepBossPattern(state,boss('goldenThiefBugBoss'),moving,.1);
   assert.deepEqual(state.warning.center,{x:0,y:8});
 });
+
+test('native orthographic chamber projection agrees with the main field and ground picking',async()=>{
+  const {towerCamera}=await import('../src/challenger-tower/camera.js');
+  const {toPlan}=await import('../src/challenger-tower/layout.js');
+  const camera=towerCamera({yaw:0,pitch:30,zoom:1/.84,distance:1e9});
+  for(const point of [{x:0,y:0},{x:12,y:-8},{x:-18,y:15}]){
+    const [u,v]=toPlan(point),p=camera.project(point),picked=camera.pick(p.x,p.y);
+    assert.ok(Math.abs(p.x-800-u)<.001);assert.ok(Math.abs(p.y-camera.cy-v/2)<.001);
+    assert.ok(Math.abs(picked.x-point.x)<1e-7&&Math.abs(picked.y-point.y)<1e-7);
+  }
+});

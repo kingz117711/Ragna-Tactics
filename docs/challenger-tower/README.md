@@ -1,6 +1,6 @@
 # Challenger Tower
 
-**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower. Weekly and Infinite runs use the actual guild and the main game's HUD, controls, fixed-step simulation and renderer. Selected characters temporarily leave their fields; other fields continue, and prior assignments are restored on exit. Health, supplies, and changes to tactics carry over. Weekly and Infinite bests are separately saved; the weekly best resets for the next locally calculated week. The five-floor checkpoints are available in the lobby. The main renderer currently displays the authored Tower floor textures in the normal isometric field view, **not** the handoff's 3D chamber architecture. Rewards remain disabled. The standalone lab is still detached. Weekly reset/progress are client-managed, not server-authoritative; balance, full boss mechanics, rollback compatibility, offline/crash behaviour and wider release QA remain unfinished. Do not enable payouts.
+**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower. Weekly and Infinite runs use the actual guild and the main game's HUD, controls, fixed-step simulation and renderer. Selected characters temporarily leave their fields; other fields continue, and prior assignments are restored on exit. Health, supplies, and changes to tactics carry over. Weekly and Infinite bests are separately saved; the weekly best resets for the next locally calculated week. The five-floor checkpoints are available in the lobby. The main renderer uses a static WebGL render of the authored 3D chamber with an orthographic camera aligned to the game's isometric ground and picking; it falls back to painted architecture when WebGL is unavailable. It is not yet a live 3D camera or animated scene, and sprites are composited over the chamber. Rewards remain disabled. The standalone lab is still detached. Weekly reset/progress are client-managed, not server-authoritative; balance, full boss mechanics, rollback compatibility, offline/crash behaviour and wider release QA remain unfinished. Do not enable payouts.
 
 **Original design handoff, 13 December 2026:** The sections below describe the original 3D staging package and proposals. The integration status above supersedes historical statements about what the game lacks.
 
@@ -153,3 +153,13 @@ settlement. Floor clears update client-side milestones, not authoritative
 receipts. Rewards, including normal MVP drops and Infinite Dust, remain disabled.
 More testing is required for cloud conflict/rollback, unusual interruption paths,
 full 100-floor playthroughs, player gear combinations and all boss mechanics.
+
+### Additional balance sampling
+
+With the built synthetic five-character fixture, recommended floor levels, a
+240-second cap, and two seeds per floor, weeks 2 and 7 both cleared sampled
+floors 1, 5, 10, 20, 35, 50, 75, 90 and 100 (36/36). This is not a balance
+approval: floor 75 ranged from 34.9–35.1 seconds in week 2 to 96.9–97.8 seconds
+in week 7. These isolated full-health runs do not model five-floor attrition,
+different real parties, manual play or the long tail of weekly rosters. Avoid
+retuning from this small sample alone; rewards remain disabled.

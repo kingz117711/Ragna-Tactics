@@ -118,3 +118,14 @@ test('tactics changed during a run persist, but original field range is restored
   endLiveTower(session);
   assert.equal(c.autoBattle.target,'nearest');assert.equal(c.autoBattle.wholeMap,priorWholeMap);
 });
+
+test('Tower effects from earlier rooms never leak into projected saves or the field on exit',async()=>{
+  const {towerSaveProjection}=await import('../src/challenger-tower/live-session.js');
+  const s=game(),session=beginLiveTower(s,{party:['c1']});
+  const keep={mapId:'meadow',text:'field'},old={mapId:'challenger-garden',text:'old tower'},current={mapId:session.fight.mapId,text:'tower'};
+  s.effects.push(keep,old,current);
+  assert.deepEqual(towerSaveProjection(s).effects.filter(e=>[keep,old,current].includes(e)),[keep]);
+  assert.ok(s.effects.includes(old));
+  endLiveTower(session);
+  assert.ok(s.effects.includes(keep));assert.ok(!s.effects.includes(old));assert.ok(!s.effects.includes(current));
+});

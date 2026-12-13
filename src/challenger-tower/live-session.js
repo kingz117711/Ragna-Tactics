@@ -1,8 +1,8 @@
-// Integration seam for a future live Tower workspace. Not connected to the UI:
-// a live session must be safely ended before ANY save, offline settlement,
-// state replacement or tab ownership hand-off. Never serialize its instance.
+// Live sessions are ephemeral. Saves use a nonmutating field projection;
+// offline settlement, state replacement and ownership hand-off must end the run.
 import {startTowerFight, nextTowerFight, leaveTowerFight} from './fight.js';
 import {towerLayout} from './layout.js';
+import {MAPS} from '../data.js';
 import {towerSessionFor,setTowerSession,clearTowerSession} from './session-registry.js';
 
 // Assignment and transient orders are restored; HP, SP, supplies, gear and
@@ -21,7 +21,7 @@ function restore(c,previous){
 }
 
 /** Enter a no-reward instance using the actual guild state, not a clone.
- * Internal building block only: callers MUST guard persistence/ownership first.
+ * Callers must guard persistence and tab ownership before admission.
  */
 export function beginLiveTower(state,options){
   if(!state||Boolean(towerSessionFor(state)))throw Error('A Tower run is already active');
@@ -71,6 +71,7 @@ export function endLiveTower(session){
   if(!['complete','wipe','leave'].includes(fight.run.phase))leaveTowerFight(fight);
   for(const c of state.characters){const prior=session.saved.get(c.id);if(prior)restore(c,prior);}
   delete state.maps[fight.mapId];
+  state.effects=state.effects.filter(e=>!MAPS[e.mapId]?.towerInstance);
   session.closed=true;clearTowerSession(state);return true;
 }
 
@@ -82,6 +83,6 @@ export function towerSaveProjection(state) {
     const prior=session.saved.get(c.id);if(!prior)return c;
     const copy=structuredClone(c);restore(copy,prior);return copy;
   });
-  const maps=Object.fromEntries(Object.entries(state.maps).filter(([id])=>id!==session.fight.mapId));
-  return {...state,characters,maps,effects:state.effects.filter(e=>e.mapId!==session.fight.mapId)};
+  const maps=Object.fromEntries(Object.entries(state.maps).filter(([id])=>!MAPS[id]?.towerInstance));
+  return {...state,characters,maps,effects:state.effects.filter(e=>!MAPS[e.mapId]?.towerInstance)};
 }
