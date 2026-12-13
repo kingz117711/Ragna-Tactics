@@ -33,6 +33,10 @@ export function startSoloFight(roster,seed) {
  return {kind,bossKind,mapId,bossId:boss.id,crewIds,initialHp:boss.hp,steps:0,s};
 }
 
+// Older game tabs sent an enemy cast with no point. Solo orders already
+// resolve the selected enemy to the authoritative boss; use that same anchor.
+const formerEnemyGroundSkills=new Set(['magnetic_earth','diamond_dust','psychic_wave','severe_rainstorm']);
+
 export function soloOrder(replay,input) {
  if(!input||Array.isArray(input)||typeof input!=='object')return 'Invalid order.';
  const {type,ids,point,skillId,allyId,individual}=input;
@@ -40,6 +44,7 @@ export function soloOrder(replay,input) {
  const counter=type==='mvp-move'||type==='mvp-hold',manual=type==='manual-skill',cancel=type==='manual-skill-cancel';
  const caster=manual&&Array.isArray(ids)?replay.s.characters.find(c=>c.id===ids[0]):null;
  const aim=caster&&manualSkillAim(caster,skillId);
+ const legacyGround=aim==='ground'&&point===undefined&&formerEnemyGroundSkills.has(skillId);
  const needsPoint=type==='move'||type==='mvp-move'||aim==='ground';
  const canPoint=needsPoint||type==='hold';
  const allowed=['focus','move','hold','resume','retreat','manual-skill','manual-skill-cancel','mvp-move','mvp-hold','thanatos-assign-seals'];
@@ -49,11 +54,14 @@ export function soloOrder(replay,input) {
     (individual!==undefined&&typeof individual!=='boolean')||
     Object.keys(input).some(k=>!permitted.includes(k))||
     !Array.isArray(ids)||ids.length<1||ids.length>replay.crewIds.length||new Set(ids).size!==ids.length||
-    !ids.every(id=>replay.crewIds.includes(id))||((manual||cancel||individual||seal)&&ids.length!==1)||(needsPoint&&point===undefined)||
+    !ids.every(id=>replay.crewIds.includes(id))||((manual||cancel||individual||seal)&&ids.length!==1)||(needsPoint&&point===undefined&&!legacyGround)||
     (point!==undefined&&(!canPoint||!point||Object.keys(point).length!==2||!Number.isFinite(point.x)||!Number.isFinite(point.y))))return 'Invalid order.';
  syncCardAlbum(replay.s);
  native.restoreSoloRuntime?.(replay.s,replay.mapId,replay.runtime);
- const issue=command(replay.s,{type,ids,mapId:replay.mapId,...(point?{point:{x:point.x,y:point.y}}:{}),
+ const boss=legacyGround?replay.s.maps[replay.mapId]?.monsters.find(m=>m.id===replay.bossId&&m.hp>0):null;
+ if(legacyGround&&!boss)return 'Choose a living enemy.';
+ const ground=point??boss;
+ const issue=command(replay.s,{type,ids,mapId:replay.mapId,...(ground?{point:{x:ground.x,y:ground.y}}:{}),
   ...(type==='focus'||aim==='enemy'?{targetId:replay.bossId}:{}),...(manual?{skillId}:{}),
   ...(allyId?{allyId}:{}),...(individual?{individual:true}:{}),...(seal?{id:ids[0]}:{})});
  if(!issue&&native.captureSoloRuntime)replay.runtime=native.captureSoloRuntime(replay.s,replay.mapId);

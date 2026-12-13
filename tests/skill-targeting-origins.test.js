@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command,createGame,manualGroundReviewTarget,manualGroundReviewStyle,manualSkillAim,stats,tick} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
+import {soloOrder} from '../cloudflare/solo-mvp/fight.js';
 import {SKILLS,STEP} from '../src/data.js';
 
 const self=['magnum_break','ignition_break','raid','meteor_assault_cross','solar_wrath','grand_cross','kagerou_shuriken','oboro_dance'];
@@ -95,3 +96,18 @@ for(const [id,mode] of [['magnum_break','self'],['psychic_wave','ground'],['jude
     const now=1700000000000;
     assert.deepEqual(decodeSave(encodeSave(s,now),now).state.characters[0].cast,c.cast);
   });
+
+for(const id of ground) for(const legacy of [false,true])
+  test(id+' Solo MVP accepts '+(legacy?'old client order':'placed ground order'),()=>{
+    const {s,c,primary,point,wait,monsters}=setup(id,'ground');
+    const replay={s,mapId,bossId:primary.id,crewIds:[c.id]};
+    const order={type:'manual-skill',ids:[c.id],skillId:id,...(legacy?{}:{point})};
+    assert.equal(soloOrder(replay,order),null);
+    assert.ok(wait());
+    assert.deepEqual(monsters.map(m=>m.hp<1e7),[true,true,false]);
+  });
+test('Solo MVP still requires a point for unrelated ground skills',()=>{
+  const {s,c,primary}=setup('meteor_storm','ground');
+  const replay={s,mapId,bossId:primary.id,crewIds:[c.id]};
+  assert.equal(soloOrder(replay,{type:'manual-skill',ids:[c.id],skillId:'meteor_storm'}),'Invalid order.');
+});

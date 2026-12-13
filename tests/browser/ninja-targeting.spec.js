@@ -48,14 +48,24 @@ for(const width of [390,1440])test.describe(width+'px',()=>{
  if(mode==='enemy'){
   await expect(page.locator('#manual-hint')).toContainText('Click a monster to aim');
   await page.evaluate(id=>{const r=window.__ragnaDebug.renderer;r.centerOn(r.previousFrame.state.maps.meadow.monsters.find(x=>x.id===id));},ids[0]);
-  const point=await page.waitForFunction(({id,width})=>{
+  const point=await page.waitForFunction(async ({id,width})=>{
+   // Wait for the renderer to commit hit boxes after the camera moved.
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    const r=window.__ragnaDebug.renderer,hit=r.hits.find(h=>h.id===id);
    if(!hit)return false;
    const c=document.querySelector('#battlefield'),b=c.getBoundingClientRect();
    const x=b.left+hit.x,y=b.top+hit.y;
    return document.elementFromPoint(x,y)===c&&r.pickActors(hit.x,hit.y,width===390?'touch':'mouse').enemy?.id===id?{x,y,id}:false;
   },{id:ids[0],width},{timeout:18000}).then(h=>h.jsonValue());
-  if(width===390)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+  if(width===390)await page.touchscreen.tap(point.x,point.y);
+  else {
+    await page.mouse.move(point.x,point.y);
+    await expect.poll(()=>page.evaluate(({x,y,id})=>{
+      const canvas=document.querySelector('#battlefield'),b=canvas.getBoundingClientRect();
+      return document.elementFromPoint(x,y)===canvas&&window.__ragnaDebug.renderer.pickActors(x-b.left,y-b.top,'mouse').enemy?.id===id;
+    },point)).toBe(true);
+    await page.mouse.down();await page.mouse.up();
+  }
  }
  if(mode==='ground'){
   await expect(page.locator('#manual-hint')).toContainText('Choose a point on the ground');
