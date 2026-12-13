@@ -195,3 +195,48 @@
   .tavern-roster-controls p { grid-column:1/-1; }
   .tavern-roster-controls label strong { font-size:13px; }
 }
+
+/* Give the room an uninterrupted view without changing field preferences. */
+body.tavern-map-open :is(#expedition-sidebar,.bottom-dock,.chat-box,#sidebar-toggle) { display:none; }
+body.tavern-map-open .battlefield {
+  inset:var(--top-bar-h) 0 0;
+  min-height:0;
+  transition:none;
+}
+body.tavern-map-open .private-tavern > header,
+body.tavern-map-open .roster-panel {
+  background:linear-gradient(115deg,#2e1e21f5,#1e1820e8);
+  border:1px solid #bf8c56;
+  border-radius:14px;
+  color:#f8e5c5;
+  box-shadow:0 5px 20px #160c1480;
+}
+body.tavern-map-open .private-tavern > header { padding:5px 6px 5px 14px; }
+body.tavern-map-open .tavern-tools button {
+  border:1px solid #99714e;
+  border-radius:9px;
+  background:#422d2b;
+  color:#fff1d3;
+}
+body.tavern-map-open .tavern-tools [data-tavern-wardrobe] {
+  background:linear-gradient(#ffe6ad,#dca360);
+  color:#39211c;
+  font-weight:700;
+}
+body.tavern-map-open .tavern-tools button:hover { filter:brightness(1.2); }
+body.tavern-map-open .roster-panel {
+  inset:calc(var(--top-bar-h) + 10px) 10px auto auto;
+  width:clamp(214px,19vw,290px);
+  height:auto;
+  padding:10px;
+}
+body.tavern-map-open .tavern-roster-controls label span { display:none; }
+body.tavern-map-open .tavern-roster-controls label strong { color:#ffdfaa; font:600 16px Georgia,serif; }
+body.tavern-map-open .tavern-roster-controls p { color:#e2cbae; }
+body.tavern-map-open #tavern-control { color:#fff4db; background:#2c1d1e; border-color:#936f4a; }
+@media(max-width:680px){
+  body.tavern-map-open .battlefield { bottom:86px; }
+  body.tavern-map-open .roster-panel { inset:auto 0 0; width:100%; height:86px; border-radius:0; }
+  body.tavern-map-open .tavern-roster-controls label strong { font-size:13px; }
+  body.tavern-map-open .private-tavern > header { padding:3px 4px 3px 10px; }
+}

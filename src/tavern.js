@@ -134,10 +134,15 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   window.addEventListener('message',ev=>{
     if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
-      ready=true;syncRoster();
+      sentRoster=null;ready=true;syncRoster();
       if(!rosterTimer)rosterTimer=setInterval(syncRoster,500);
     } else if(ev.data.type==='roster-applied'){
       clearTimeout(timer);status.hidden=true;iframe.inert=false;picker.disabled=picker.options.length<2;
+      if(picker.value)picker.dispatchEvent(new Event('change'));
+    } else if(ev.data.type==='select'&&typeof ev.data.id==='string'&&!picker.disabled){
+      if(!Array.from(picker.options).some(o=>o.value===ev.data.id&&o.value))return;
+      picker.value=ev.data.id;
+      picker.dispatchEvent(new Event('change'));
     } else if(ev.data.type==='exit')close();
   });
   exit.addEventListener('click',()=>close());
@@ -156,7 +161,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b5d90b81d125e778';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b5d90b81d125e778&hall=1';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

@@ -29,3 +29,12 @@ test('rejects duplicate or missing room code instead of patching ambiguously',as
  assert.throws(()=>rewriteTavernRoom(source.replace(marker,marker+marker)),/exactly one renderer marker for drawUnit state/);
  assert.throws(()=>rewriteTavernRoom(source.replace(marker,'')),/exactly one renderer marker for drawUnit state/);
 });
+
+test('Hall and Classic share a guarded build with valid camera and pose hooks',async()=>{
+ const {prepareTavern}=await import('../scripts/tavern-overflow.mjs');
+ const source=await readFile(room,'utf8');
+ const output=prepareTavern(source);
+ assert.doesNotThrow(()=>new Script(output));
+ assert.match(output,/hall\?\.frame\(camera,w,h,zoom\)/);
+ assert.throws(()=>prepareTavern(source.replace('const gap=.26;', 'const gap=.25;')),/Unexpected Tavern marker/);
+});

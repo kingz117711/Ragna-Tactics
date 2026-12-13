@@ -944,3 +944,9 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
 - Correct 30 effect placements, including self-area effects, marked ground, allies, and attacks with movement or knockback.
 - Enlarge the new Sonic Blow flurry without changing its timing. Keep the tiger logo above Tiger Cannon's flames at the hit location.
 - Keep skill damage, targeting, cooldowns, audio, and save compatibility unchanged.
+
+## Hearth Hall Tavern
+
+- Seat the first five adventurers together in a firelit timber hall with an innkeeper, leaded windows and a stocked bar.
+- Tap an adventurer for Wardrobe, choose a lower close-up camera or turn their standing outfit through eight directions.
+- Clear field panels while resting, restore them on exit and keep Classic available from the room controls.
