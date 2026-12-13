@@ -82,3 +82,39 @@ test('first-clear budgets and repeatable material proposals stay separate',()=>{
   assert.deepEqual(sum(100,'regular'),{dust:510,ore:90,zeny:2070000});
   assert.deepEqual(sum(10,'endless'),{dust:15,ore:1,zeny:0});
 });
+
+test('perspective camera and inverse picking agree on all floor anchors at orbit limits',async()=>{
+  const {towerCamera}=await import('../src/challenger-tower/camera.js');
+  for(const yaw of [-40,-16,0,40])for(const pitch of [24,36,54])for(const zoom of [.8,1,1.65]){
+    const camera=towerCamera({yaw,pitch,zoom});
+    const anchors=towerLayout('vesper').anchors;
+    for(const unit of Object.values(anchors).flat()){
+      const {x,y,k}=camera.project(unit);
+      const pick=camera.pick(x,y);
+      assert.ok(k>0&&Math.hypot(pick.x-unit.x,pick.y-unit.y)<1e-8);
+    }
+    const base=camera.project(anchors.gate);
+    assert.ok(camera.project(anchors.gate,100).y<base.y);
+    assert.ok(camera.project(anchors.entry).k>base.k);
+  }
+});
+
+test('all five chambers build indexed, textured architecture above and below the fight plane',async()=>{
+  const {buildChamber}=await import('../src/challenger-tower/chambers.js');
+  const {stride}=await import('../src/challenger-tower/geometry.js');
+  for(const id in halls){
+    const {vertices,indices,lights}=buildChamber(id);
+    assert.equal(lights.length,6);
+    assert.equal(indices.length%3,0);
+    assert.equal(vertices.length%stride,0);
+    assert.ok(vertices.every(Number.isFinite));
+    assert.ok(indices.every(i=>i<vertices.length/stride));
+    let low=0,high=0,turns=false;
+    for(let i=0;i<vertices.length;i+=stride){
+      low=Math.min(low,vertices[i+2]);high=Math.max(high,vertices[i+2]);
+      if(vertices[i+15])turns=true;
+    }
+    assert.ok(low< -300&&high>300);
+    assert.equal(turns,['forge','orrery','crown'].includes(id));
+  }
+});

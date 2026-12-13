@@ -20,7 +20,7 @@
 </header>
 <nav aria-label="Jump to a showcase floor"></nav>
 <div id="frame">
-  <canvas aria-label="Tower arena and staged formation" width="1600" height="940"></canvas>
+  <canvas aria-label="Tower arena and staged formation. Drag to orbit and tilt or use the camera controls." width="1600" height="940"></canvas>
   <output role="status">Preparing chamber…</output>
 </div>
 <footer>
@@ -28,7 +28,11 @@
   <div class="controls">
     <select id="view" aria-label="Stage"></select>
     <label><input type="checkbox" id="walk"> Walkable area</label>
-    <label>Zoom <input id="zoom" type="range" min="100" max="160" step="5" value="100"></label>
+    <label id="rotate">Orbit <input id="yaw" type="range" step="0.1" min="-40" max="40" value="-16"></label>
+    <label id="elevation">Tilt <input id="pitch" type="range" step="0.1" min="24" max="54" value="36"></label>
+    <label>Zoom <input id="zoom" type="range" step="0.1" min="80" max="165" value="100"></label>
+    <button id="tour" aria-pressed="false">Auto orbit</button>
+    <button id="reset">Reset view</button>
   </div>
 </footer>
 </main>

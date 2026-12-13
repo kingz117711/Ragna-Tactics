@@ -10,7 +10,7 @@ h2{font-size:23px}
 #details{font-size:13px;color:#c2bcc8;margin-top:4px}
 button,select,input[type=number]{border:1px solid var(--rim);background:#1e1c2a;color:inherit;border-radius:5px;font:inherit;min-height:36px;padding:6px 10px;cursor:pointer}
 button:disabled{opacity:.35;cursor:default}
-button:not(:disabled):hover,select:hover,button[aria-current=true]{border-color:var(--gold);color:var(--gold);background:#392932}
+button:not(:disabled):hover,select:hover,button[aria-current=true],button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#392932}
 input[type=number]{width:78px}
 input[type=range]{width:86px}
 input{accent-color:var(--gold)}
@@ -28,3 +28,8 @@ output:not([hidden]){display:grid}
   h1{font-size:24px}
   .controls>*{min-height:40px}
 }
+[hidden]{display:none}
+canvas.orbit{cursor:grab;touch-action:none}
+canvas.orbit:active{cursor:grabbing}
+footer .controls{max-width:640px;justify-content:flex-end}
+@media(max-width:740px){footer .controls{justify-content:flex-start}}

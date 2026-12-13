@@ -1,0 +1,20 @@
+import {toPlan,toWorld} from './layout.js';
+
+// Coordinates in the masonry model are unforeshortened plan pixels with Z up.
+// The same basis feeds the GPU, sprite foot points and inverse ground picking.
+export function towerCamera({yaw=-16,pitch=36,zoom=1}={}){
+  const a=yaw*Math.PI/180,b=pitch*Math.PI/180;
+  const c=Math.cos(a),s=Math.sin(a),f=Math.sin(b),g=Math.cos(b);
+  const basis=[c,s,f,g],distance=2650,scale=.84*zoom,cy=470+90/zoom;
+  function point(x,y,z=0){
+    const right=c*x-s*y,forward=s*x+c*y;
+    const depth=g*forward+f*z,k=scale/(1-depth/distance);
+    return {x:800+k*right,y:cy+k*(f*forward-g*z),depth,k};
+  }
+  function pick(x,y){
+    const forward=(y-cy)/(scale*f+g*(y-cy)/distance);
+    const right=(x-800)*(1-g*forward/distance)/scale;
+    return toWorld([c*right+s*forward,-s*right+c*forward]);
+  }
+  return {basis,scale,distance,cy,point,pick,project:(unit,z=0)=>point(...toPlan(unit),z)};
+}
