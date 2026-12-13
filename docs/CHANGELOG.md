@@ -1,5 +1,9 @@
 # Changelog
 
+## Challenger Tower · design preview
+
+- Added five reusable arena scenes, a read-only native sprite viewer and a [100-floor encounter and payout proposal](challenger-tower/README.md). Tower gameplay, saves and reward grants remain outside the live game.
+
 ## Hearth Hall and Tavern roster
 
 - Hearth Hall replaces the older room; up to five active and ten resting adventurers share the scene. Characters can walk through one another without bypassing furniture or claiming occupied seats.
