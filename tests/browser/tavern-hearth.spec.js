@@ -27,7 +27,7 @@ for(const width of [1440,390])test('Hearth Hall keeps the chosen adventurer thro
   await expect(page.locator('.chat-box')).toBeHidden();
   // Tap the second sitter rather than using the roster selector.
   const box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width*(width===390 ? .685 : .626),y:box.height*(width===390 ? .512 : .45)}});
+  await canvas.click({position:{x:box.width*(width===390 ? .65 : .572),y:box.height*(width===390 ? .45 : .42)}});
   await expect(picker).toHaveValue('guest-2');
   await expect(canvas).toHaveAttribute('data-active-seat','table-a-2');
   const view=name=>room.getByRole('button',{name,exact:true}).click();
@@ -56,4 +56,33 @@ for(const width of [1440,390])test('Hearth Hall keeps the chosen adventurer thro
   await expect(page.locator('#tavern-map iframe')).toHaveCount(0);
   await expect(open).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Hearth Hall seats 24 guests and pans independently from walking',async({page})=>{
+  test.setTimeout(60000);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/assets/tavern-37ce29448945/map-v1.html?hall=1');
+  const c=page.locator('#canvas');
+  await expect(c).toHaveAttribute('data-seats','25',{timeout:20000});
+  await page.evaluate(()=>window.tavern.setRoster(Array.from({length:24},(_,i)=>({
+    id:'rest-'+i,name:'Guest '+i,job:['knight','mage','priest','assassin'][i%4],sex:i%2?'m':'f'
+  }))));
+  await expect(c).toHaveAttribute('data-occupied','24');
+  await expect(c).toHaveAttribute('data-painted','24',{timeout:15000});
+  await expect(page.locator('#seats option:enabled')).toHaveCount(1);
+  await expect(page.locator('#seats option:enabled')).toHaveAttribute('value','bar-2');
+  await page.evaluate(()=>window.tavern.selectControl('rest-0'));
+  await expect(c).toHaveAttribute('data-active-seat','table-a-1');
+  await page.setViewportSize({width:390,height:660});
+  await expect.poll(()=>c.evaluate(el=>el.width)).toBe(390);
+  const pixels=()=>c.evaluate(el=>el.toDataURL('image/jpeg',.25));
+  const before=await pixels();
+  await page.mouse.move(330,490);
+  await page.mouse.down();
+  await page.mouse.move(64,490,{steps:3});
+  await page.mouse.up();
+  await expect.poll(async()=>await pixels()!==before).toBe(true);
+  await expect(c).toHaveAttribute('data-active-seat','table-a-1');
+  await page.getByRole('button',{name:'Hall',exact:true}).click();
+  await expect.poll(async()=>await pixels()===before).toBe(true);
 });

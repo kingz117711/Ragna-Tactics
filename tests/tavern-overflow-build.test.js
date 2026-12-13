@@ -38,3 +38,30 @@ test('Hall and Classic share a guarded build with valid camera and pose hooks',a
  assert.match(output,/hall\?\.frame\(camera,w,h,zoom\)/);
  assert.throws(()=>prepareTavern(source.replace('const gap=.26;', 'const gap=.25;')),/Unexpected Tavern marker/);
 });
+
+test('Every Hall seat has a walkable approach from the entrance and a return path',async()=>{
+ const {prepareTavern}=await import('../scripts/tavern-overflow.mjs');
+ const source=prepareTavern(await readFile(room,'utf8'));
+ const model=await readFile(new URL('hearth-model.js',room),'utf8');
+ // Run the served navigation functions with the same room layout. The floor
+ // shadow bitmap does not affect collision, so no browser or WebGL is needed.
+ const brush={save(){},restore(){},translate(){},scale(){},fillRect(){},
+  createRadialGradient(){return {addColorStop(){}};}};
+ const context={document:{createElement:()=>({getContext:()=>brush,toDataURL:()=>''})}};
+ const start=source.indexOf('const entrance='),end=source.indexOf('const demoNames=');
+ assert.ok(start>0&&end>start);
+ const nav=new Script(model+'\nglobalThis.hearthHall=buildHearthHall();\n'+source.slice(start,end)+
+  '\n;({entrance,seats,canWalk,walkRoute,seatApproach,lineClear,distance})').runInNewContext(context);
+ assert.equal(nav.seats.length,25);
+ assert.equal(new Set(nav.seats.map(s=>s.id)).size,25);
+ assert.ok(nav.canWalk(nav.entrance));
+ for(const seat of nav.seats){
+   const point=nav.seatApproach(seat);
+   assert.ok(point&&nav.distance(point,[seat.x,seat.z])<1.65,seat.id);
+   for(const [from,to] of [[nav.entrance,point],[point,nav.entrance]]){
+     const path=[from,...nav.walkRoute(from,to,.025)];
+     assert.ok(nav.distance(path.at(-1),to)<.03,seat.id);
+     assert.ok(path.every((p,i)=>!i||nav.lineClear(path[i-1],p)),seat.id);
+   }
+ }
+});

@@ -14,8 +14,13 @@ production Tavern still requires a signed-in account.
 
 ## Hearth Hall
 
-- **Hall** frames the first five guests at the long table from 29° above horizontal.
-  Drag with the right mouse button to orbit, or use the wheel to zoom.
+- **Hall** opens at 29° above horizontal with a wider view of the dining room.
+  Drag with a finger or the left mouse button to pan. Choose **Hall** again to
+  reset the view. Right-drag to orbit or use the wheel to zoom.
+- The 25 seats comprise seven at the feast table, four at the bar, three at
+  each window table and four each at the games and chart tables. The first
+  five guests sit together. Up to 24 get assigned seats and bar stool 2 stays
+  available for manual seating. Guests may still stand up for a stroll.
 - **Close up** frames the selected guest at 22°. Without a selection it picks the
   first guest. Change guests from the roster without leaving the close view.
 - **Outfit** shows the standing sprite at 21° against a softened room. Turn with
@@ -51,7 +56,8 @@ Both the dev server and static export call `prepareTavern` in
 `scripts/tavern-overflow.mjs` to integrate with the generated renderer.
 An unexpected source marker stops the build. Keep the camera, depth buffer
 and sprite anchors on the same projection. The WebGL room is redrawn on
-camera changes. The existing sprite canvas handles fire and candle animation.
+camera changes. Edge smoothing applies to its color buffer before characters
+are drawn, keeping the depth buffer and native sprites sharp. The existing sprite canvas handles fire and candle animation.
 
 Run `node --test tests/tavern-*.test.js` and
 `npm run test:browser -- --workers=1 tests/browser/tavern-hearth.spec.js tests/browser/tavern-viewport.spec.js`

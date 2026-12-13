@@ -7,11 +7,11 @@ function buildHearthHall() {
   let seed=135, cut=0;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const ao=document.createElement('canvas');
-  ao.width=ao.height=768;
+  ao.width=ao.height=1024;
   const ink=ao.getContext('2d');
-  ink.fillStyle='white';ink.fillRect(0,0,768,768);
+  ink.fillStyle='white';ink.fillRect(0,0,ao.width,ao.height);
   function shadow(x,z,w,d,strength=.7){
-    ink.save();ink.translate(384+x*32,384+z*32);ink.scale(w*32,d*32);
+    ink.save();ink.translate(512+x*32,512+z*32);ink.scale(w*32,d*32);
     const shade=ink.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'rgba(0,0,0,'+strength+')');shade.addColorStop(1,'transparent');
     ink.fillStyle=shade;ink.fillRect(-1,-1,2,2);ink.restore();
@@ -89,8 +89,8 @@ function buildHearthHall() {
     round(x,y+1.56,z,.47,.47,.02,walnut,1);
   }
   // Pegged oak boards and a woven carpet with a stepped diamond border.
-  for(let i=-21;i<21;i++){
-    for(let j=-3;j<=3;j++){
+  for(let i=-25;i<26;i++){
+    for(let j=-4;j<=4;j++){
       const x=j*5.1+(i%3)*1.7,z=i*.56;
       box(x,-.084,z,5.087,.165,.548,oak,1,0,.72+rand()*.36);
       for(const dz of [-.14,.14])box(x-2.44,0,z+dz,.035,.004,.035,dark);
@@ -105,20 +105,28 @@ function buildHearthHall() {
   function diamond(x,z,r){
     face([[x-r,.043,z],[x,.043,z-r],[x+r,.043,z],[x,.043,z+r]],gold);
   }
+  // Indigo runner in the central aisle, with a gold woven border.
+  for(const [w,c,y] of [[4.08,walnut,.009],[3.95,brass,.013],[3.82,0x173e53,.017],[3.38,brass,.021],[3.31,0x235063,.025]])
+    box(0,y,8.94,w,.01,8.12,c,2);
+  for(let i=0;i<20;i++)for(const j of [-1,1])diamond(j*1.81,5.16+.39*i,.082);
+  for(let i=0;i<4;i++){
+    const d=.86-i*.22;
+    face([[-d,.04+i*.001,7.66],[0,.04+i*.001,7.66-d],[d,.04+i*.001,7.66],[0,.04+i*.001,7.66+d]],i%2?jade:brass);
+  }
   // Cutaway half-timber walls. Each wall disappears from its outside view.
   function wall(side,sign){
     cut=side?(sign>0?1:2):(sign>0?3:4);
     const panel=(x,y,z,w,h,d,col,mat=1,gain=1)=>side?
-      box(sign*(10.4-z),y,x,d,h,w,col,mat,0,gain):
-      box(x,y,(sign===1?10:-7.25)-sign*z,w,h,d,col,mat,0,gain);
-    panel(0,4,0,25,9,.24,0xbe8d6d,2);
-    for(let i=-16;i<=16;i++)panel(i*.66,.94,.15,.64,1.88,.12,walnut,1,.9+rand()*.3);
+      box(sign*(12.95-z),y,x,d,h,w,col,mat,0,gain):
+      box(x,y,(sign===1?13:-7.25)-sign*z,w,h,d,col,mat,0,gain);
+    panel(0,4,0,27,9,.24,0xbe8d6d,2);
+    for(let i=-19;i<=19;i++)panel(i*.66,.94,.15,.64,1.88,.12,walnut,1,.9+rand()*.3);
     for(const y of [.14,1.86,5.85,7.7]){
-      panel(0,y,.26,22,.26,.32,walnut);
-      panel(0,y+.135,.32,22,.055,.3,oak);
+      panel(0,y,.26,26,.26,.32,walnut);
+      panel(0,y+.135,.32,26,.055,.3,oak);
     }
-    for(let i=-3;i<=3;i++){
-      const x=3.25*i;
+    for(let i=-4;i<=4;i++){
+      const x=3.12*i;
       panel(x,4,.255,.31,8,.4,walnut);
       for(const y of [.45,1.95,5.5])panel(x,y,.275,.43,.12,.49,brass,3);
     }
@@ -143,7 +151,31 @@ function buildHearthHall() {
     box(x,1.61,-6.63,2.94,.17,.7,oak,1);
     box(x,5.87,-6.41,3.18,.15,.27,brass,3);
   }
-  windowBay(-.68);windowBay(8.24);
+  windowBay(-.68);windowBay(8.24);windowBay(-9.22);
+  // Pendant lamps are attached to the rear beams and disappear with that wall.
+  function lantern(x,y,z){
+    box(x,y+1.47,z,.045,2.28,.045,dark);
+    round(x,y-.52,z,.14,.36,.18,brass,3,8);
+    round(x,y-.34,z,.3,.3,.68,0xffaf4c,4,8);
+    round(x,y+.34,z,.42,.18,.23,walnut,1,8);
+    for(const h of [-.35,.33])round(x,y+h,z,.37,.37,.062,brass,3,8);
+    for(let i=0;i<6;i++){
+      const a=i*tau/6;
+      box(x+.307*Math.cos(a),y,z+.307*Math.sin(a),.045,.68,.045,walnut);
+    }
+    lights.push([x,y,z+.34,1.46,cut]);
+  }
+  for(const x of [-7.24,1.26,7.03])lantern(x,4.24,-5.3);
+  // Small illustrated inn signs flank the two window bays.
+  for(const x of [-11.48,11.04]){
+    box(x,3.58,-6.68,1.68,2.89,.22,walnut,1);
+    box(x,3.58,-6.54,1.5,2.72,.12,brass,3);
+    box(x,3.58,-6.45,1.36,2.56,.1,jade,2);
+    for(const side of [-1,1])for(let j=0;j<4;j++)
+      box(x+side*(.26+.054*j),3.26+.16*j,-6.37,.13,.32,.06,gold,3,side*.8);
+    box(x,3.91,-6.37,.37,.37,.08,gold,3,.785);
+    box(x,3.91,-6.29,.21,.21,.08,red,2,.785);
+  }
   // Fireplace with voussoirs, a deep lintel, tiled hearth and crossed logs.
   const fireX=-4.8;
   block(fireX,-6.03,2.16,1.18);
@@ -189,23 +221,27 @@ function buildHearthHall() {
   for(const x of [2,6.5,6.83,7.24])bottle(x,1.8,-4.02,1.1);
   for(const x of [3,3.45,5.36])mug(x,1.8,-3.74);
   candle(2.53,1.8,-4);candle(5.9,1.8,-4);
-  for(const x of [-8.95,-7.59,8.91])barrel(x,-5.72);
-  barrel(-8.3,-5.72,1.58);barrel(9.09,-4.43);
-  for(const [x,z] of [[-8.7,-3.72],[-1.56,-5.72],[8.74,1.85],[-8.6,4.42]]){
+  for(const x of [-10.45,-9.09,10.38])barrel(x,-5.72);
+  barrel(-9.77,-5.72,1.58);barrel(11.21,-4.43);
+  for(const [x,z] of [[-11.5,-3.72],[-1.86,-5.72],[10.22,-4.32],[-11.34,4.85],[11.39,4.6],[-10.8,10.1],[10.75,10.17]]){
     plant(x,0,z,.62);block(x,z,.66,.66);
   }
   function stool(id,zone,x,z,dx,dz,h=.93){
     seats.push({id,zone,x:x+130,z:z+170,dx,dz,h,rx:.51,rz:.51});
     block(x,z,.51,.51);
+    shadow(x,z,.79,.79,.65);
     for(const i of [-.31,.31])for(const j of [-.31,.31]){
       box(x+i,h/2,z+j,.15,h,.15,walnut,1);
       box(x+i,.18,z+j,.17,.1,.17,brass,3);
     }
     round(x,h-.23,z,.56,.56,.16,oak,1);
-    round(x,h-.07,z,.55,.49,.095,jade,2);
+    const cloth=zone==='Bar'?0x993446:zone==='Feast'?jade:0x25606b;
+    round(x,h-.07,z,.55,.49,.095,cloth,2,20);
     round(x,h-.115,z,.565,.565,.04,brass,3);
   }
-  for(let i=0;i<4;i++)stool('bar-'+(i+1),'Bar',2.16+1.62*i,-2.52,0,-1,1.3);
+  // Keep the stool directly behind the party available for manual use.
+  for(const [i,x] of [3.78,2.16,5.4,7.02].entries())
+    stool('bar-'+(i+1),'Bar',x,-2.52,0,-1,1.3);
   function table(x,z,w,d){
     block(x,z,w/2,d/2);
     for(const i of [-1,1])for(const j of [-1,1]){
@@ -218,18 +254,68 @@ function buildHearthHall() {
     box(x,1.21,z,w-.1,.06,d-.08,brass,3);
     for(let j=-2;j<=2;j++)box(x,1.34,z+j*d/5,w,.19,d/5-.014,oak,1,0,.94+rand()*.14);
   }
+  const zTop=1.44;
   table(0,1,5.65,2.13);
   for(const [i,x] of [-1.95,1.95,0].entries())stool('table-a-'+(i+1),'Feast',x,-.87,0,1);
   for(const s of [-1,1]){
     stool(s<0?'table-a-4':'table-a-5','Feast',s*3.78,.58,-s,.91);
     stool(s<0?'table-a-6':'table-a-7','Feast',s*1.57,2.96,-s*.42,-1);
-    const x=s*7.37;
-    table(x,.03,2.22,1.78);
-    candle(x,1.44,0,.62);mug(x+.56,1.44,.41);bottle(x-.55,1.44,-.24);
-    for(const j of [-1,1])stool('side-'+s+'-'+(j+2),'Side table',x,j*1.73,0,-j);
-    table(s*5.83,6.59,3.32,1.88);
-    bottle(s*5.83,1.44,6.67);candle(s*5.32,1.44,6.4);mug(s*6.9,1.44,6.13);
-    for(const j of [-1,1])stool('end-'+s+'-'+(j+2),'Entrance',s*5.83,6.59+j*1.81,0,-j);
+    // Leave a direct aisle on each side of the feast table. Each window
+    // table has a clear approach from both the aisle and the outside wall.
+    const x=s*8.19, z=.64, side=s<0?'west':'east';
+    table(x,z,2.63,1.92);
+    // Glazed bud vase and seasonal flowers at the window tables.
+    round(x,1.44,z,.145,.19,.23,jade,3);
+    round(x,1.67,z,.19,.09,.13,jade,3);
+    for(let i=0;i<5;i++){
+      const u=x+.14*Math.cos(i*2.4),v=z+.14*Math.sin(i*2.4);
+      const h=1.94+i*.042;
+      box((x+u)/2,(1.75+h)/2,v,.026,h-1.75,.033,0x598843,0,-(u-x)*2);
+      round(u,h,v,.046,.124,.106,i%2?red:linen);
+      round(u,h+.105,v,.075,.056,.038,brass);
+    }
+    candle(x-.43,zTop,z+.22,.52);
+    mug(x+.83,zTop,z+.47);bottle(x-.86,zTop,z-.35);
+    mug(x+.58,zTop,z-.52);
+    for(const j of [-1,1])stool(side+'-'+(j+2),'Window',x,z+j*1.89,0,-j);
+    stool(side+'-2','Window',x+s*2.18,z,-s,.3);
+
+    const a=s*6.48, b=7.65;
+    const zone=s<0?'Games':'Charts';
+    table(a,b,4.28,2.02);
+    for(const j of [-1,1]){
+      for(const k of [-1,1]){
+        const id=(j+1)+(k===1?2:1);
+        stool(zone+'-'+id,zone,a+j*1.22,b+k*1.92,-j*.24,-k);
+      }
+      mug(a+j*1.7,zTop,b+j*.56);
+    }
+    candle(a+s*1.51,zTop,b-.22,.48);
+    bottle(a-s*1.42,zTop,b+.25);
+    if(s<0)gameBoard(a,b);
+    else charts(a,b);
+  }
+  function gameBoard(x,z){
+    box(x,1.477,z,1.64,.075,1.64,walnut,1);
+    box(x,1.52,z,1.53,.024,1.53,brass,3);
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+      const a=x+(i-3.5)*.18,b=z+(j-3.5)*.18;
+      box(a,1.54,b,.181,.02,.181,(i+j)%2?0x5e3027:0xf5cb89);
+      if((i+j)%2&&((j===0||j===7)||((i*7+j*13)%9<3)))
+        round(a,1.55,b,.077,.068,.076,j<4?red:linen,0,8);
+    }
+  }
+  function charts(x,z){
+    box(x,1.46,z,1.84,.04,1.37,0xf5d195,2);
+    for(const side of [-1,1])box(x+side*.9,1.53,z,.15,.17,1.48,0xe5b479,2);
+    for(let i=0;i<17;i++){
+      const a=x-.67+i*.074,b=z+.24*Math.sin(i*.44);
+      round(a,1.48,b,.023,.023,.01,walnut,0,6);
+      if(i%8===0)round(a,1.48,b,.065,.055,.028,red);
+    }
+    round(x+.48,1.48,z-.35,.2,.2,.056,brass,3);
+    round(x+.48,1.54,z-.35,.16,.16,.012,jade);
+    face([[x+.48,1.56,z-.49],[x+.42,1.56,z-.28],[x+.54,1.56,z-.28]],gold);
   }
   for(const [x,z] of [[-2.17,.78],[2.17,.78],[-1.37,1.5],[1.44,1.47]]){
     round(x,1.44,z,.31,.38,.06,linen);
@@ -261,5 +347,7 @@ function buildHearthHall() {
   const indices=seats.map((s,i)=>i).filter(i=>seats[i].id!=='bar-2');
   const feast=i=>seats[i].zone==='Feast';
   const order=[...indices.filter(feast).sort((a,b)=>seats[a].id.localeCompare(seats[b].id)),...indices.filter(i=>!feast(i))];
-  return {seats,obstacles,lights,order,meshes:[{coords:new Float32Array(vertices),tex:ao.toDataURL()}]};
+  const bounds={near:165,right:142.3,left:117.7,far:182.38};
+  const entrance=[130,176.5];
+  return {seats,obstacles,lights,order,bounds,entrance,meshes:[{coords:new Float32Array(vertices),tex:ao.toDataURL()}]};
 }

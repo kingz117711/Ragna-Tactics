@@ -57,23 +57,73 @@
     float fire=lamp(vec3(-4.8,1.32,-4.68)-p,n,4.);
     float party=lamp(vec3(0,2.84,1.2)-p,n,4.);
     float bar=lamp(vec3(4.3,3.7,-4.2)-p,n,6.);
+    vec3 mirrored=vec3(abs(p.x),p.y,p.z);
+    float tables=lamp(vec3(8.38,2.57,.64)-mirrored,n,3.)+lamp(vec3(6.48,2.6,7.65)-mirrored,n,4.);
+    float lamps=lamp(vec3(7.1,4.1,-5.3)-mirrored,n,4.)+lamp(vec3(1.26,4.1,-5.3)-p,n,3.);
     vec3 light=vec3(.44,.44,.57)+.21*max(0.,n.y)
-      +vec3(2.34,1.08,.32)*fire+vec3(1.13,.67,.23)*(bar+party)
+      +vec3(2.34,1.08,.32)*fire+vec3(1.13,.67,.23)*(bar+party+.82*tables+.72*lamps)
       +vec3(.2,.68,1.17)*sky;
     vec3 rgb=base*light;
-    rgb+=vec3(.43,.12,.028)*fire+vec3(.07,.07,.12)*sky;
+    rgb+=vec3(.18,.09,.016)*lamps+vec3(.43,.12,.028)*fire+vec3(.07,.07,.12)*sky;
     if(mat==3)rgb+=vec3(.42,.32,.17)*pow(max(0.,dot(n,normalize(eyeBack+vec3(-.45,.7,.2)))),8.);
     if(mat==4)rgb=base*1.36;
     if(mat==5)rgb=mix(vec3(.23,.49,.74),vec3(.86,1.,1.),clamp((p.y-1.4)/4.+.11*noise(uv*3.),0.,1.));
-    if(p.y<.06)rgb*=.23+.77*texture(art,p.xz/24.+.5).r;
-    float fade=smoothstep(5.,12.,length(p.xz));
-    rgb=mix(rgb,vec3(.07,.04,.105),fade*.48);
+    if(p.y<.06)rgb*=.23+.77*texture(art,p.xz/32.+.5).r;
+    float fade=smoothstep(7.,15.,length(p.xz));
+    rgb=mix(rgb,vec3(.07,.04,.105),fade*.34);
     color=vec4(rgb,1.);
     depthColor=vec4(clamp(floor((near+30.)/.25+.5),0.,254.)/255.,0.,0.,1.);
   }`;
-  const {seats,obstacles,lights,order,meshes}=buildHearthHall();
+  // Apply directional edge smoothing to the cached scene only. The depth
+  // attachment stays exact for sprite occlusion, and pixel art stays crisp.
+  function createResolve(gl,compile){
+    const program=gl.createProgram();
+    gl.attachShader(program,compile(gl.VERTEX_SHADER,`#version 300 es
+      out vec2 uv;
+      void main(){
+        uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+        gl_Position=vec4(uv*2.-1.,0.,1.);
+      }`));
+    gl.attachShader(program,compile(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      in vec2 uv;
+      uniform sampler2D scene;
+      out vec4 color;
+      float luma(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+      void main(){
+        vec2 px=1./vec2(textureSize(scene,0));
+        vec3 mid=texture(scene,uv).rgb;
+        float a=luma(texture(scene,uv+vec2(-1,-1)*px).rgb);
+        float b=luma(texture(scene,uv+vec2( 1,-1)*px).rgb);
+        float c=luma(texture(scene,uv+vec2(-1, 1)*px).rgb);
+        float d=luma(texture(scene,uv+vec2( 1, 1)*px).rgb);
+        float lo=min(min(a,b),min(c,d)),hi=max(max(a,b),max(c,d));
+        vec2 dir=vec2(c+d-a-b,a+c-b-d);
+        dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.045),vec2(-5.),vec2(5.))*px;
+        vec3 inner=.5*(texture(scene,uv-dir*.167).rgb+texture(scene,uv+dir*.167).rgb);
+        vec3 outer=inner*.5+.25*(texture(scene,uv-dir*.5).rgb+texture(scene,uv+dir*.5).rgb);
+        vec3 filtered=luma(outer)<lo||luma(outer)>hi?inner:outer;
+        color=vec4(mix(mid,filtered,.84*smoothstep(.065,.2,hi-lo)),1.);
+      }`));
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    return texture=>{
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(program);
+      gl.bindVertexArray(null);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.enable(gl.DEPTH_TEST);
+    };
+  }
+  const {seats,obstacles,lights,order,meshes,bounds,entrance}=buildHearthHall();
   const canvas=document.getElementById('canvas');
   let api,mode='hall',selected=null,center=null,pending=false;
+  let pan=null,manual=false;
+  const home=[130,171.46];
   const targets=[];
   const soft=document.createElement('canvas');
   let cachedCamera;
@@ -89,7 +139,7 @@
       request(id);
     }
     mode=next;
-    center=null;
+    center=null;manual=false;pan=null;
     canvas.dataset.view=mode;
     for(const b of nav.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(mode===b.dataset.view));
     for(const b of nav.querySelectorAll('[data-turn]'))b.hidden=mode!=='portrait';
@@ -105,12 +155,38 @@
     }
   });
   const hall=globalThis.hearthHall={
-    fragment,seats,obstacles,model:()=>({meshes}),
-    bounds:{near:165,right:139.8,left:120.2,far:179.45},
-    order,
-    entrance:[130,176.5],stage:[127.44,166.57],direction:0,
+    fragment,createResolve,seats,obstacles,model:()=>({meshes}),
+    bounds,order,entrance,stage:[127.44,166.57],direction:0,
     get portrait(){return mode==='portrait';},
-    connect(controls){api=controls;canvas.dataset.view=mode;},
+    startDrag(e,view,scale){
+      if(mode!=='hall'||e.button!==0||!e.isPrimary)return;
+      pan={id:e.pointerId,x:e.clientX,y:e.clientY,view,scale,from:center??home,dragged:false};
+    },
+    drag(e){
+      if(!pan||pan.id!==e.pointerId)return;
+      const dx=pan.x-e.clientX,dy=pan.y-e.clientY;
+      if(!pan.dragged&&Math.hypot(dx,dy)<7)return;
+      if(!pan.dragged)canvas.setPointerCapture(e.pointerId);
+      pan.dragged=manual=true;
+      const [x,z]=pan.view.delta(dx/pan.scale,dy/pan.scale);
+      center=[Math.min(140.5,Math.max(119.5,pan.from[0]+x)),
+              Math.min(180,Math.max(166,pan.from[1]+z))];
+      api.redraw();
+    },
+    endDrag(e){
+      if(pan?.id!==e.pointerId)return false;
+      const moved=pan.dragged;
+      pan=null;
+      return moved;
+    },
+    connect(controls){
+      api=controls;
+      canvas.style.touchAction='none';
+      canvas.addEventListener('pointercancel',e=>this.endDrag(e));
+      canvas.addEventListener('lostpointercapture',e=>this.endDrag(e));
+      canvas.dataset.view=mode;
+      canvas.dataset.seats=String(seats.length);
+    },
     select(id){
       selected=id;
       if(!id||mode!=='hall'||center)change(id?mode:'hall');
@@ -121,16 +197,16 @@
       const target=api?.target();
       const focus=mode==='portrait'?this.stage:mode==='close'?target:null;
       const size=mode==='portrait'?Math.min(w/5,h/5.15):mode==='close'?Math.min(w/5.6,h/5.4):
-        Math.max(w/19,Math.min(w/13.8,h/8.65),Math.min(w/9.4,h/12.4));
+        Math.max(w/25.8,Math.min(w/23.6,h/13.35),Math.min(w/11.4,h/15.6));
       camera.scale=size*zoom;
       camera.zoom=camera.scale/23.5;
-      const [x,z]=center??focus??[130,170.22];
+      const [x,z]=center??focus??home;
       camera.center=[x,mode==='portrait'?3.25:3.56,z];
-      camera.offset[1]+=h*(mode==='hall' ? .047 : -.035);
+      camera.offset[1]+=h*(mode==='hall' ? .012 : -.035);
     },
     follow(view,w,h){
       const target=api?.target();
-      if(!target||pending||this.portrait)return;
+      if(!target||pending||manual||this.portrait)return;
       const p=view.at(...target,3.3);
       if(p.x<.07*w||p.x>.93*w||p.y<.17*h||p.y>.81*h){
         center=[...target];pending=true;api.reset(mode==='close'?22:29);
@@ -142,7 +218,7 @@
     pick({x,y}){
       if(this.portrait)return true;
       const hit=targets.slice().reverse().find(({p,s})=>Math.abs(x-p.x)<.61*s&&y>p.y-1.56*s&&y<p.y+.29*s);
-      if(!hit)return false;
+      if(!hit){manual=false;return false;}
       request(hit.id);
       return true;
     },
