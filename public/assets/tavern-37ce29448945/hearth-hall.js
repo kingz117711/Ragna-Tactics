@@ -191,6 +191,7 @@
       camera.zoom=camera.scale/23.5;
       const [x,z]=center??focus??home;
       camera.center=[x,mode==='portrait'?3.25:3.56,z];
+      canvas.dataset.cameraCenter=`${x.toFixed(2)},${z.toFixed(2)}`;
       camera.offset[1]+=h*(mode==='hall' ? .012 : -.035);
     },
     follow(view,w,h){

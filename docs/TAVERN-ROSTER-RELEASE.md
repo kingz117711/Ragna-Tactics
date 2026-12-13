@@ -25,3 +25,11 @@ Before release, run the Tavern and Tavern cloud compatibility engine suites
 and the native room/management matrix plus the real-app reload test. Include
 ordinary and protected accounts, paused admissions, and a negative test for
 older readers. Keep the native seats, Quick Skills and party controls intact.
+
+The Worker also catches up to the already published Pages rules for all 14
+verified MVPs. First-time earlier-job training remains disabled unless
+`JOB_CATCH_UP_V1=1` is separately approved. Existing compatible ledgers retain
+access, including when their characters are resting. Before the Worker
+switch, verify no unresolved fight pins; an unfinished in-memory fight
+cannot be resumed across an engine change without a replay. Settled receipts
+remain idempotent. Keep the existing database, reward secret and bindings.

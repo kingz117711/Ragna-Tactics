@@ -1,4 +1,4 @@
-import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../src/job-catch-up-protocol.js';
+import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,CATCH_UP_ENVELOPE_VERSION,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../src/job-catch-up-protocol.js';
 import {validJobCatchUpState} from '../src/job-catch-up.js';
 import {SKILL_REFUND_READER,SKILL_REFUND_RELOAD,hasSkillRefund,validSkillRefund} from '../src/skill-refund.js';
 import {hasArmoryCheckpointPermit,issueArmoryCheckpointPermit} from './armory-checkpoint.js';
@@ -101,6 +101,10 @@ const CARD_ROW_SQL = `substr(envelope,1,${CARD_ROW_FAMILY.length})='${CARD_ROW_F
 const CATALOG_PREFIX=CARD_ROW_FAMILY+MVP_CATALOG_PROTOCOL+':';
 const CARRY_ROW_SQL=`substr(${INNER_ROW_SQL},1,${POTION_CARRY_PREFIX.length})='${POTION_CARRY_PREFIX}'`;
 const SKILL_RANK_ROW_SQL=`substr(${INNER_ROW_SQL},1,${SKILL_RANK_ROW_PREFIX.length}) IN ('${SKILL_RANK_ROW_PREFIX}','${CATCH_UP_RANK_PREFIX}')`;
+const CATCH_UP_PREFIXES=new Set([CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX]);
+const rowUsesCatchUp=value=>typeof value==='string'&&CATCH_UP_PREFIXES.has(unwrapTavernRow(value).slice(0,CATCH_UP_RANK_PREFIX.length));
+const CATCH_UP_ROW_SQL=`substr(${INNER_ROW_SQL},1,${CATCH_UP_RANK_PREFIX.length}) IN ('${CATCH_UP_RANK_PREFIX}','${CATCH_UP_GEAR_PREFIX}','${CATCH_UP_FIELD_PREFIX}')`;
+const CATCH_UP_HELD='Earlier-job training is not available for new cloud saves yet.';
 const SKILL_RANK_RELOAD='Reload with the latest game before syncing new skills or footwear rolls.';
 const CARRY_RELOAD='Reload with the latest game before syncing expanded potion supplies.';
 const ENCHANT_ROW_SQL=`substr(${INNER_ROW_SQL},1,${GEAR_ENCHANT_ROW_PREFIX.length}) IN ('${GEAR_ENCHANT_ROW_PREFIX}','${CATCH_UP_GEAR_PREFIX}')`;
@@ -337,6 +341,7 @@ export default {
     const url = new URL(request.url);
     const skillRefundReader=url.searchParams.get(SKILL_REFUND_READER)==='1';
     const catchUpReader=url.searchParams.get(JOB_CATCH_UP_READER)==='1';
+    const admitNewCatchUp=env.JOB_CATCH_UP_V1==='1';
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
@@ -446,7 +451,8 @@ export default {
         const secondary=armoryReader&&catalogOn&&!singlePlayer?await db.prepare(
           `SELECT MAX(CASE WHEN ${CARRY_ROW_SQL} OR ${SKILL_RANK_ROW_SQL} OR ${ENCHANT_ROW_SQL} THEN 1 ELSE 0 END) AS carry,
              MAX(CASE WHEN ${SKILL_RANK_ROW_SQL} OR ${ENCHANT_ROW_SQL} THEN 1 ELSE 0 END) AS rank,
-             MAX(CASE WHEN ${ENCHANT_ROW_SQL} THEN 1 ELSE 0 END) AS enchant
+             MAX(CASE WHEN ${ENCHANT_ROW_SQL} THEN 1 ELSE 0 END) AS enchant,
+             MAX(CASE WHEN ${CATCH_UP_ROW_SQL} THEN 1 ELSE 0 END) AS catchUp
            FROM saves WHERE user_id=? AND slot IN (2,3)`
         ).bind(user.id).first():null;
         const armoryTransport=armoryReader&&catalogOn&&(armoryAcquisitionEnabled(env)||Boolean(secondary?.carry));
@@ -455,7 +461,7 @@ export default {
         const packReady=(catalogOn||fieldRow)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
         const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
           (env.SKILL_RANK_SAVE_V1==='1'||rankRow||Boolean(secondary?.rank));
-        return json({ ...(skillRefundReader&&rankReady?{skillRefundReader:1}:{}), ...(catchUpReader&&rankReady?{jobCatchUpReader:1}:{}), ...(rankReady&&stagedAwardsAllowed(env,user,1)&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardAwardsProof:true}:{}), ...(fieldRow&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardSaveProtocol:1}:{}), ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||secondary?.enchant||stagedAwardsAllowed(env,user,1)||enchantCost(env,user)||forgeGearCatalogEnabled(env,user)||armoryReader&&armoryAcquisitionEnabled(env))?{gearEnchantProtocol:1,armoryGearCatalog:armoryReader&&armoryAcquisitionEnabled(env),forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(armoryTransport?{armorySaveTransport:1}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(url.searchParams.get('tavernProtocol')==='1'?{tavernProtocol:TAVERN_SAVE_PROTOCOL}:{}), ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ ...(skillRefundReader&&rankReady?{skillRefundReader:1}:{}), ...(catchUpReader&&rankReady&&(admitNewCatchUp||rowUsesCatchUp(upgraded?.generation)||Boolean(secondary?.catchUp))?{jobCatchUpReader:1}:{}), ...(rankReady&&stagedAwardsAllowed(env,user,1)&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardAwardsProof:true}:{}), ...(fieldRow&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardSaveProtocol:1}:{}), ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||secondary?.enchant||stagedAwardsAllowed(env,user,1)||enchantCost(env,user)||forgeGearCatalogEnabled(env,user)||armoryReader&&armoryAcquisitionEnabled(env))?{gearEnchantProtocol:1,armoryGearCatalog:armoryReader&&armoryAcquisitionEnabled(env),forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(armoryTransport?{armorySaveTransport:1}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(url.searchParams.get('tavernProtocol')==='1'?{tavernProtocol:TAVERN_SAVE_PROTOCOL}:{}), ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -603,6 +609,17 @@ export default {
           const tavernState=hasTavernState(envelope.state);
           if(tavernState&&!tavernReader)return json({error:TAVERN_RELOAD},428,headers);
           if(!validTavernSaveState(envelope.state))return json({error:'Invalid Tavern roster.'},422,headers);
+          // Reading a protected generation remains allowed. Opening one
+          // while paused requires an explicit flag; with the flag off only
+          // the exact existing CAS-marked slot may continue writing v2.
+          if(!admitNewCatchUp&&(catchUp||envelope.version===CATCH_UP_ENVELOPE_VERSION)){
+            if(!catchUp||!Number.isSafeInteger(input.expectedCheckpoint))
+              return json({error:CATCH_UP_HELD},428,headers);
+            const marked=await db.prepare(`SELECT 1 AS known FROM saves
+              WHERE user_id=? AND slot=? AND updated_at=? AND (${CATCH_UP_ROW_SQL})`)
+              .bind(user.id,slot,input.expectedCheckpoint).first();
+            if(!marked)return json({error:CATCH_UP_HELD},428,headers);
+          }
           const refunded=hasSkillRefund(envelope.state);
           if(refunded&&(!skillRefundReader||!rankRequest(input)))return json({error:SKILL_REFUND_RELOAD},428,headers);
           if(refunded&&!ownedRoster(envelope.state).every(validSkillRefund))return json({error:'Invalid refunded skill points.'},422,headers);
@@ -704,6 +721,8 @@ export default {
               // A stored-Tavern row may only be rewritten by a reader that
               // advertises the protocol; older clients would drop its guests.
               if(!tavernReader&&hasTavernPrefix(source?.envelope))return json({error:TAVERN_RELOAD},428,headers);
+              if(!admitNewCatchUp&&!catchUp&&rowUsesCatchUp(source?.envelope))
+                return json({error:JOB_CATCH_UP_RELOAD},428,headers);
               if(nextEnchant.protected&&!marked)return json({error:'Forge progress requires a Forge transaction.'},422,headers);
               if(newGear&&!marked&&!forgeGearCatalogEnabled(env,user))return json({error:ENCHANT_RELOAD},428,headers);
               if(marked||fieldData||newGear||newArmory||fieldPilot){
@@ -760,12 +779,13 @@ export default {
               // An unmarked save may use its full existing limit. Replacing a
               // marked row must leave room for the marker, checked atomically.
               written=await db.prepare(`UPDATE saves SET envelope=(CASE WHEN ${TAVERN_ROW_SQL} OR ?=1 THEN '${TAVERN_ROW_PREFIX}' ELSE '' END)||CASE WHEN ${SKILL_RANK_ROW_SQL} OR ?=1 OR (?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}) THEN ? WHEN ${TRAVEL_ROW_SQL} OR ?=1 THEN ? WHEN ${CARRY_ROW_SQL} OR ?=1 THEN ? WHEN ${CATALOG_ROW_SQL} OR ?=1 THEN ? WHEN ${CARD_V1_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
-                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack,tavernReader)} AND (?=1 OR NOT (${TAVERN_ROW_SQL})) AND (?=1 OR NOT ((?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}))) AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
-                .bind(Number(tavernState),Number(needsCombined),Number(expanded),Number(hasPack),rankStorage,Number(hasPack),packStorage,Number(expanded),carryStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsTavern),Number(rank&&env.SKILL_RANK_SAVE_V1==='1'),Number(expanded),Number(hasPack),Number(fitsMarked)).first();
+                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack,tavernReader)} AND (?=1 OR NOT (${TAVERN_ROW_SQL})) AND (?=1 OR NOT ((?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}))) AND (?=1 OR NOT (${CARD_ROW_SQL})) AND (?=1 OR NOT (${CATCH_UP_ROW_SQL})) RETURNING updated_at AS checkpoint`)
+                .bind(Number(tavernState),Number(needsCombined),Number(expanded),Number(hasPack),rankStorage,Number(hasPack),packStorage,Number(expanded),carryStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsTavern),Number(rank&&env.SKILL_RANK_SAVE_V1==='1'),Number(expanded),Number(hasPack),Number(fitsMarked),Number(admitNewCatchUp||catchUp)).first();
               if(!written){
                 const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                   .bind(user.id,slot,expected).first();
                 if(row&&hasTavernPrefix(row.envelope)&&!tavernReader)return json({error:TAVERN_RELOAD},428,headers);
+                if(row&&!admitNewCatchUp&&!catchUp&&rowUsesCatchUp(row.envelope))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
                 if(row&&cardRow(row.envelope)&&!currentForRoute(row.envelope,carry,rank,pack))return json({error:CARD_RELOAD},428,headers);
                 if(row&&(expanded&&travelRow(row.envelope)||hasPack&&hasPotionCarryPrefix(row.envelope))&&(!rank||env.SKILL_RANK_SAVE_V1!=='1'))
                   return json({error:SKILL_RANK_RELOAD},428,headers);

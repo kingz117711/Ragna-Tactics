@@ -73,14 +73,17 @@ test('Hearth Hall seats 24 guests and pans independently from walking',async({pa
   await expect(c).toHaveAttribute('data-active-seat','table-a-1');
   await page.setViewportSize({width:390,height:660});
   await expect.poll(()=>c.evaluate(el=>el.width)).toBe(390);
-  const pixels=()=>c.evaluate(el=>el.toDataURL('image/jpeg',.25));
-  const before=await pixels();
+  const home='130.00,171.46';
+  await expect(c).toHaveAttribute('data-camera-center',home);
   await page.mouse.move(330,490);
   await page.mouse.down();
   await page.mouse.move(64,490,{steps:3});
   await page.mouse.up();
-  await expect.poll(async()=>await pixels()!==before).toBe(true);
+  await expect(c).not.toHaveAttribute('data-camera-center',home);
   await expect(c).toHaveAttribute('data-active-seat','table-a-1');
   await page.getByRole('button',{name:'Hall',exact:true}).click();
-  await expect.poll(async()=>await pixels()===before).toBe(true);
+  // JPEG bytes can differ across equivalent WebKit frames while assets are
+  // decoding. Compare the camera coordinates and the unchanged seat instead.
+  await expect(c).toHaveAttribute('data-camera-center',home);
+  await expect(c).toHaveAttribute('data-active-seat','table-a-1');
 });
