@@ -5072,7 +5072,7 @@ async function settle(elapsed, { activeTab = false, onProgress, beforeApply } = 
   settling = true;
   const original=state, session=currentSession;
   try{
-    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),jobCatchUpAdmission:jobCatchUpReady(),mode:activeTab?'active-tab':'offline'};
+    const payload={state:original,elapsed,soloMvpCatalog:soloSaveV2,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),jobCatchUpAdmission:jobCatchUpReady(),mode:activeTab?'active-tab':'offline'};
     let result;
     try{
       result=await runCatchupWorker(payload,onProgress);
@@ -7350,11 +7350,13 @@ async function enterGame(session, {newRegistration=false} = {}) {
     };
     try {
       const artwork = (async () => {
-        sprites = new Sprites(); await sprites.init();
+        const entryMap = session.mode === 'test' && MAPS[session.previewMap] ? session.previewMap : 'meadow';
+        sprites = new Sprites();
+        await sprites.init({firstRoster: state.characters, firstMapMonsters: state.maps[entryMap]?.monsters.map(m=>m.kind)});
         setSkillIconRoutes(sprites.index.skillIcons);
         renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
         window.__ragnaDebug = { renderer };
-        if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
+        renderer.mapId = entryMap;
         syncAmbientMap(renderer.mapId);
         await renderer.fieldArt.select(renderer.mapId);
         sceneryReady = true; fieldProgress();
