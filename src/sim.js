@@ -104,7 +104,7 @@ import {TAVERN_STATE_VERSION,TAVERN_GUEST_LIMIT} from './tavern-save-protocol.js
 import {lastAdventureNumber, MAX_ADVENTURE_NUMBER, starterDismissBlock} from './tavern-adventure-ids.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, withBuildTrainingFallback, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
-import { mobProfile } from './mob-ai.js';
+import { mobProfile, packForMonsterKind } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
   armoryLootItem, armorySetStatus } from './armory.js';
 import {reservedGear,mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,gearUsesBothHands,shieldEquipBlock,assassinBowBlocked,gearJobRestriction} from './data.js';
@@ -3307,14 +3307,23 @@ function rollEggs(s, m, killer) {
     }
   }
 }
-// Whether this job can restore HP at all: Novices heal themselves with First Aid, Assassins cannot.
-export function canHeal(c) {
-  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal');
+// These are capabilities of the authored job tree, not the character's learned
+// ranks or build. Cache only valid job IDs; unrelated imports and save fields
+// cannot grow this cache. Keep the two answers distinct for first_aid.
+const healCapabilitiesByJob = new Map();
+function healCapabilities(job) {
+  if (!Object.hasOwn(JOBS, job)) return 0;
+  if (healCapabilitiesByJob.has(job)) return healCapabilitiesByJob.get(job);
+  let capability = 0;
+  for (const [id] of skillCatalog(job)) if (SKILLS[id]?.shape === 'heal') {
+    capability |= id === 'first_aid' ? 1 : 3;
+    if (capability === 3) break;
+  }
+  healCapabilitiesByJob.set(job, capability);
+  return capability;
 }
-// Only ally-healing skills count; first_aid heals the caster alone.
-export function canHealAllies(c) {
-  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
-}
+export function canHeal(c) { return Boolean(healCapabilities(c.job) & 1); }
+export function canHealAllies(c) { return Boolean(healCapabilities(c.job) & 2); }
 // Dagger and katar specialists lead sustained attacks through equipped
 // weapon pressure, without scaling all of their burst casts as well.
 function assassinSustain(c,st) {
@@ -3351,7 +3360,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const origin=options?.origin??c;
   if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,origin,m) ||
       distance(origin,m)>attackRange+1e-6 || (options?.origin&&!clearFloorLine(c.mapId,origin,m))) return false;
-  if (!m.threatLock) m.targetId = c.id;
+  if (!m.threatLock) {const acquired=!m.targetId;m.targetId=c.id;if(acquired)noteReplayPackTarget(m);}
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const inferredMagic=kind==='skill-hit' && ['mage','wizard','sage','priest'].includes(combatJob(c.job));
@@ -5624,6 +5633,42 @@ function wanderMonster(s, m, def, dt) {
   }
   move(m, snap.point, def.speed * 0.6, dt);
 }
+// Scope to a synchronous, no-command replay map pass. All candidates stay
+// in their original map-array order; stale target ids are still checked.
+let replayPackIndex=null;
+function createReplayPackIndex(map){
+  const source=map.monsters;
+  const entry={map,source,length:source.length,positions:new Map(),groups:new Map(),valid:true};
+  // Derive every ordinal from this pass, not a slot cached across ticks.
+  for(let i=0;i<source.length;i++){
+    const m=source[i];
+    if(!m.targetId)continue;
+    const key=packForMonsterKind(m.kind);
+    if(!key)continue;
+    let group=entry.groups.get(key);
+    if(!group)entry.groups.set(key,group=[]);
+    group.push(m);entry.positions.set(m,i);
+  }
+  return entry;
+}
+function noteReplayPackTarget(m){
+  const x=replayPackIndex;
+  if(!x||!x.valid||x.map.id!==m.mapId||!m.targetId||x.positions.has(m))return;
+  const key=packForMonsterKind(m.kind);
+  if(!key)return;
+  const pos=x.source.indexOf(m);
+  if(pos<0){x.valid=false;return;}
+  x.positions.set(m,pos);
+  let group=x.groups.get(key);
+  if(!group)x.groups.set(key,group=[]);
+  let i=group.length;
+  while(i&&x.positions.get(group[i-1])>pos)i--;
+  group.splice(i,0,m);
+}
+function replayPackCandidates(map, pack){
+  const x=replayPackIndex;
+  return x?.valid&&x.map===map&&x.source===map.monsters&&x.length===map.monsters.length?x.groups.get(pack)||[]:map.monsters;
+}
 function tickMonster(s, map, m, dt) {
   // A retreat may complete in this same tick. Clear any abandoned attempt
   // before DoTs, targeting or a final hit could run against the old roster.
@@ -5726,7 +5771,7 @@ function tickMonster(s, map, m, dt) {
     }
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
-    for (const packmate of map.monsters) {
+    for (const packmate of replayPackCandidates(map,profile.pack)) {
       if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius || !sameFloorRoom(map.id,m,packmate)) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
       if (packProfile.passive || packProfile.pack !== profile.pack) continue;
@@ -5736,7 +5781,10 @@ function tickMonster(s, map, m, dt) {
     }
   }
   const lostTarget = m.targetId && !target;
-  m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
+  const newlyTargeted=!m.targetId&&!!target;
+  m.targetId = target?.id || null;
+  if(newlyTargeted)noteReplayPackTarget(m);
+  m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
     if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > (isDensityRoamer(m.mapId,m.huntPackSlot) ? 5 : 2.5))) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
@@ -6407,7 +6455,8 @@ function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
 const BULK_BOSSES_SUSPENDED=Symbol('bulk boss suspension');
-export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null, isolatedMap = null, isolatedIds = null, [BULK_BOSSES_SUSPENDED]:bossesSuspended=false } = {}) {
+const BULK_REPLAY_PACKS=Symbol("bulk replay packs");
+export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null, [BULK_REPLAY_PACKS]:bulkReplayPacks=false, isolatedMap = null, isolatedIds = null, [BULK_BOSSES_SUSPENDED]:bossesSuspended=false } = {}) {
   const held=isolatedMap?s.characters.filter(c=>c.mapId===isolatedMap&&(!isolatedIds||isolatedIds.has(c.id))):[];
   const heldIds=new Set(held.map(c=>c.id));
   for(const c of held)soloLocalHold.add(c);
@@ -6415,7 +6464,10 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
-  prepareFieldMvps(s, suspendCombat, isolatedMap);
+  // No intervening commands, live MVP ticks, spawns or respawns can restart a
+  // suspended boss during a bulk replay. A standalone tick still validates
+  // both kinds of encounter before characters can act.
+  if (!suspendCombat || !bossesSuspended) prepareFieldMvps(s, suspendCombat, isolatedMap);
   if (suspendCombat && !bossesSuspended) suspendBossExpeditions(s);
   const revived = suspendCombat ? null : tickMvpRespawns(s,dt,isolatedMap);
   s.time += dt;
@@ -6450,6 +6502,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     // Far idle monsters also draw no RNG (verified), so the same seed still
     // replays byte-identically. Respawns and status/AI bookkeeping are outside
     // the skipped branch.
+    replayPackIndex=bulkReplayPacks&&suspendCombat&&occupied?createReplayPackIndex(map):null;
     for (const m of map.monsters) {
       if (((suspendCombat||map.id===isolatedMap)&&m.isFieldMvp) || revived?.has(m)) continue;
       if (occupied && m.hp>0 && !m.targetId && !m.attackFlash && !m.threatLock && !mobHasStatuses(m) && dormantAt(players,m)) {
@@ -6462,6 +6515,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
       else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
+  replayPackIndex=null;
   if (!suspendCombat) {
     if(s.maps['arena']&&isolatedMap!=='arena')tickBoss(s,dt);
     if(s.maps['lair']&&isolatedMap!=='lair')tickPhreeoni(s,dt);
@@ -6471,7 +6525,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   }
   if (!effects) s.effects = [];
   advanceExpeditionGoals(s);
-  }finally{for(const c of held)soloLocalHold.delete(c);}
+  }finally{replayPackIndex=null;for(const c of held)soloLocalHold.delete(c);}
 }
 function* advanceReplay(s, seconds, options) {
   // Bulk advances have no intervening commands; untouched empty fields cannot
@@ -6480,14 +6534,14 @@ function* advanceReplay(s, seconds, options) {
     const idleMaps = new Set(Object.values(s.maps).filter(map =>
       !s.characters.some(c => c.mapId === map.id) && map.monsters.every(m =>
         m.hp > 0 && !m.targetId && !m.attackFlash && !m.threatLock && !Object.keys(m.statuses || {}).length)).map(map => map.id));
-    options = { ...options, idleMaps };
+    options = { ...options, idleMaps, [BULK_REPLAY_PACKS]:options?.activeTabCatchup===true&&options.offline!==true };
   }
   let remaining = seconds, nextProgress = seconds / 20, ticks = 0;
   const progress = options.onProgress;
   while (remaining > 1e-8) {
     const dt=Math.min(STEP,remaining);tick(s,dt,options);remaining-=dt;
-    // The first tick returns every unfinished dedicated boss party to camp.
-    // Nothing in this uninterrupted offline replay can deploy them again.
+    // The first tick suspends roaming MVPs and returns unfinished expeditions
+    // to camp. Nothing in this uninterrupted replay can start another.
     if (options.offline||options.activeTabCatchup) options[BULK_BOSSES_SUSPENDED]=true;
     if (progress && remaining > 1e-8 && seconds-remaining >= nextProgress) {
       progress((seconds-remaining)/seconds);

@@ -200,6 +200,25 @@ function nativePath(g,start,dest){
   if(cached)return cached;
   const size=g.width*g.height;
   const work=Number.isInteger(first)&&first>=0&&first<size&&Number.isInteger(goal)&&goal>=0&&goal<size?beginNativeScratch(size):null,heap=[];
+  const width=g.width;
+  if(work&&g.nativeAdjacency===undefined){
+    // Store outgoing edges in the same order as directions: E, S, W, N.
+    // Populate from each open destination, even if its neighbor is blocked:
+    // the legacy search can begin from a blocked start and leave it.
+    g.nativeAdjacency=null;
+    if(g.walk.every(row=>row.length===width)){
+      const neighbors=new Uint8Array(size);
+      for(const n of g.cells){
+        const x=n%width;
+        if(x>0)neighbors[n-1]|=1;
+        if(n>=width)neighbors[n-width]|=2;
+        if(x+1<width)neighbors[n+1]|=4;
+        if(n+width<size)neighbors[n+width]|=8;
+      }
+      g.nativeAdjacency=neighbors;
+    }
+  }
+  const adjacent=work&&g.nativeAdjacency;
   const distance=work?null:new Map([[first,0]]),parent=work?null:new Map();
   const { seen, cost: costs, parent: parents, epoch }=work||{};
   if(work){seen[first]=epoch;costs[first]=0;}
@@ -214,6 +233,14 @@ function nativePath(g,start,dest){
   push(first,0);
   while(heap.length){
     const {n,cost}=pop();if(cost!==(work?costs[n]:distance.get(n)))continue;if(n===goal)break;
+    if(adjacent){
+      const mask=adjacent[n],d=cost+1;
+      for(let flag=1;flag<=8;flag*=2)if(mask&flag){
+        const v=flag===1?n+1:flag===2?n+width:flag===4?n-1:n-width;
+        if(seen[v]!==epoch||d<costs[v]){seen[v]=epoch;costs[v]=d;parents[v]=n;push(v,d);}
+      }
+      continue;
+    }
     const x=n%g.width,y=Math.floor(n/g.width);
     for(const [dx,dy]of directions){const nx=x+dx,ny=y+dy;if(!open(g,nx,ny))continue;const v=index(g,nx,ny),d=cost+1;
       if(work){

@@ -97,28 +97,28 @@ function trimDetachedGxWeapon(key, record, poses) {
 export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
     this.attackLengths = new Map(); this.index = null; this.cosmeticLayers=new Map(); this.cosmeticLoads=new Map(); this.cosmeticMetadata=new Map(); this.cosmeticErrors=new Set(); this.expandedHairLoads=new Map(); this.expandedHairAtlases=new Map(); this.expandedHairErrors=new Set(); }
-  async init() {
+  async init({ firstMapMonsters, firstRoster } = {}) {
     // Stable asset manifests used to be cached as immutable. A different
     // deployment gets a new manifest URL even if the old one is still cached.
     const release=globalThis.document?.querySelector('meta[name="ragna-release"]')?.content;
     this.index = await json(validReleaseId(release)?`/assets/index.json?build=${release}`:'/assets/index.json');
-    await Promise.all(Object.entries(this.index.wardrobe).map(async ([key, rec]) => {
-      const [metadata, atlas] = await Promise.all([json('/assets/wardrobe/' + rec.meta), image('/assets/wardrobe/' + rec.image)]);
-      // V2 permits either inline poses or a shared layer table. Preserve both.
-      if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
-      this.assets.set(key, { metadata, atlas });
-    }));
-    // Class pack: native bodies for every job the shipped wardrobe does not cover. Same
-    // format and its own directory, so a missing pack simply falls back to the parent job.
-    // Weapon overlays share the directory and are loaded on first use: a scene only ever
-    // shows a handful of weapon types, and there are dozens of them.
+    this.bodyRecords = new Map();
+    this.bodyLoads = new Map();
+    this.bodyRetry = new Map();
+    for(const [key,rec] of Object.entries(this.index.wardrobe))this.bodyRecords.set(key,{rec,dir:'/assets/wardrobe/'});
     const weapons = [];
-    await Promise.all(Object.entries(this.index.classWardrobe || {}).map(async ([key, rec]) => {
-      if (key.startsWith('weapon-')) { weapons.push([key, rec]); return; }
-      const [metadata, atlas] = await Promise.all([json('/assets/wardrobe/classes/' + rec.meta), image('/assets/wardrobe/classes/' + rec.image)]);
-      if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
-      this.assets.set(key, { metadata, atlas });
-    }));
+    for(const [key,rec] of Object.entries(this.index.classWardrobe || {})){
+      if(key.startsWith('weapon-'))weapons.push([key,rec]);
+      else if(!this.bodyRecords.has(key))this.bodyRecords.set(key,{rec,dir:'/assets/wardrobe/classes/'});
+    }
+    const firstBodies = firstRoster ? new Set([
+      hairLayerId('m'),hairLayerId('f'),
+      this.bodyKey({job:'novice',sex:'m'}),this.bodyKey({job:'novice',sex:'f'}),
+      ...firstRoster.map(c=>this.bodyKey(c)),
+    ].filter(key=>key&&this.bodyRecords.has(key))) : this.bodyRecords.keys();
+    // The first roster and default hair must be immediately drawable. Jobs
+    // inside later screens load on demand, including their exact authored body.
+    await Promise.all([...firstBodies].map(key=>this.loadBody(key)));
     this.fallenRecords = new Map(Object.entries((await json('/assets/fallen/catalog.json')).assets));
     this.fallenLoads = new Map();
     this.weaponRecords = new Map(weapons);
@@ -126,7 +126,11 @@ export class Sprites {
     this.dungeonMobs=await json('/assets/dungeon-mobs/catalog.json');
     Object.assign(this.index.monsters,this.dungeonMobs);
     this.monsterLoads = new Map();
-    await Promise.all(PLACED_MONSTERS.filter(kind=>!this.dungeonMobs[MONSTERS[kind].sprite]).map(kind => this.loadMonster(MONSTERS[kind].sprite)));
+    // Only the entry map can be seen while the rest of the world is closed.
+    // The catalog still validates/display-labels every monster immediately.
+    const first = new Set(firstMapMonsters ? firstMapMonsters.map(kind=>MONSTERS[kind]?.sprite).filter(Boolean) :
+      PLACED_MONSTERS.map(kind=>MONSTERS[kind].sprite).filter(id=>!this.dungeonMobs[id]));
+    await Promise.all([...first].map(id=>this.loadMonster(id)));
     // Decorative ground tiles and anchored scenery props. Optional by design:
     // a build without them still renders the procedural ground fallback.
     const terrain = this.index.terrain;
@@ -140,6 +144,32 @@ export class Sprites {
         }),
       ]);
     }
+  }
+  bodyKey(c) {
+    if(!this.bodyRecords)return null;
+    for(let job=c.job;job;job=JOBS[job]?.parent){
+      const key='base-'+JOBS[job]?.native+'-'+c.sex;
+      if(this.bodyRecords.has(key))return key;
+    }
+    const key='base-'+JOBS.novice.native+'-'+c.sex;
+    return this.bodyRecords.has(key)?key:null;
+  }
+  loadBody(key) {
+    if(this.assets.has(key))return Promise.resolve(this.assets.get(key));
+    if(!this.bodyLoads.has(key)){
+      const {rec,dir}=this.bodyRecords.get(key);
+      this.bodyLoads.set(key,Promise.all([json(dir+rec.meta),image(dir+rec.image)]).then(([metadata,atlas])=>{
+        if(metadata.layers)metadata.poses=metadata.poses.map(pose=>pose.map(i=>metadata.layers[i]));
+        const asset={metadata,atlas};this.assets.set(key,asset);return asset;
+      }).catch(error=>{
+        this.bodyLoads.delete(key);this.bodyRetry.set(key,performance.now()+5000);throw error;
+      }));
+    }
+    return this.bodyLoads.get(key);
+  }
+  requestBody(key) {
+    if(!key||this.assets.has(key)||(this.bodyRetry.get(key)??0)>performance.now())return null;
+    const promise=this.loadBody(key);void promise.catch(()=>{});return promise;
   }
   tile(name) { return this.assets.get('tile-' + name) || null; }
   async loadMonster(id) {
@@ -156,6 +186,12 @@ export class Sprites {
       this.monsterLoads.set(id, loading);
     }
     return this.monsterLoads.get(id);
+  }
+  requestMonster(id) {
+    if (!this.index?.monsters[id] || this.monsterLoads.has(id)) return;
+    this.monsterRetry ??= new Map();
+    if ((this.monsterRetry.get(id) ?? 0) > performance.now()) return;
+    void this.loadMonster(id).catch(()=>this.monsterRetry.set(id,performance.now()+5000));
   }
   prop(name) { return this.assets.get('prop-' + name) || null; }
   // Load (once) the overlay a body holds for one weapon family, honouring the client's own
@@ -366,6 +402,7 @@ export class Sprites {
     return ms;
   }
   hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null, cosmeticTime = ms, pose = null) {
+    this.requestBody(this.bodyKey(c));
     // Fall back to the nearest imported ancestor outfit; this is a placeholder, not a claim that the ancestor is the new job's authentic sprite.
     let visualClass = c.job;
     while (visualClass && !this.assets.has(`base-${JOBS[visualClass]?.native}-${c.sex}`)) visualClass = JOBS[visualClass]?.parent;
@@ -474,7 +511,7 @@ export class Sprites {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
     if (!asset) {
       const id=MONSTERS[mob.kind].sprite;
-      if (this.dungeonMobs?.[id] && !this.monsterLoads.has(id)) this.loadMonster(id).catch(()=>{});
+      this.requestMonster(id);
       return;
     }
     const { record, atlas } = asset;
@@ -496,17 +533,42 @@ export class Sprites {
     return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale, sprite:{image:atlas,x:frame.x,y:frame.y,width:frame.width,height:frame.height}};
   }
   portrait(c) {
-    return this.cachedPortrait(c.job + c.sex + ':' + outfitDye(c.appearance,JOBS[c.job]?.native), ctx => this.hero(ctx, c, 0, 'idle', 0, 1));
+    const key=c.job+c.sex+':'+outfitDye(c.appearance,JOBS[c.job]?.native), body=this.bodyKey(c);
+    if(body&&!this.assets.has(body))return this.deferredPortrait('job:'+key,this.requestBody(body),()=>this.portrait(c));
+    return this.cachedPortrait(key, ctx=>this.hero(ctx,c,0,'idle',0,1));
   }
   monsterPortrait(kind) {
     const id=MONSTERS[kind].sprite;
     if (this.dungeonMobs?.[id]) return '/assets/dungeon-mobs/portraits/'+id+'.webp';
+    if (!this.assets.has('mob-'+id)) return this.pendingMonsterPortrait(id, 'portrait', ()=>this.monsterPortrait(kind));
     return this.cachedPortrait(kind, ctx => {
       const record = this.index.monsters[MONSTERS[kind].sprite];
       const scale = 84 / (record.idleHeight * 0.7);
       ctx.scale(scale, scale);
       this.monster(ctx, { kind, stance: 'idle', direction: 0 }, 0);
     });
+  }
+  pendingMonsterPortrait(id, variant, draw) {
+    if (!this.index?.monsters[id]) return '';
+    // The placeholder is local and unique. Replace only images still showing
+    // that exact request; a closed/replaced view needs no async re-render.
+    this.requestMonster(id);
+    return this.deferredPortrait('mob:'+id+':'+variant,this.monsterLoads.get(id),draw);
+  }
+  deferredPortrait(key,pending,draw) {
+    const marker = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><desc>'+key+'</desc></svg>');
+    this.pendingPortraits ??= new Set();
+    if (pending && !this.pendingPortraits.has(marker)) {
+      this.pendingPortraits.add(marker);
+      void pending.then(()=>{
+        const ready = draw();
+        for (const img of document.querySelectorAll('img[src^="data:image/svg+xml,"]')) {
+          if (img.getAttribute('src') === marker) img.src = ready;
+        }
+      }).catch(()=>{}).finally(()=>this.pendingPortraits.delete(marker));
+    }
+    return marker;
   }
   // The encounter picker needs similarly legible tiles even when the
   // battlefield sprites have very different hitbox sizes.
@@ -515,6 +577,7 @@ export class Sprites {
     if(this.portraits.has(key))return this.portraits.get(key);
     const asset=this.assets.get('mob-'+id), index=asset?.record?.actions?.[0]?.frames?.[0];
     const frame=asset?.record?.frames?.[index];
+    if(!asset&&id&&!this.dungeonMobs?.[id]) return this.pendingMonsterPortrait(id,'map-intel',()=>this.mapIntelPortrait(kind));
     if(!frame||!frame.width||!frame.height)return id?this.monsterPortrait(kind):'';
     const cv=document.createElement('canvas');cv.width=cv.height=64;
     const ctx=cv.getContext('2d');

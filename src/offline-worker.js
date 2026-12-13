@@ -5,11 +5,15 @@ import {setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-en
 import {setFootwearRollAdmission} from './footwear-walking.js';
 import {setExpandedSkillTrainingAdmission} from './skill-training.js';
 import { advance, settleOffline, setJobCatchUpAdmission } from './sim.js';
-import { OFFLINE_CAP } from './data.js';
+import { CARDS, OFFLINE_CAP } from './data.js';
+import {installSoloMvpCards} from './mvp-reward-catalog.js';
 import {bagPickupLimitReason} from './bag-budget.js';
 self.onmessage = ({ data }) => {
   try {
     self.postMessage({started:true});
+    // A compatible account may bring previously earned MVP cards into ordinary
+    // farming. This only installs their metadata; offline boss gates stay off.
+    if(data.soloMvpCatalog===true)installSoloMvpCards(CARDS);
     setForgeGearAdmission(data.forgeGearCatalog===true);
     setArmoryAdmission(data.armoryGearCatalog===true);
     setStagedFieldTracking(()=>data.stagedFieldCards===true);

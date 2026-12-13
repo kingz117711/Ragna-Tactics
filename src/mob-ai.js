@@ -21,6 +21,8 @@ for (const [pack, kinds] of Object.entries(MOB_PACKS)) {
   for (const kind of kinds) if (!PACK_FOR_KIND.has(kind)) PACK_FOR_KIND.set(kind, pack);
 }
 
+export const packForMonsterKind = kind => PACK_FOR_KIND.get(kind) || null;
+
 /** Resolve an encounter profile without mutating the monster or its catalog record. */
 export function mobProfile(mob, definition, mapDefinition) {
   const kind = typeof mob === 'string' ? mob : mob?.kind;
