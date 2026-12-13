@@ -79,6 +79,7 @@ import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, 
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
+import { createTabAwayClock } from './tab-away-clock.js';
 import { protectedBackup, SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave, MAX_SAVE_CHARACTERS, isSaveStorageQuotaError } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
@@ -123,9 +124,10 @@ const supportsSaveCheckpoint=profile=>profile?.saveCheckpointProtocol===1||profi
 const cloudReviewFetch=(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(12000)});
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
 let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
-let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+let hovered = null, orderMode = null, coachDismissed = false, saveError = false;
+const tabAway = createTabAwayClock(OFFLINE_CAP * 1000);
 let selectedMonster = null;
-let hiddenBudget = 0, resumeJob = false, resumeRetry = false, resumeScenePending = false;
+let resumeJob = false, resumeRetry = false, resumeScenePending = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let ownerMonitorSession = null, disposeOwnerMonitor = null;
@@ -655,7 +657,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
   if(asyncCardMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
   if(releaseSaving||fieldAwardFreeze) return false;
-  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || tabAway.pending || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   if(cmd.type==='promote'&&!jobCatchUpReady()){
@@ -719,7 +721,7 @@ function persist(checkpoint,{soloFinish=false}={}) {
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
   try {
-    saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
+    saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : tabAway.checkpoint) ?? Date.now(), currentKeys);
     saveError = false;
     checkpointRevision++;
     checkpointProgress = cloudSaveGuard.revision;
@@ -848,7 +850,7 @@ async function commitCardChange(cmd) {
     releaseSaving=false;
     cardCommitPending=false;
     modal.removeAttribute('aria-busy');
-    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+    reconcileTabVisibility();
   }
 }
 // Hold the click lock from the first synchronous turn, including the
@@ -960,7 +962,7 @@ async function commitForgeEnchant(uid, action) {
     }
   }finally{
     cardCommitPending=false;modal.removeAttribute('aria-busy');saved.release?.();
-    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+    reconcileTabVisibility();
   }
 }
 function cloudCheckpointIsCurrent() {
@@ -1051,7 +1053,7 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
     }
     return false;
   }finally{
-    if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;}
+    if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;reconcileTabVisibility();}
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
@@ -1103,7 +1105,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
 // account save or an explicit exit. It is never uploaded for every action.
 function prepareMemoryCloudSnapshot() {
   try {
-    const raw=encodeSave(state,hiddenAt??Date.now());
+    const raw=encodeSave(state,tabAway.checkpoint??Date.now());
     if(raw.length>MAX_SAVE_CHARACTERS)return {reason:'snapshot-too-large'};
     decodeSave(raw);
     checkpointRevision++;
@@ -4588,7 +4590,7 @@ function exportCurrentSave() {
   // pending upload must never prevent downloading the in-memory progress.
   if(!state||settling||resumeJob){toast('Wait for farming catch-up before downloading your backup.');return false;}
   try{
-    download(encodeSave(state,hiddenAt??Date.now()),'ragna-tactics-save.json');
+    download(encodeSave(state,tabAway.checkpoint??Date.now()),'ragna-tactics-save.json');
     toast('Backup download requested. Check your browser downloads.');
     return true;
   }catch{toast('Could not start the backup download. Keep this tab open and try again.');return false;}
@@ -4785,7 +4787,7 @@ async function openCloudReview(){
   cloudResolution=review;
   renderCloudReview(review,'Checking the cloud copy…');
   try {
-    review.rawDevice=encodeSave(state,hiddenAt??Date.now());
+    review.rawDevice=encodeSave(state,tabAway.checkpoint??Date.now());
     review.device=decodeSave(review.rawDevice);
     const profile=await cloudMe(api,session.token,cloudReviewFetch,cardProfileOptions);
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
@@ -5110,10 +5112,18 @@ async function settle(elapsed, { activeTab = false, onProgress, beforeApply } = 
   }finally{settling=false;}
 }
 function markBackgroundCheckpoint(now) {
-  if (hiddenAt !== null) return;
-  hiddenAt = now;
-  hiddenBudget = OFFLINE_CAP;
-  persist();
+  if (tabAway.hide(now) && !resumeJob && !releaseSaving) persist();
+}
+function reconcileTabVisibility() {
+  if (!ready || !state || !writable || soloActive) return;
+  // Capture edges even if character state is locked by a cloud mutation.
+  if (document.hidden) { markBackgroundCheckpoint(Date.now()); return; }
+  tabAway.show(Date.now());
+  if (cardCommitPending || cardCommitNeedsReload || releaseSaving || fieldAwardFreeze) return;
+  if (resumeRetry) {
+    if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry();
+  } else if (resumeJob) showBackgroundProgress();
+  else void resumeHiddenProgress();
 }
 function offerResumeRetry() {
   $('background-progress')?.remove();
@@ -5159,22 +5169,21 @@ function revealBackgroundField() {
     .finished.then(() => status.remove(), () => status.remove());
 }
 async function resumeHiddenProgress() {
-  if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
+  if (!ready || !writable || document.hidden || settling || resumeJob || resumeRetry || !tabAway.pending ||
+      cardCommitPending || cardCommitNeedsReload || releaseSaving || fieldAwardFreeze) return;
   resumeJob = true;
-  let appliedThrough = null, saved = false, veilTimer;
+  let completed = false, veilTimer;
   try {
-    // Snapshot each batch's end before posting it. A second hide/show while the
-    // worker is running never clears this cursor or earns the same time twice.
-    while (!document.hidden && hiddenAt !== null) {
-      const through = Math.max(hiddenAt, Date.now()), elapsed = (through-hiddenAt)/1000;
-      if (elapsed < 2 || hiddenBudget < 2) {
-        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
-        hiddenAt = null;
-        persist(through);
-        saved = true;
-        break;
+    while (!document.hidden && tabAway.pending) {
+      const batch = tabAway.next();
+      const seconds = batch.ms / 1000;
+      if (batch.elapsed >= 2000 && batch.ms < batch.elapsed)
+        hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
+      if (!seconds) {
+        tabAway.complete(batch);
+        completed = true;
+        continue;
       }
-      const seconds = Math.min(elapsed,hiddenBudget);
       const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
       // Do not flash a full cover for normal quick returns. If a second
       // visibility event arrives mid-settlement it may still reveal the veil.
@@ -5184,17 +5193,15 @@ async function resumeHiddenProgress() {
         if (!document.hidden) $('save-status').textContent = 'Catching up on farming…';
         showBackgroundProgress(progress);
       }, ACTIVE_RETURN_VEIL_DELAY_MS);
-      const result = await settle(seconds, { activeTab:true, onProgress:value=>{
+      await settle(seconds, { activeTab:true, onProgress:value=>{
         progress=value;
         if ($('background-progress')) showBackgroundProgress(value);
       } });
       clearTimeout(veilTimer);
       resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
-      if (seconds < elapsed) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
-      appliedThrough = through;
-      hiddenAt = through;
-      hiddenBudget = Math.max(0,hiddenBudget - result.seconds);
+      tabAway.complete(batch);
+      completed = true;
     }
   } catch {
     // Do not resume normal ticks/saves on an older state with a new timestamp.
@@ -5202,7 +5209,7 @@ async function resumeHiddenProgress() {
     resumeRetry = true;
   } finally {
     clearTimeout(veilTimer);
-    if (appliedThrough !== null && !saved) persist(appliedThrough);
+    if (completed) persist();
     resumeJob = false;
     lastTime = performance.now(); accumulator = 0;
   }
@@ -6736,12 +6743,7 @@ document.addEventListener('keydown', event => {
 combatAudio.setAttackPlaybackPaused(document.hidden);
 document.addEventListener('visibilitychange', () => {
   combatAudio.setAttackPlaybackPaused(document.hidden);
-  if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
-  if(soloActive)return;
-  if (document.hidden) markBackgroundCheckpoint(Date.now());
-  else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
-  else if (resumeJob) showBackgroundProgress();
-  else void resumeHiddenProgress();
+  reconcileTabVisibility();
 });
 // Reloading a failed sign-in must not stamp a partially replayed save as current.
 window.addEventListener('pagehide', () => { if(ready)persist(); });
@@ -6750,6 +6752,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if(releaseSaving||fieldAwardFreeze||cardCommitNeedsReload){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
+  if (tabAway.pending) { lastTime = now; void resumeHiddenProgress(); return; }
   if(soloActive){
     const active=soloActive;
     const elapsed=Math.max(0,Math.min((now-lastTime)/1000,.25));
@@ -6956,7 +6959,7 @@ async function acquireWriter() {
   });
 }
 function canSaveRelease() {
-  return ready && writable && !settling && !resumeJob && !resumeRetry && !document.hidden;
+  return ready && writable && !settling && !resumeJob && !resumeRetry && !tabAway.pending && !document.hidden;
 }
 async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
   if(cardCommitNeedsReload)return false;
@@ -7103,6 +7106,7 @@ function showLogin(error = '') {
 }
 
 async function enterGame(session, {newRegistration=false} = {}) {
+  tabAway.reset();
   clearOwnerMonitor(); ownerMonitorSession = null;
   stopWorldChat();
   clearAccountChat();
