@@ -58,7 +58,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   });
 }
 
-export function createTavern(view,getCharacters,{onWardrobe}={}) {
+export function createTavern(view,getCharacters,{onWardrobe,getResting,getManage,onStore,onRecall,onDismiss,onHire}={}) {
   view.setAttribute('role','region');
   view.setAttribute('aria-labelledby','private-tavern-title');
   view.innerHTML=`<div data-tavern-frame></div>
@@ -77,13 +77,101 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     +'<p id="tavern-control-status" role="status">Choose an adventurer to control.</p>';
   rosterPanel.append(controls);
   const picker=controls.querySelector('select'), pickerStatus=controls.querySelector('p');
+  const manage=document.createElement('details');
+  manage.className='tavern-manage';
+  manage.hidden=true;
+  manage.innerHTML='<summary>Manage roster</summary><div class="tavern-manage-body" role="region" aria-label="Tavern roster management" tabindex="0"></div>';
+  const manageSummary=manage.querySelector('summary'), manageBody=manage.querySelector('.tavern-manage-body');
+  controls.append(manage);
+  manage.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||!manage.open)return;
+    event.stopPropagation();
+    manage.open=false;
+    manageSummary.focus();
+  });
+  let sentManage=null;
+  function syncManage(){
+    const m=typeof getManage==='function'?getManage():null;
+    if(!m){manage.hidden=true;sentManage=null;return;}
+    manage.hidden=false;
+    const sig=JSON.stringify([m.active,m.guests,m.canManage,m.activeCount,m.rosterMax]);
+    if(sig===sentManage)return;
+    sentManage=sig;
+    const focused=manageBody.contains(document.activeElement);
+    const focusKey=focused?document.activeElement.dataset.tavernAction:null;
+    const top=manageBody.scrollTop;
+    const fragment=document.createDocumentFragment();
+    const head=text=>{const el=document.createElement('strong');el.textContent=text;return el;};
+    const list=()=>{const el=document.createElement('div');el.className='tavern-manage-list';return el;};
+    const button=(text,c,disabled,action,click)=>{
+      const el=document.createElement('button');el.type='button';el.textContent=text;
+      el.dataset.tavernAction=action+':'+(c?.id??'');
+      if(c)el.setAttribute('aria-label',text+': '+c.name);
+      el.disabled=Boolean(disabled);
+      el.addEventListener('click',()=>{
+        if(click()!==false)syncRoster();
+      });
+      return el;
+    };
+    const row=(c,actions,reason)=>{
+      const el=document.createElement('div');el.className='tavern-manage-row';
+      const label=document.createElement('div');label.className='tavern-manage-label';
+      const name=document.createElement('span');name.textContent=c.name;
+      const job=document.createElement('small');job.textContent='Lv. '+c.level+' '+(JOBS[c.job]?.name??c.job);
+      label.append(name,job);
+      const tools=document.createElement('div');tools.className='tavern-manage-actions';tools.append(...actions);
+      el.append(label,tools);
+      if(reason){const hint=document.createElement('small');hint.className='tavern-manage-hint';hint.textContent=reason;el.append(hint);}
+      return el;
+    };
+    const locked=!m.canManage?'Connect to a compatible game session.':'';
+    fragment.append(head(`Active roster ${m.activeCount}/${m.rosterMax}`));
+    const activeList=list(),guestsFull=m.guests.length>=10;
+    const activeRestriction=locked||(guestsFull?'The Tavern is full.':m.activeCount<2?'Keep at least one adventurer active.':'');
+    for(const c of m.active){
+      const reason=activeRestriction||(c.canRest===false?(c.restReason||'Return this adventurer to camp first.'):'');
+      activeList.append(row(c,[button('Rest at Tavern',c,reason,'store',()=>onStore?.(c.id))],activeRestriction?'':reason));
+    }
+    fragment.append(activeList);
+    if(activeRestriction){const hint=document.createElement('small');hint.className='tavern-manage-hint';hint.textContent=activeRestriction;fragment.append(hint);}
+    fragment.append(head(`Resting at the Tavern ${m.guests.length}/10`));
+    if(m.guests.length){
+      const guestList=list();
+      for(const g of m.guests){
+        const recall=button('Rejoin',g,locked||m.activeCount>=m.rosterMax,'recall',()=>onRecall?.(g.id));
+        const dismiss=button('Dismiss',g,locked||g.dismissReason,'dismiss',()=>{
+          if(!window.confirm(`Dismiss ${g.name} permanently? Their progress cannot be recovered. Equipment and unused supplies will return to your bag.`))return false;
+          return onDismiss?.(g.id);
+        });
+        guestList.append(row(g,[recall,dismiss],g.dismissReason));
+      }
+      fragment.append(guestList);
+    }else{
+      const empty=document.createElement('small');empty.className='tavern-manage-hint';
+      empty.textContent='Resting adventurers stay in this room until they rejoin.';fragment.append(empty);
+    }
+    const hire=button('Hire a Novice',null,locked||m.activeCount>=m.rosterMax,'hire',()=>onHire?.());
+    hire.className='tavern-hire';
+    fragment.append(hire);
+    if(!locked&&m.activeCount>=m.rosterMax){const hint=document.createElement('small');hint.className='tavern-manage-hint';hint.textContent='Free an active slot to rejoin or hire an adventurer.';fragment.append(hint);}
+    manageBody.replaceChildren(fragment);
+    if(focused){
+      const restore=[...manageBody.querySelectorAll('button')].find(b=>b.dataset.tavernAction===focusKey&&!b.disabled);
+      (restore??manageBody).focus({preventScroll:true});
+    }
+    manageBody.scrollTop=top;
+  }
   function setPickerStatus(){
-    pickerStatus.textContent=picker.value?'Controlling '+picker.selectedOptions[0].textContent+'.'
+    const resting=picker.selectedOptions[0]?.parentElement?.label==='Resting adventurers';
+    wardrobe.disabled=Boolean(resting);
+    wardrobe.title=resting?'Rejoin the active roster to change this adventurer’s outfit.':'';
+    pickerStatus.textContent=picker.value?'Controlling '+picker.selectedOptions[0].textContent+(resting?' · Tavern only':'.')
       :picker.options.length>1?'Choose an adventurer to control.':'No adventurers in the Tavern.';
   }
   function resetPicker(){
     picker.replaceChildren(new Option('Spectate / choose adventurer',''));
     picker.disabled=true;
+    wardrobe.disabled=false;wardrobe.title='';
     pickerStatus.textContent='Opening the Tavern.';
   }
   picker.addEventListener('change',()=>{
@@ -95,6 +183,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   wardrobe.addEventListener('click',()=>{
     if(view.hidden)return;
     const controlled = picker.value && getCharacters()?.find(c=>guestHandles.get(c.id)===picker.value);
+    if(picker.value&&!controlled)return;
     onWardrobe?.({preferred:controlled?.id,tavernLimit:unfittedTavernAppearance});
   });
   let opener, iframe, timer, rosterTimer, sentRoster, ready=false, guestOptions='', guestSequence=0;
@@ -105,17 +194,27 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     return guestHandles.get(key);
   }
   function syncRoster(){
-    if(!iframe||view.hidden||!ready)return;
-    const guests=tavernRoster(getCharacters(),guestId);
+    if(view.hidden)return;
+    syncManage();
+    if(!iframe||!ready)return;
+    const active=getCharacters()??[];
+    const resting=getResting?.()??[];
+    const restingIds=new Set(resting.map(c=>c.id));
+    const roster=[...active,...resting];
+    const guests=tavernRoster(roster,guestId).map((record,i)=>
+      restingIds.has(roster[i].id)?{...record,resting:true}:record);
     const signature=JSON.stringify(guests);
     if(signature===sentRoster)return;
     sentRoster=signature;
-    const options=guests.map(g=>[g.id,g.name+(hasNativeTavernBody(g.job,g.sex)?'':' (Outfit not fitted)')]), choices=JSON.stringify(options);
+    const options=guests.map(g=>[g.id,g.name+(hasNativeTavernBody(g.job,g.sex)?'':' (Outfit not fitted)'),Boolean(g.resting)]), choices=JSON.stringify(options);
     if(choices!==guestOptions){
       guestOptions=choices;
       const current=picker.value;
+      const activeGroup=document.createElement('optgroup'),restingGroup=document.createElement('optgroup');
+      activeGroup.label='Active adventurers';restingGroup.label='Resting adventurers';
+      for(const [id,name,resting] of options)(resting?restingGroup:activeGroup).append(new Option(name,id));
       picker.replaceChildren(new Option('Spectate / choose adventurer',''),
-        ...options.map(([id,name])=>new Option(name,id)));
+        ...[activeGroup,restingGroup].filter(group=>group.children.length));
       if(guests.some(g=>g.id===current))picker.value=current;
     }
     picker.disabled=iframe.inert||!guests.length;
@@ -126,7 +225,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     if(view.hidden)return;
     clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;ready=false;view.hidden=true;
     document.body.classList.remove('tavern-map-open');
-    controls.hidden=true;resetPicker();guestOptions='';slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
+    controls.hidden=true;resetPicker();guestOptions='';sentManage=null;manage.hidden=true;manage.open=false;slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
     opener?.removeAttribute('aria-current');
     if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
     opener=null;
@@ -134,10 +233,15 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   window.addEventListener('message',ev=>{
     if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
-      ready=true;syncRoster();
+      sentRoster=null;ready=true;syncRoster();
       if(!rosterTimer)rosterTimer=setInterval(syncRoster,500);
     } else if(ev.data.type==='roster-applied'){
       clearTimeout(timer);status.hidden=true;iframe.inert=false;picker.disabled=picker.options.length<2;
+      if(picker.value)picker.dispatchEvent(new Event('change'));
+    } else if(ev.data.type==='select'&&typeof ev.data.id==='string'&&!picker.disabled){
+      if(!Array.from(picker.options).some(o=>o.value===ev.data.id&&o.value))return;
+      picker.value=ev.data.id;
+      picker.dispatchEvent(new Event('change'));
     } else if(ev.data.type==='exit')close();
   });
   exit.addEventListener('click',()=>close());
@@ -150,13 +254,13 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       opener=trigger;
       opener?.setAttribute('aria-current','location');
       status.hidden=false;status.textContent='Opening the Tavern…';
-      resetPicker();controls.hidden=false;
+      resetPicker();controls.hidden=false;syncManage();
       iframe=document.createElement('iframe');
       iframe.title='Tavern map';
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b5d90b81d125e778';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=b5d90b81d125e778&hearthRoster=2';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

@@ -35,7 +35,12 @@ export function farmProgressKey(state) {
 export function savedProgressKey(state) {
   return JSON.stringify([farmProgressKey(state),state.inventory,state.milestones,state.parties,
     state.bounties,state.achievements,state.guild,state.friends,state.collection,state.mvpRewards,
-    state.characters.map(c=>[c.id,c.name,c.job,c.attributes,c.skills,c.skillPointCarry,c.techniques?.slots,c.techniques?.ranks,
-      c.manualHotbar,c.activeSkills,c.autoBuffs,c.autoBuffEnabled,c.autoSkillTraining,c.buildId,c.skillTrainingPreset,c.element,c.assignment,c.tactics,
-      c.autoBattle,c.supplies,c.travelPack,c.potionPriority,c.appearance,c.gear,c.equipment,c.card,c.cardStars,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius])]);
+    state.characters.map(characterProgress),
+    state.tavern ? [state.tavern.lastAdventurerNumber,state.tavern.guests.map(c=>[
+      c.level,c.exp,c.jobLevel,c.jobExp,c.jobCatchUp,c.potions,characterProgress(c)
+    ])] : null]);
 }
+
+const characterProgress=c=>[c.id,c.name,c.job,c.attributes,c.skills,c.skillPointCarry,c.techniques?.slots,c.techniques?.ranks,
+  c.manualHotbar,c.activeSkills,c.autoBuffs,c.autoBuffEnabled,c.autoSkillTraining,c.buildId,c.skillTrainingPreset,c.element,c.assignment,c.tactics,
+  c.autoBattle,c.supplies,c.travelPack,c.potionPriority,c.appearance,c.gear,c.equipment,c.card,c.cardStars,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius];

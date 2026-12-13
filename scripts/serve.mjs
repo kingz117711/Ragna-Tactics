@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webcrypto } from 'node:crypto';
-import { rewriteTavernRoom, TAVERN_ROOM_URL } from './tavern-overflow.mjs';
+import { prepareTavern, TAVERN_ROOM_URL } from './tavern-overflow.mjs';
 import { validateUsername, validatePassword, validateEmail } from '../src/auth.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -221,7 +221,7 @@ http.createServer(async (req, res) => {
     let body = await readFile(file);
     if (path === TAVERN_ROOM_URL) {
       try {
-        body = rewriteTavernRoom(body.toString('utf8'));
+        body = prepareTavern(body.toString('utf8'));
       } catch (err) {
         console.error(err.message);
         res.writeHead(500, { 'Cache-Control': 'no-store' });

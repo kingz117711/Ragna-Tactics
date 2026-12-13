@@ -13,7 +13,7 @@ const retained=['id','name','sex','job','level','jobLevel','attributes','skills'
  'pet','techniques','element','mapId','x','y','hp','sp','status','partyId','potions','supplies','travelPack',
  'potionPriority','tactics','autoBattle','supplyBuffs','skillTimers','cooldown','attackTimer','buffTimer','buffAtk','rangerUnlimit'];
 export function soloRoster(envelope,kind,leaderId,{perPotionCarry=false}={}) {
- if(!Object.hasOwn(soloSources,kind)||!/^c[1-5]$/.test(leaderId))throw Error('Unknown solo encounter or leader.');
+ if(!Object.hasOwn(soloSources,kind)||!/^c[1-9]\d{0,3}$/.test(leaderId))throw Error('Unknown solo encounter or leader.');
  const {mapId,field,kind:bossKind}=soloSources[kind];
  // The verifier uses the same catalogue as the versioned save reader.
  installSoloMvpCards(CARDS);

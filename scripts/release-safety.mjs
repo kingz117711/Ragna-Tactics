@@ -13,11 +13,13 @@ const nodeTests = [
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
   'cooperative-offline-replay', 'cloudflare-worker',
   'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
-  'wardrobe-legacy-look-recovery',
+  'wardrobe-legacy-look-recovery', 'tavern-overflow-build', 'tavern-fit-note', 'tavern', 'tavern-cloud-compat', 'auto-battle',
 ].map(name => `tests/${name}.test.js`);
 const browserTests = [
   'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',
   'mobile-tavern-map-dock', 'wardrobe-legacy-look-recovery',
+  'tavern-preview-access', 'tavern-hearth', 'tavern-viewport',
+  'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
 ].map(name => `tests/browser/${name}.spec.js`);
 const files = target === 'unit' ? nodeTests : target === 'browser' ? browserTests : null;
 if (!files) throw new Error('Usage: node scripts/release-safety.mjs [unit|browser]');

@@ -9,6 +9,7 @@ import {setExpandedSkillTrainingAdmission} from '../../src/skill-training.js';
 import {SKILL_RANK_ROW_PREFIX,hasSkillRankPrefix} from '../../src/skill-rank-save-protocol.js';
 import {SUPPLY_CATALOG,carriedSupply} from '../../src/travel-supplies.js';
 import {POTION_CARRY_PREFIX,hasPotionCarryPrefix} from '../../src/potion-carry-protocol.js';
+import {unwrapTavernRow,tavernRowMarker,TAVERN_RELOAD,hasTavernPrefix,hasTavernState} from '../../src/tavern-save-protocol.js';
 // Start/end persistence. A Durable Object owns volatile simulation
 // for one signed-in account/boss; D1 only keeps admission and final receipt.
 import {readStoredEnvelope,MAX_ENVELOPE_BYTES,TRAVEL_PACK_PREFIX} from '../worker.js';
@@ -25,7 +26,7 @@ import {decodeSave,encodeSave} from '../../src/persistence.js';
 // rank generation through automatic training. Admit new ranks in the game.
 setExpandedSkillTrainingAdmission(false);
 const usesFieldReader=input=>input?.fieldCardSaveProtocol===1&&input?.gearEnchantProtocol===1;
-const readSoloEnvelope=raw=>readStoredEnvelope(hasFieldCardPrefix(raw)?raw.slice(FIELD_CARD_ROW_PREFIX.length):raw);
+const readSoloEnvelope=readStoredEnvelope;
 const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw)||hasGearEnchantPrefix(raw)||hasFieldCardPrefix(raw);
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const textEncoder=new TextEncoder();
@@ -59,7 +60,7 @@ export async function soloStartEnd(request,env,authenticate){
  catch{return reply({error:'invalid action'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return reply({error:'invalid action'},400);
  const [_,kind,action]=m,stub=env.SOLO_MVP.get(env.SOLO_MVP.idFromName(JSON.stringify([user.id,kind])));
- return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',catchUpReader:new URL(request.url).searchParams.get(JOB_CATCH_UP_READER)==='1',kind,action,input})});
+ return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',catchUpReader:new URL(request.url).searchParams.get(JOB_CATCH_UP_READER)==='1',tavernReader:new URL(request.url).searchParams.get('tavernProtocol')==='1',kind,action,input})});
 }
 
 const generationFor=row=>(row?.generation??0)+1;
@@ -107,7 +108,7 @@ export class SoloStartEnd {
   this.serial=run.catch(()=>{});
   return run;
  }
- async apply({owner,ownerUsername,armoryReader=false,catchUpReader=false,kind,action,input}){
+ async apply({owner,ownerUsername,armoryReader=false,catchUpReader=false,tavernReader=false,kind,action,input}){
   const {DB:db}=this.env;
   if(action==='settle'&&typeof input.id==='string'){
    const prior=await db.prepare('SELECT result FROM solo_mvp_attempts WHERE owner=? AND kind=? AND id=?').bind(owner,kind,input.id).first();
@@ -116,7 +117,7 @@ export class SoloStartEnd {
   let row=await db.prepare('SELECT * FROM solo_mvp_attempts WHERE owner=? AND kind=? ORDER BY generation DESC LIMIT 1').bind(owner,kind).first();
   if(row&&!row.result&&!catchUpReader&&JSON.parse(row.roster).requiresCatchUpReader)return reply({error:JOB_CATCH_UP_RELOAD},428);
   if(action==='start'){
-   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol','fieldCardSaveProtocol'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
+   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol','fieldCardSaveProtocol'].includes(k))||!/^c[1-9]\d{0,3}$/.test(input.leader??'')||
       (!Number.isSafeInteger(input.saveRevision)||input.saveRevision<1)||
       (input.gearEnchantProtocol!==undefined&&input.gearEnchantProtocol!==1)||
       (input.restart!==undefined&&(input.restart!==true||input.nextAfter!==undefined)))return reply({error:'invalid start'},400);
@@ -129,9 +130,11 @@ export class SoloStartEnd {
     if(!current||current.updated_at!==input.saveRevision)return reply({error:'confirm the current cloud save first'},409);
     if(hasFieldCardPrefix(current.envelope)&&!usesFieldReader(input))return reply({error:'Reload the game before starting this encounter.'},428);
     if(hasGearEnchantPrefix(current.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before starting this encounter.'},428);
+    if(hasTavernPrefix(current.envelope)&&!tavernReader)return reply({error:TAVERN_RELOAD},428);
     try{const read=await readSoloEnvelope(current.envelope);
       if(!armoryReader&&needsArmoryReader(read.state))return reply({error:ARMORY_RELOAD},428);
       if(!catchUpReader&&hasJobCatchUp(read.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
+      if(!tavernReader&&hasTavernState(read.state))return reply({error:TAVERN_RELOAD},428);
       roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});
       // Pin admission, never the ledger: payout must use the latest checkpoint.
       if(hasJobCatchUp(read.state))roster.requiresCatchUpReader=true;}
@@ -250,6 +253,7 @@ export class SoloStartEnd {
   const candidate=await readSoloEnvelope(save.envelope);
   if(!armoryReader&&needsArmoryReader(candidate.state))return reply({error:ARMORY_RELOAD},428);
   if(!catchUpReader&&hasJobCatchUp(candidate.state))return reply({error:JOB_CATCH_UP_RELOAD},428);
+  if(!tavernReader&&hasTavernState(candidate.state))return reply({error:TAVERN_RELOAD},428);
   const at=save.saved_at+1;
   let nextEnvelope=candidate;
   if(nativeHandoff){
@@ -281,13 +285,13 @@ export class SoloStartEnd {
   nextEnvelope.savedAt=at;
   const newGear=needsForgeGearReader(nextEnvelope.state)||needsArmoryReader(nextEnvelope.state);
   if(newGear&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
-  const generation=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
-    save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'');
+  const generation=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:unwrapTavernRow(save.envelope).startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||unwrapTavernRow(save.envelope).startsWith('rt-card-v2:')?'rt-card-v2:':
+    unwrapTavernRow(save.envelope).startsWith('rt-card-v1:')?'rt-card-v1:':'');
   const protectedRank=generation===FIELD_CARD_ROW_PREFIX||generation===GEAR_ENCHANT_ROW_PREFIX||generation===SKILL_RANK_ROW_PREFIX;
   const catchUp=hasJobCatchUp(nextEnvelope.state);
   if(!protectedRank&&(catchUp||needsExpandedSkillReader(nextEnvelope.state)))return reply({error:'new save data requires a compatible checkpoint'},428);
-  const prefix=!catchUp?generation:generation===FIELD_CARD_ROW_PREFIX?CATCH_UP_FIELD_PREFIX:
-    generation===GEAR_ENCHANT_ROW_PREFIX?CATCH_UP_GEAR_PREFIX:CATCH_UP_RANK_PREFIX;
+  const prefix=tavernRowMarker(save.envelope,nextEnvelope.state)+(!catchUp?generation:generation===FIELD_CARD_ROW_PREFIX?CATCH_UP_FIELD_PREFIX:
+    generation===GEAR_ENCHANT_ROW_PREFIX?CATCH_UP_GEAR_PREFIX:CATCH_UP_RANK_PREFIX);
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);
   if(save.envelope.includes('rt-gzip-v1:')){

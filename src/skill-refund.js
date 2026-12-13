@@ -1,3 +1,4 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 // Earned job pools stay separate after a full refund. Novice training is
 // retained on promoted characters; a Novice can reset their own job.
 import {JOBS} from './data.js';
@@ -34,7 +35,7 @@ export function skillRefundQuote(c){
   const refund=skillRefundProgress({...c,skills:kept,skillRefundJob:c.job});
   return {...refund,kept,key:JSON.stringify([c.id,c.job,c.jobLevel,c.skillPointCarry??null,c.skillRefundJob??null,previous])};
 }
-export const hasSkillRefund=state=>Array.isArray(state?.characters)&&state.characters.some(c=>Object.hasOwn(c??{},'skillRefundJob'));
+export const hasSkillRefund=state=>ownedRoster(state).some(c=>Object.hasOwn(c??{},'skillRefundJob'));
 export function validSkillRefund(c){
   if(!Object.hasOwn(c??{},'skillRefundJob'))return true;
   if(c.skillRefundJob!==c.job||!Object.hasOwn(JOBS,c.job)||!Number.isSafeInteger(c.jobLevel)||c.jobLevel<1||c.jobLevel>JOBS[c.job].jobLevelCap)return false;

@@ -9,6 +9,7 @@
 import { MAPS, JOBS, MONSTERS, monsterMaxHp, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
   ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT, jobIsSelectable } from './data.js';
 import { availablePoints, statRaiseCost, log, stats } from './sim.js';
+import {lastAdventureNumber, MAX_ADVENTURE_NUMBER} from './tavern-adventure-ids.js';
 
 export { MAX_BASE_LEVEL };
 
@@ -208,10 +209,13 @@ export function unlockMilestones(s) {
   return null;
 }
 export function fillRoster(s) {
+  let number=lastAdventureNumber(s);
+  if (number + Math.max(0,5-s.characters.length) > MAX_ADVENTURE_NUMBER) return 'The adventurer ID limit has been reached.';
   while (s.characters.length < 5) {
-    const id = 'c' + (s.characters.length + 1);
+    const id = 'c' + (++number);
     s.characters.push(recruitCharacter(s, id));
   }
+  if (s.tavern) s.tavern.lastAdventurerNumber=number;
   log(s, 'GM: roster filled to five adventurers.');
   return null;
 }

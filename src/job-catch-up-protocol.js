@@ -1,8 +1,9 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 // Reader capability is deliberately separate from the simulation so account
 // transport can negotiate a protected save without initializing game logic.
 export const JOB_CATCH_UP_READER='jobCatchUpReader';
 export const JOB_CATCH_UP_RELOAD='Reload the game before opening or syncing earlier-job training.';
-export const hasJobCatchUp=state=>Array.isArray(state?.characters)&&state.characters.some(c=>Object.hasOwn(c??{},'jobCatchUp'));
+export const hasJobCatchUp=state=>ownedRoster(state).some(c=>Object.hasOwn(c??{},'jobCatchUp'));
 
 // Keep the same fixed-width rt-card-v family as v6/v7/v8. Older Workers
 // reject unknown generations in their atomic write/delete predicates, even

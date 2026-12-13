@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from '../src/cloud-save-progress.js';
+import {encodeSave,decodeSave} from '../src/persistence.js';
 import {createGame,command,tick} from '../src/sim.js';
 
 test('native warning exists only while newer meaningful progress lacks acknowledgement',()=>{
@@ -28,4 +29,22 @@ test('idle frames leave progress unchanged, but farming, spending and accepted c
   initial.exp+=5;assert.notEqual(farmProgressKey(state),idle);
   const earned=farmProgressKey(state);state.inventory.items.red_potion++;
   assert.notEqual(farmProgressKey(state),earned);
+});
+
+test('dismissing an empty guest is durable progress even when inventory is unchanged',()=>{
+  const initial=createGame(826);
+  initial.characters[0].potions=0;
+  initial.milestones.expeditionStep=3;
+  assert.equal(command(initial,{type:'tavern-store',id:'c1'}),null);
+  const {state}=decodeSave(encodeSave(initial));
+  const before=savedProgressKey(state),inventory=structuredClone(state.inventory);
+  const target=new EventTarget(),guard=createCloudSaveGuard(target);
+  guard.enable(true);
+  assert.equal(command(state,{type:'tavern-dismiss',id:'c1'}),null);
+  assert.deepEqual(state.inventory,inventory);
+  if(savedProgressKey(state)!==before)guard.change();
+  assert.equal(guard.pending,true);
+  assert.equal(target.dispatchEvent(new Event('beforeunload',{cancelable:true})),false);
+  guard.confirm(guard.revision);
+  assert.equal(target.dispatchEvent(new Event('beforeunload',{cancelable:true})),true);
 });

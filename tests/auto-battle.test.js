@@ -331,3 +331,92 @@ test('Monk auto priority skips Chain Combo until Trifecta opens it',()=>{
   assert.ok(seen.length>=2,JSON.stringify(seen));
   assert.deepEqual(seen.slice(0,2),['raging_trifecta','chain_combo']);
 });
+
+// ---------------------------------------------------------------------------
+// Auto chase retargeting: a far lock must not walk past clearly closer mobs.
+// ---------------------------------------------------------------------------
+test('an auto chase abandons a far lock for a clearly closer mob on a clear path', () => {
+  const mapId = 'hugel-woods';
+  const { s, c, mob: far } = duel({ job: 'sniper', level: 100, mapId, slots: ['double_strafe'], gap: 40 });
+  const spot = MAPS[mapId].deploy;
+  for (let i = 0; i < 5; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, far.id, 'the far mob should be locked first');
+  const near = { ...far, id: 'm999001', x: spot.x, y: spot.y + 34, home: { x: spot.x, y: spot.y + 34 },
+    hp: 1e9, timer: 1e9, statuses: {} };
+  s.maps[mapId].monsters.push(near);
+  for (let i = 0; i < 20; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, near.id,
+    'the chase should switch to the closer mob instead of walking to the far one');
+  assert.ok(Math.hypot(c.x - near.x, c.y - near.y) < Math.hypot(c.x - far.x, c.y - far.y),
+    'the character should end up nearer to the mob it is now chasing');
+});
+
+test('a nearly tied mob does not steal the chase, a clearly closer one does', () => {
+  const mapId = 'hugel-woods';
+  const { s, c, mob: far } = duel({ job: 'sniper', level: 100, mapId, slots: ['double_strafe'], gap: 40 });
+  const spot = MAPS[mapId].deploy;
+  const add = (id, dy) => {
+    const mob = { ...far, id, x: spot.x, y: spot.y + dy, home: { x: spot.x, y: spot.y + dy },
+      hp: 1e9, timer: 1e9, statuses: {} };
+    s.maps[mapId].monsters.push(mob);
+    return mob;
+  };
+  for (let i = 0; i < 5; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  const first = add('m999001', 34);
+  for (let i = 0; i < 5; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, first.id, 'the clearly closer mob should take over the chase');
+  const tied = add('m999002', 33.2);
+  for (let i = 0; i < 10; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, first.id,
+    'a mob less than 1.25 units nearer must not flip the lock back and forth');
+  const clearer = add('m999003', 30);
+  for (let i = 0; i < 8; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, clearer.id, 'a clearly nearer mob should still win the chase');
+});
+
+test('a manual focus keeps its target while a closer mob walks up', () => {
+  const mapId = 'hugel-woods';
+  const { s, c, mob: far } = duel({ job: 'sniper', level: 100, mapId, slots: ['double_strafe'], gap: 14 });
+  const spot = MAPS[mapId].deploy;
+  assert.equal(command(s, { type: 'focus', ids: [c.id], targetId: far.id }), null);
+  const near = { ...far, id: 'm999002', x: spot.x, y: spot.y - 10, home: { x: spot.x, y: spot.y - 10 },
+    hp: 1e9, timer: 1e9, statuses: {} };
+  s.maps[mapId].monsters.push(near);
+  assert.ok(Math.hypot(c.x - near.x, c.y - near.y) < Math.hypot(c.x - far.x, c.y - far.y),
+    'sanity: the new mob is closer than the focused target');
+  for (let i = 0; i < 60; i++) tick(s, STEP, { idleMaps: idleMaps(mapId) });
+  assert.equal(c.targetId, far.id, 'a player-issued focus must never be stolen by auto retargeting');
+});
+
+for (const [job,level,slots] of [['swordsman',50,['bash']],['sniper',100,['double_strafe']]]) {
+  for (const order of ['middle-first','nearest-first']) {
+    test(`${job} during cooldown chooses the nearest eligible new target (${order})`,()=>{
+      const mapId='hugel-woods';
+      const {s,c,mob:far,st}=duel({job,level,mapId,slots,gap:36});
+      const make=(id,dy)=>({...far,id,x:c.x,y:c.y+dy,home:{x:c.x,y:c.y+dy},statuses:{}});
+      const near=make('m999011',21), middle=make('m999012',22);
+      const dead=make('m999013',8);dead.hp=0;dead.respawn=60;
+      const mvp=make('m999014',6);mvp.isFieldMvp=true;
+      assert.ok(21>st.range,JSON.stringify({range:st.range}));
+      assert.ok(22-21<1.25,'both qualify against the far lock but not each other');
+      s.maps[mapId].monsters=[far,dead,mvp,...(order==='middle-first'?[middle,near]:[near,middle])];
+      Object.assign(c,{targetId:far.id,attackTimer:1.5,tactics:{...c.tactics,autoSkill:false}});
+      tick(s,STEP,{idleMaps:idleMaps(mapId)});
+      assert.ok(c.attackTimer>0,'first frame still in basic cooldown');
+      assert.equal(c.targetId,near.id);
+      for(let i=0;i<5;i++)tick(s,STEP,{idleMaps:idleMaps(mapId)});
+      assert.equal(c.targetId,near.id,'old middle target cannot steal the new lock');
+    });
+  }
+}
+
+test('lowest HP keeps its existing chase while on cooldown',()=>{
+  const mapId='hugel-woods';
+  const {s,c,mob:far}=duel({job:'sniper',level:100,mapId,slots:['double_strafe'],gap:36});
+  far.hp=2000;
+  const nearer={...far,id:'m999021',x:c.x,y:c.y+20,home:{x:c.x,y:c.y+20},hp:100000};
+  s.maps[mapId].monsters.push(nearer);
+  Object.assign(c,{targetId:far.id,attackTimer:1.5,tactics:{...c.tactics,autoSkill:false,targetPref:'lowest'}});
+  tick(s,STEP,{idleMaps:idleMaps(mapId)});
+  assert.equal(c.targetId,far.id);
+});

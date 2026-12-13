@@ -1,0 +1,45 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+for(const width of [390,1440]) test(`rest, reload and rejoin from the real Tavern at ${width}px`,async({page})=>{
+ test.setTimeout(75000);
+ const state=createGame(616);
+ state.characters[0].name='Roster QA';
+ Object.assign(state.characters[0],{level:35,job:'swordsman',exp:240});
+ state.characters[0].gear.weapon={uid:'roster-sword',itemId:'sword_1101',refine:10,saleLocked:true,cards:[],affixes:[]};
+ await page.setViewportSize({width,height:width===390?844:900});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('https://**',r=>r.abort());
+ await page.addInitScript(raw=>{
+   if(window.top!==window)return;
+   if(sessionStorage.getItem('tavern-app-seeded'))return;
+   sessionStorage.setItem('tavern-app-seeded','1');localStorage.setItem('ragna-tactics:save:v1',raw);
+ },encodeSave(state));
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/?skip-login=1&tavern-preview=1');
+ const open=async()=>{
+   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+   await page.getByRole('group',{name:'Main tabs'}).getByRole('button',{name:'Tavern',exact:true}).click();
+   await page.getByText('Manage roster',{exact:true}).click();
+ };
+ await open();
+ const panel=page.getByRole('region',{name:'Tavern roster management'});
+ const canvas=page.frameLocator('.private-tavern iframe').locator('#canvas');
+ await expect(canvas).toHaveAttribute('data-painted','2',{timeout:28000});
+ await panel.getByRole('button',{name:'Rest at Tavern: Roster QA'}).click();
+ await expect(canvas).toHaveAttribute('data-resting-count','1');
+ await expect(panel.getByRole("button",{name:"Dismiss: Roster QA"})).toBeDisabled();
+ await expect(canvas).toHaveAttribute('data-painted','2');
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
+ await expect.poll(async()=> (await read()).tavern?.guests?.[0]?.gear?.weapon?.uid).toBe('roster-sword');
+ await page.reload();
+ await open();
+ await expect(canvas).toHaveAttribute('data-resting-count','1');
+ await expect(panel.getByRole("button",{name:"Dismiss: Roster QA"})).toBeDisabled();
+ await panel.getByRole('button',{name:'Rejoin: Roster QA'}).click();
+ await expect(canvas).toHaveAttribute('data-resting-count','0');
+ await expect.poll(async()=> (await read()).characters.find(c=>c.id==='c1')?.gear?.weapon?.refine).toBe(10);
+ const saved=(await read()).characters.find(c=>c.id==='c1');
+ expect(saved.level).toBe(35);expect(saved.exp).toBe(240);expect(saved.gear.weapon.saleLocked).toBe(true);
+ expect(errors).toEqual([]);
+});

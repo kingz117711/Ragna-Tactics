@@ -10,6 +10,8 @@ export function buildLifecycleRoster(s,id) {
   if(id==='thanatos-tower'){
     // Legacy test roster entitlement lets us recruit the four required bodies.
     s.milestones.legacyRosterLimit=4;
+    // Hiring beyond the free first recruit costs Zeny; the fixture only needs bodies.
+    s.inventory.zeny=Math.max(s.inventory.zeny,100000);
     for(let i=s.characters.length;i<4;i++)assert.equal(command(s,{type:'recruit',name:'Raid test '+(i+1)}),null);
     assert.equal(command(s,{type:'party',ids:s.characters.map(c=>c.id)}),null);
   }

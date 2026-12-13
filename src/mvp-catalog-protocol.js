@@ -1,3 +1,4 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 // Standalone Worker/client vocabulary. No switches or simulation imports.
 import {CARD_STAR_COSTS} from './card-stars.js';
 export const MVP_CATALOG_PROTOCOL=2;
@@ -13,7 +14,7 @@ export function needsMvpCatalog(state){
  return keyed(i?.cards)||keyed(i?.rankedCards)||keyed(state?.collection?.cards)||
    fields(i?.socketed).concat(fields(i?.rankedSocketed)).some(k=>id(k.split('/')[1]))||
    keyed(i?.cardAlbum?.deposits)||values(i?.cardAlbum?.decks).some(keyed)||
-   array(i?.gearItems).some(gear)||array(state?.characters).some(c=>id(c?.card)||values(c?.gear).some(gear));
+   array(i?.gearItems).some(gear)||ownedRoster(state).some(c=>id(c?.card)||values(c?.gear).some(gear));
 }
 
 // Count equivalent original copies across legal holdings. A public save can
@@ -44,7 +45,7 @@ function reservedUnits(state){
  }
  const gearUnits=item=>array(item?.cards).forEach((card,index)=>add(card,item.cardStars?.[index]??0));
  array(inventory.gearItems).forEach(gearUnits);
- for(const char of array(state?.characters)){
+ for(const char of ownedRoster(state)){
   add(char?.card,char?.cardStars??0);
   values(char?.gear).forEach(gearUnits);
  }

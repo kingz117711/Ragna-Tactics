@@ -1,3 +1,4 @@
+import {ownedRoster} from './tavern-save-protocol.js';
 import { CARD_STAR_COSTS } from './card-stars.js';
 // Proof only. Reserve a separate revision from the server-awarded MVP ledger.
 const NEW_IDS=new Set(['ferus','uzhas']);
@@ -14,7 +15,7 @@ export function saveNeedsFieldCardReader(state){
  return keyed(inv?.cards)||keyed(inv?.rankedCards)||keyed(state?.collection?.cards)||
   keys(inv?.socketed).concat(keys(inv?.rankedSocketed)).some(key=>known(key.split('/')[1]))||
   keyed(inv?.cardAlbum?.deposits)||values(inv?.cardAlbum?.decks).some(keyed)||
-  list(inv?.gearItems).some(gearHas)||list(state?.characters).some(c=>known(c?.card)||values(c?.gear).some(gearHas));
+  list(inv?.gearItems).some(gearHas)||ownedRoster(state).some(c=>known(c?.card)||values(c?.gear).some(gearHas));
 }
 
 // A row once marked must stay protected even if the last copy is destroyed
@@ -49,7 +50,7 @@ function fieldUnits(state){
  }
  const gearUnits=item=>list(item?.cards).forEach((card,index)=>add(card,item.cardStars?.[index]??0));
  list(inventory.gearItems).forEach(gearUnits);
- for(const char of list(state?.characters)){
+ for(const char of ownedRoster(state)){
   add(char?.card,char?.cardStars??0);
   values(char?.gear).forEach(gearUnits);
  }

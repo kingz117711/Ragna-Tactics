@@ -9,7 +9,7 @@ for (const width of [1440,390]) {
     page.on('request',r=>{if(/\/assets\/tavern-[a-f\d]+\//.test(r.url()))roomRequests.push(r.url());});
     await page.goto('/?skip-login=1&tavern-preview=1');
     await expect(page.locator('#loading')).toBeHidden({timeout:30000});
-    const open=page.getByRole('button',{name:'Tavern',exact:true});
+    const open=page.locator('#tavern-button');
     const mapButton=page.locator('#map-list .map-region').first();
     await expect(open).toBeVisible();
     expect(roomRequests).toEqual([]);

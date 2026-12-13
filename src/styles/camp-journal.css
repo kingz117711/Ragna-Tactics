@@ -195,3 +195,78 @@
   .tavern-roster-controls p { grid-column:1/-1; }
   .tavern-roster-controls label strong { font-size:13px; }
 }
+
+/* Give the room an uninterrupted view without changing field preferences. */
+body.tavern-map-open :is(#expedition-sidebar,.bottom-dock,.chat-box,#sidebar-toggle) { display:none; }
+body.tavern-map-open .battlefield {
+  inset:var(--top-bar-h) 0 0;
+  min-height:0;
+  transition:none;
+}
+body.tavern-map-open .private-tavern > header,
+body.tavern-map-open .roster-panel {
+  background:linear-gradient(115deg,#2e1e21f5,#1e1820e8);
+  border:1px solid #bf8c56;
+  border-radius:14px;
+  color:#f8e5c5;
+  box-shadow:0 5px 20px #160c1480;
+}
+body.tavern-map-open .private-tavern > header { padding:5px 6px 5px 14px; }
+body.tavern-map-open .tavern-tools button {
+  border:1px solid #99714e;
+  border-radius:9px;
+  background:#422d2b;
+  color:#fff1d3;
+}
+body.tavern-map-open .tavern-tools [data-tavern-wardrobe] {
+  background:linear-gradient(#ffe6ad,#dca360);
+  color:#39211c;
+  font-weight:700;
+}
+body.tavern-map-open .tavern-tools button:hover { filter:brightness(1.2); }
+body.tavern-map-open .roster-panel {
+  inset:calc(var(--top-bar-h) + 10px) 10px auto auto;
+  width:clamp(214px,19vw,290px);
+  height:auto;
+  padding:10px;
+}
+body.tavern-map-open .tavern-roster-controls label span { display:none; }
+body.tavern-map-open .tavern-roster-controls label strong { color:#ffdfaa; font:600 16px Georgia,serif; }
+body.tavern-map-open .tavern-roster-controls p { color:#e2cbae; }
+body.tavern-map-open #tavern-control { color:#fff4db; background:#2c1d1e; border-color:#936f4a; }
+@media(max-width:680px){
+  body.tavern-map-open .battlefield { bottom:86px; }
+  body.tavern-map-open .roster-panel { inset:auto 0 0; width:100%; height:86px; border-radius:0; }
+  body.tavern-map-open .tavern-roster-controls label strong { font-size:13px; }
+  body.tavern-map-open .private-tavern > header { padding:3px 4px 3px 10px; }
+}
+
+.tavern-manage[hidden] { display:none; }
+.tavern-manage { min-width:0; }
+.tavern-manage summary { box-sizing:border-box; cursor:pointer; min-height:40px; padding:9px 10px; border:1px solid var(--border-accent); border-radius:var(--radius-sm); color:var(--text); background:var(--surface-card); font-weight:700; }
+.tavern-manage[open] summary { color:var(--accent); }
+.tavern-map-open .roster-panel { overflow-y:auto; overscroll-behavior:contain; }
+@media (min-width:681px) {
+ body.tavern-map-open .roster-panel { max-height:calc(100dvh - var(--top-bar-h, 0px) - 24px); box-sizing:border-box; }
+}
+.tavern-manage-body { display:grid; gap:8px; margin-top:6px; padding:9px; min-width:0; border:1px solid var(--border-accent); border-radius:var(--radius-sm); background:linear-gradient(var(--surface-elevated),var(--surface-elevated)),var(--bg); }
+.tavern-manage-body strong { color:var(--text-secondary); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.tavern-manage-list { display:grid; gap:6px; min-width:0; }
+.tavern-manage-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 8px; min-width:0; }
+.tavern-manage-label { display:grid; min-width:0; gap:2px; font-size:13px; }
+.tavern-manage-label span { overflow-wrap:anywhere; }
+.tavern-manage-label small,.tavern-manage-hint { color:var(--text-secondary); font-size:11px; line-height:1.3; }
+.tavern-manage-row .tavern-manage-hint { grid-column:1/-1; }
+.tavern-manage-actions { display:flex; gap:4px; }
+.tavern-manage-row button,.tavern-hire { min-height:36px; padding:4px 8px; color:var(--text); background:var(--surface-inset); border:1px solid var(--border-accent); border-radius:var(--radius-sm); font-size:12px; cursor:pointer; }
+.tavern-manage-row button:disabled,.tavern-hire:disabled { opacity:.55; cursor:not-allowed; }
+.tavern-hire { min-height:40px; font-weight:700; }
+@media (max-width:680px) {
+ .tavern-map-open .roster-panel { overflow:visible; }
+ .tavern-manage { grid-column:2; grid-row:2; justify-self:end; }
+ .tavern-manage summary { min-height:36px; padding:7px 9px; font-size:12px; white-space:nowrap; }
+ .tavern-roster-controls { grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); }
+ .tavern-roster-controls > p { grid-column:1; grid-row:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+ .tavern-manage-body { position:absolute; left:8px; right:8px; bottom:calc(100% + 5px); box-sizing:border-box; max-height:min(58dvh, calc(100dvh - 140px)); overflow-y:auto; overscroll-behavior:contain; box-shadow:0 8px 28px #0008; }
+ .tavern-manage-row button,.tavern-hire { min-height:44px; }
+}

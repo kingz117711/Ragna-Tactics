@@ -9,11 +9,12 @@ import { GEAR_ITEMS } from '../src/data.js';
 import { transactGearEnchant } from '../src/gear-enchant-transaction.js';
 
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState} from '../src/gear-enchant-save.js';
+import {unwrapTavernRow,tavernRowMarker,hasTavernPrefix} from '../src/tavern-save-protocol.js';
 export {GEAR_ENCHANT_ROW_PREFIX};
 const MAX_BYTES=2_000_000;
 
 export async function commitGearEnchant(db,{
-  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,fieldReader=false,armoryReader=false,catchUpReader=false,now=Date.now(),
+  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,fieldReader=false,armoryReader=false,catchUpReader=false,tavernReader=false,now=Date.now(),
 }){
   if((!(typeof ownerId==='string'&&ownerId)&&!(Number.isSafeInteger(ownerId)&&ownerId>0))||!Number.isInteger(slot)||slot<1||slot>3||
     !Number.isSafeInteger(checkpoint)||checkpoint<=0||checkpoint>=Number.MAX_SAFE_INTEGER||
@@ -23,6 +24,7 @@ export async function commitGearEnchant(db,{
   const row=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?')
     .bind(ownerId,slot,checkpoint).first();
   if(!row)return {ok:false,status:409};
+  if(hasTavernPrefix(row.envelope)&&!tavernReader)return {ok:false,status:428};
   if(hasFieldCardPrefix(row.envelope)!==fieldReader)return {ok:false,status:428};
   const envelope=await readEnvelope(row.envelope);
   if(!armoryReader&&needsArmoryReader(envelope?.state))return {ok:false,status:428};
@@ -34,10 +36,11 @@ export async function commitGearEnchant(db,{
   const state=claim?.state??transactGearEnchant(envelope.state,GEAR_ITEMS,command,authority??{});
   if(!state)return {ok:false,status:422};
   const updated={...envelope,state,savedAt:Math.max(now,envelope.savedAt)};
-  const prefix=hasJobCatchUp(state)?(fieldReader?CATCH_UP_FIELD_PREFIX:CATCH_UP_GEAR_PREFIX):retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
+  const prefix=tavernRowMarker(row.envelope,state)+(hasJobCatchUp(state)?(fieldReader?CATCH_UP_FIELD_PREFIX:CATCH_UP_GEAR_PREFIX):retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX));
   const raw=prefix+JSON.stringify(updated);
   if(new TextEncoder().encode(raw).byteLength>MAX_BYTES)return {ok:false,status:413};
-  const oldBody=row.envelope.startsWith('rt-card-v')?row.envelope.slice(row.envelope.indexOf(':')+1):row.envelope;
+  const oldInner=unwrapTavernRow(row.envelope);
+  const oldBody=oldInner.startsWith('rt-card-v')?oldInner.slice(oldInner.indexOf(':')+1):oldInner;
   const compressed=oldBody.startsWith('rt-gzip-v1:')?await encodeCloudEnvelope(updated):null;
   const storage=compressed?prefix+'rt-gzip-v1:'+compressed.data:raw;
 

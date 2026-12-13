@@ -1,4 +1,5 @@
 import {CARRY_LIMIT,POTION_IDS} from './travel-supplies.js';
+import {ownedRoster,unwrapTavernRow} from './tavern-save-protocol.js';
 
 // v3 is a protected storage generation, not a new save-envelope version.
 // Previous Workers already refuse unknown rt-card-v* rows.
@@ -9,7 +10,7 @@ const PACKED_IDS=new Set(POTION_IDS.filter(id=>id!=='red_potion'));
 export function potionCarryShape(state){
   if(!Array.isArray(state?.characters))return {valid:false,needsUpgrade:false};
   let needsUpgrade=false,exceedsCombined=false;
-  for(const c of state.characters){
+  for(const c of ownedRoster(state)){
     if(!c || typeof c!=='object')return {valid:false,needsUpgrade:false};
     const items=c.supplies;
     if(items===undefined)continue;
@@ -27,5 +28,5 @@ export function potionCarryShape(state){
 }
 
 export function hasPotionCarryPrefix(raw){
-  return typeof raw==='string'&&raw.startsWith(POTION_CARRY_PREFIX);
+  return typeof raw==='string'&&(unwrapTavernRow(raw).startsWith(POTION_CARRY_PREFIX));
 }
