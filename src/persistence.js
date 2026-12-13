@@ -391,7 +391,7 @@ export function validateState(s, migration = null) {
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
     valid(own(TARGET_PREFS, c.tactics.targetPref));
-    valid(c.mapId === null || own(MAPS, c.mapId));
+    valid(c.mapId === null || (own(MAPS, c.mapId) && !MAPS[c.mapId].towerInstance));
     const field = c.mapId ? mapBounds(c.mapId) : lastFieldBounds;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
     if(c.autoSkillTraining!==undefined&&!autoSkillEnabled(c))delete c.autoSkillTraining;

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Challenger Tower · Ragna Tactics</title>
+<link rel="stylesheet" href="preview.css">
+<script type="module" src="preview.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div><small>Ragna Tactics &nbsp; / &nbsp; Arena preview</small><h1>Challenger Tower</h1><a href="combat.html">Try the isolated combat lab ↗</a></div>
+  <div class="controls">
+    <select id="mode" aria-label="Climb"><option value="regular">Regular</option><option value="endless">Endless</option></select>
+    <button id="back" aria-label="Previous floor">−</button>
+    <label>Floor <input type="number" id="floor" min="1" value="1" max="100"></label>
+    <button id="next" aria-label="Next floor">+</button>
+  </div>
+</header>
+<nav aria-label="Jump to a showcase floor"></nav>
+<div id="frame">
+  <canvas aria-label="Tower arena and staged formation. Drag to orbit and tilt or use the camera controls." width="1600" height="940"></canvas>
+  <output role="status">Preparing chamber…</output>
+</div>
+<footer>
+  <div><small id="chapter"></small><h2 id="encounter"></h2><div id="details"></div></div>
+  <div class="controls">
+    <select id="view" aria-label="Stage"></select>
+    <label><input type="checkbox" id="walk"> Walkable area</label>
+    <label id="rotate">Orbit <input id="yaw" type="range" step="0.1" min="-40" max="40" value="-16"></label>
+    <label id="elevation">Tilt <input id="pitch" type="range" step="0.1" min="24" max="54" value="36"></label>
+    <label>Zoom <input id="zoom" type="range" step="0.1" min="80" max="165" value="100"></label>
+    <button id="tour" aria-pressed="false">Auto orbit</button>
+    <button id="reset">Reset view</button>
+  </div>
+</footer>
+</main>
+</body></html>

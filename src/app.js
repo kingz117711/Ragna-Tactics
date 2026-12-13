@@ -2214,10 +2214,28 @@ function guildPanel({expeditions=false}={}) {
     : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Your roster has completed every expedition stage.</p></div>';
 
   if(expeditions){
-    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
+    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button><section class="camp-panel"><h3>Challenger Tower practice</h3><p>Try the unfinished tower with a copy of your adventurers. No rewards or progress are saved; your field assignments continue normally.</p><button data-tower-practice>Choose practice party</button></section></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
   showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
+}
+// A no-settlement practice session receives only a detached snapshot. It does
+// not move real characters, pause field simulation, or write tower progress.
+function towerPracticeParty() {
+  const choices=state.characters.map(c=>{
+    const available=c.hp>0&&c.status!=='down'&&c.order!=='retreat';
+    return `<label style="display:block;margin:.5em 0"><input type="checkbox" data-tower-character value="${esc(c.id)}" ${available?'checked':'disabled'}> ${esc(c.name)} · ${esc(JOBS[c.job]?.name||c.job)} · Lv.${c.level}${available?'':' · unavailable'}</label>`;
+  }).join('');
+  showModal('Challenger Tower practice',`<section class="camp-panel"><p>Select living adventurers. This is a practice copy: no rewards, consumable costs, persistent progress, or changes to field assignments.</p>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter practice</button></section>`,'NO-REWARD PREVIEW');
+}
+function launchTowerPractice() {
+  const ids=[...modal.querySelectorAll('[data-tower-character]:checked')].map(el=>el.value);
+  const chosen=state.characters.filter(c=>ids.includes(c.id)&&c.hp>0&&c.status!=='down'&&c.order!=='retreat');
+  if(!chosen.length||chosen.length>5||chosen.length!==ids.length){$('tower-practice-error').textContent='Select one to five available adventurers.';return;}
+  const guild=structuredClone({characters:chosen,parties:state.parties,inventory:state.inventory});
+  showModal('Challenger Tower practice',`<p>Practice copy only · no rewards, saved progress, or changes to your active guild. Close this window to leave.</p><iframe id="tower-practice-frame" title="Challenger Tower practice" src="./src/challenger-tower/combat.html" style="display:block;width:100%;height:min(75vh,850px);border:1px solid #66584a"></iframe>`,'NO-REWARD PREVIEW');
+  const frame=$('tower-practice-frame');
+  frame.addEventListener('load',()=>frame.contentWindow?.postMessage({type:'tower-preview-guild',guild},location.origin),{once:true});
 }
 // Shared visual frame for the Camp stations. The active redesign keeps the bag,
 // forge and merchant focused on their controls; other stations use a compact summary.
@@ -5861,6 +5879,8 @@ document.addEventListener('click', event => {
   if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  if(event.target.closest('[data-tower-practice]')){towerPracticeParty();return;}
+  if(event.target.closest('[data-tower-launch]')){launchTowerPractice();return;}
   const guildLogo = event.target.closest('[data-guild-logo]');
   if (guildLogo && issue({ type: 'guild-logo', logo: guildLogo.dataset.guildLogo || null }, { quiet: true })) { guildPanel(); return; }
   if (event.target.closest('[data-guild-quest-claim]') && issue({ type: 'guild-quest-claim' }, { quiet: true })) { toast('Expedition reward claimed.'); guildPanel({expeditions:currentHubTab==='expeditions'}); return; }
