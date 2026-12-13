@@ -191,6 +191,10 @@ const gap=.26;`],
   }
   drawUnit({id:'host',name:'Innkeeper',job:'merchant',sex:'f',at:[134.3,164.55],heading:view.heading(0,1)},time);
  }`],
+    // Seated and standing guests use a steady pose. Selection must not
+    // begin looping native head/body cels; moving sprites and timed cosmetics
+    // retain their independent clocks.
+    ['motion.matches?0:unit.elapsed??0,repaintNativeLook', "motion.matches||mode!=='walk'?0:(unit.elapsed??0),repaintNativeLook"],
     ['const foot=project(where,seat?2+seat.h:2);', 'const foot=project(where,seat?2+seat.h:2);hall?.track(unit.id,foot,camera.scale);'],
     ['nameLabels.push([unit.name,{x:foot.x,y:bodyY-5}', 'nameLabels.push([unit.name,{x:foot.x,y:foot.y-camera.scale*(seat?2.26:3.1)}'],
     // Skip transparent padding in the shared depth loop. It dominates the

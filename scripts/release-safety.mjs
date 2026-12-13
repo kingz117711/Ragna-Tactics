@@ -18,7 +18,7 @@ const nodeTests = [
 const browserTests = [
   'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',
   'mobile-tavern-map-dock', 'wardrobe-legacy-look-recovery',
-  'tavern-preview-access', 'tavern-hearth', 'tavern-viewport',
+  'tavern-preview-access', 'tavern-hearth', 'tavern-viewport', 'tavern-selected-idle',
   'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
 ].map(name => `tests/browser/${name}.spec.js`);
 const files = target === 'unit' ? nodeTests : target === 'browser' ? browserTests : null;
