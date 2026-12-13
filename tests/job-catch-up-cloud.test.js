@@ -5,10 +5,11 @@ import {DatabaseSync} from 'node:sqlite';
 import worker from '../cloudflare/worker.js';
 import {SoloStartEnd} from '../cloudflare/solo-mvp/encounter.js';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
-import {jobNeed,MAPS} from '../src/data.js';
-import {createGame,populateFieldMvps} from '../src/sim.js';
+import {JOBS,jobNeed,MAPS} from '../src/data.js';
+import {command,createGame,populateFieldMvps} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {recordEarlyPromotion,selectCatchUp} from '../src/job-catch-up.js';
+import {skillRefundQuote} from '../src/skill-refund.js';
 
 const protocol={cardSaveProtocol:2,potionCarryProtocol:1,travelPackProtocol:1,skillRankSaveProtocol:1};
 const query=new URLSearchParams({...protocol,checkpoint:1});
@@ -208,4 +209,24 @@ test('local autosave and cloud reconciliation protect the pre-promotion fallback
   data.set('main','corrupt');
   assert.equal(loadGame(storage,101,keys).savedAt,95);
  }
+});
+
+test('a current reader can finish a completed catch-up ledger via full skill refund while first admission is paused',async t=>{
+ const {request,sql,env,read}=harness(t),state=createGame(328),[c]=state.characters;
+ Object.assign(c,{job:'rebellion',jobLevel:10,skills:{rapid_shower:1},jobCatchUp:recordEarlyPromotion(null,'gunslinger','rebellion',40)});
+ c.jobCatchUp.stages.gunslinger.level=JOBS.gunslinger.jobLevelCap;
+ const previous=JSON.parse(encodeSave(state,100));
+ const quote=skillRefundQuote(c);
+ assert.ok(quote);
+ delete env.JOB_CATCH_UP_V1;
+ sql.prepare('UPDATE saves SET envelope=?').run('rt-card-vR:'+JSON.stringify(previous));
+ assert.equal(command(state,{type:'full-skill-refund',ids:[c.id],expected:quote.key}),null);
+ assert.equal(c.skillRefundJob,'rebellion');
+ const envelope=JSON.parse(encodeSave(state,101));
+ assert.equal(envelope.version,1);
+ assert.equal((await request('PUT',path,{...protocol,expectedCheckpoint:10,envelope},false)).status,428);
+ assert.match(read().envelope,/^rt-card-vR:/);
+ const save=await request('PUT',path,{...protocol,expectedCheckpoint:10,envelope});
+ assert.equal(save.status,200,await save.clone().text());
+ assert.match(read().envelope,/^rt-card-v6:/);
 });

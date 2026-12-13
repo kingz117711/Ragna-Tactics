@@ -721,8 +721,6 @@ export default {
               // A stored-Tavern row may only be rewritten by a reader that
               // advertises the protocol; older clients would drop its guests.
               if(!tavernReader&&hasTavernPrefix(source?.envelope))return json({error:TAVERN_RELOAD},428,headers);
-              if(!admitNewCatchUp&&!catchUp&&rowUsesCatchUp(source?.envelope))
-                return json({error:JOB_CATCH_UP_RELOAD},428,headers);
               if(nextEnchant.protected&&!marked)return json({error:'Forge progress requires a Forge transaction.'},422,headers);
               if(newGear&&!marked&&!forgeGearCatalogEnabled(env,user))return json({error:ENCHANT_RELOAD},428,headers);
               if(marked||fieldData||newGear||newArmory||fieldPilot){
@@ -779,13 +777,12 @@ export default {
               // An unmarked save may use its full existing limit. Replacing a
               // marked row must leave room for the marker, checked atomically.
               written=await db.prepare(`UPDATE saves SET envelope=(CASE WHEN ${TAVERN_ROW_SQL} OR ?=1 THEN '${TAVERN_ROW_PREFIX}' ELSE '' END)||CASE WHEN ${SKILL_RANK_ROW_SQL} OR ?=1 OR (?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}) THEN ? WHEN ${TRAVEL_ROW_SQL} OR ?=1 THEN ? WHEN ${CARRY_ROW_SQL} OR ?=1 THEN ? WHEN ${CATALOG_ROW_SQL} OR ?=1 THEN ? WHEN ${CARD_V1_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
-                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack,tavernReader)} AND (?=1 OR NOT (${TAVERN_ROW_SQL})) AND (?=1 OR NOT ((?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}))) AND (?=1 OR NOT (${CARD_ROW_SQL})) AND (?=1 OR NOT (${CATCH_UP_ROW_SQL})) RETURNING updated_at AS checkpoint`)
-                .bind(Number(tavernState),Number(needsCombined),Number(expanded),Number(hasPack),rankStorage,Number(hasPack),packStorage,Number(expanded),carryStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsTavern),Number(rank&&env.SKILL_RANK_SAVE_V1==='1'),Number(expanded),Number(hasPack),Number(fitsMarked),Number(admitNewCatchUp||catchUp)).first();
+                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack,tavernReader)} AND (?=1 OR NOT (${TAVERN_ROW_SQL})) AND (?=1 OR NOT ((?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}))) AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
+                .bind(Number(tavernState),Number(needsCombined),Number(expanded),Number(hasPack),rankStorage,Number(hasPack),packStorage,Number(expanded),carryStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsTavern),Number(rank&&env.SKILL_RANK_SAVE_V1==='1'),Number(expanded),Number(hasPack),Number(fitsMarked)).first();
               if(!written){
                 const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                   .bind(user.id,slot,expected).first();
                 if(row&&hasTavernPrefix(row.envelope)&&!tavernReader)return json({error:TAVERN_RELOAD},428,headers);
-                if(row&&!admitNewCatchUp&&!catchUp&&rowUsesCatchUp(row.envelope))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
                 if(row&&cardRow(row.envelope)&&!currentForRoute(row.envelope,carry,rank,pack))return json({error:CARD_RELOAD},428,headers);
                 if(row&&(expanded&&travelRow(row.envelope)||hasPack&&hasPotionCarryPrefix(row.envelope))&&(!rank||env.SKILL_RANK_SAVE_V1!=='1'))
                   return json({error:SKILL_RANK_RELOAD},428,headers);

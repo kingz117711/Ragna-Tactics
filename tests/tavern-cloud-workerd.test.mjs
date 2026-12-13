@@ -20,7 +20,7 @@ test('Workerd and D1: same authenticated Tavern Store, save again and reload on 
   let token;
   const req=(path,method,body,modern=true)=>{
    const url=new URL(path,'https://tavern.test');
-   if(modern){url.searchParams.set('tavernProtocol','1');url.searchParams.set('jobCatchUpReader','1');}
+   if(modern){url.searchParams.set('tavernProtocol','1');if(!url.searchParams.has('jobCatchUpReader'))url.searchParams.set('jobCatchUpReader','1');}
    return mf.dispatchFetch(url.toString(),{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   };
   const register=await req('/auth/register','POST',{username:'TavernD1',password:'isolated only fixture',email:'tavern@example.invalid'});
@@ -67,7 +67,10 @@ test('Workerd and D1: same authenticated Tavern Store, save again and reload on 
   // or strand an already-protected ledger after the character rests.
   const path='/save-protocol/v3/slots/1', query=path+'?'+new URLSearchParams({...rank,checkpoint:1});
   const profile=()=>req('/auth/me?'+new URLSearchParams(rank),'GET');
-  const earlier=createGame(93), [hero]=earlier.characters;
+  const earlier=createGame(93);
+  earlier.milestones.forestKills=35;
+  assert.equal(command(earlier,{type:'recruit',name:'Ledger holder'}),null);
+  const hero=earlier.characters.at(-1);
   Object.assign(hero,{job:'rebellion',jobLevel:1,jobCatchUp:recordEarlyPromotion(null,'gunslinger','rebellion',40)});
   const original=JSON.parse(encodeSave(earlier,103)), fresh=JSON.parse(encodeSave(createGame(94),103));
   await db.prepare('UPDATE saves SET envelope=?,updated_at=20 WHERE user_id=1 AND slot=1').bind('rt-card-v6:'+JSON.stringify(fresh)).run();
@@ -90,9 +93,21 @@ test('Workerd and D1: same authenticated Tavern Store, save again and reload on 
   const again=await req(path,'PUT',{...rank,expectedCheckpoint:row.updated_at,envelope:JSON.parse(encodeSave(state,105))});
   assert.equal(again.status,200,await again.clone().text());
   const cas=(await again.json()).checkpoint;
-  const stale=await req(path,'PUT',{...rank,expectedCheckpoint:cas,envelope:fresh});
-  assert.equal(stale.status,428,await stale.clone().text());
+  assert.equal(command(state,{type:'tavern-dismiss',id:hero.id}),null);
+  const completed=JSON.parse(encodeSave(state,106));
+  assert.equal(completed.version,1);
+  const oldWrite=await req(path+'?jobCatchUpReader=0','PUT',{...rank,expectedCheckpoint:cas,envelope:completed});
+  assert.equal(oldWrite.status,428,await oldWrite.clone().text());
+  const retained=await db.prepare('SELECT envelope,updated_at FROM saves WHERE user_id=1 AND slot=1').first();
+  assert.equal(retained.updated_at,cas);
+  assert.match(retained.envelope,/^rt-card-vT:rt-card-vR:/);
+  const allowed=await req(path,'PUT',{...rank,expectedCheckpoint:cas,envelope:completed});
+  assert.equal(allowed.status,200,await allowed.clone().text());
   const finalRow=await db.prepare('SELECT envelope FROM saves WHERE user_id=1 AND slot=1').first();
-  assert.match(finalRow.envelope,/^rt-card-vT:rt-card-vR:/);
+  assert.match(finalRow.envelope,/^rt-card-vT:rt-card-v6:/);
+  const readBack=await req(query,'GET');
+  assert.equal(readBack.status,200,await readBack.clone().text());
+  assert.deepEqual((await readBack.json()).envelope.state.tavern.guests,[]);
+  assert.equal((await (await profile()).json()).jobCatchUpReader,undefined);
  } finally{await mf.dispose();rmSync(stage,{recursive:true,force:true});}
 });
