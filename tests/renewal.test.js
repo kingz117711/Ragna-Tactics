@@ -4,17 +4,17 @@ import { createGame, command, stats, canEquipGear, refineBonuses, rollGearAffixe
 import { GEAR_ITEMS, GEAR_AFFIXES, gearFitsSlot, refineSuccessPercent, refineSafeLimit, refineCost } from '../src/data.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
-test('Renewal equipment records expose database base stats and gear attributes affect combat stats', () => {
+test('Renewal equipment records expose database base stats and retired trinket bonuses stay inactive', () => {
   assert.equal(GEAR_ITEMS.knife.atk,17); assert.equal(GEAR_ITEMS.knife.weaponLevel,1); assert.equal(GEAR_ITEMS.knife.slots,3);
   assert.equal(GEAR_ITEMS.sword.atk,25); assert.equal(GEAR_ITEMS.bow.atk,15); assert.equal(GEAR_ITEMS.rod.matk,30);
   assert.equal(GEAR_ITEMS.cotton_shirt.def,10); assert.equal(GEAR_ITEMS.guard.def,20); assert.equal(GEAR_ITEMS.sandal.def,5);
-  assert.equal(GEAR_ITEMS.circlet.mdef,3); assert.equal(GEAR_ITEMS.clip.sp,10); assert.equal(GEAR_ITEMS.glove.dex,2);
+  assert.equal(GEAR_ITEMS.circlet.mdef,3); assert.equal(GEAR_ITEMS.clip.sp,undefined); assert.equal(GEAR_ITEMS.glove.dex,undefined);
   assert.equal(canEquipGear('mage','sword'),false); assert.equal(canEquipGear('runeKnight','sword'),true);
   assert.equal(canEquipGear('novice','glove',99),false); assert.equal(canEquipGear('archer','glove',19),false);
   assert.equal(gearFitsSlot(GEAR_ITEMS.rosary,'accessory1'),true);
   const c=createGame().characters[0],base=stats(c);
   c.gear={accessory1:{uid:'test-glove',itemId:'glove',refine:0,affixes:[]},accessory2:{uid:'test-ring',itemId:'ring',refine:0,affixes:[]}};
-  assert.equal(stats(c).atk,base.atk+4); assert.equal(stats(c).skillBonus,base.skillBonus+4);
+  assert.equal(stats(c).atk,base.atk); assert.equal(stats(c).skillBonus,base.skillBonus);
 });
 
 test('refinement effects, rates, costs and +1 through +20 cap follow the documented model', () => {
@@ -30,7 +30,7 @@ test('refinement effects, rates, costs and +1 through +20 cap follow the documen
   assert.deepEqual(refineCost(GEAR_ITEMS.cotton_shirt,10),{zeny:150000,material:'carnium',amount:1});
 });
 
-test('equipping transfers unique gear instances, and affixes are seeded, bounded, and combat-active', () => {
+test('equipping transfers unique gear instances and preserves inactive legacy affixes', () => {
   const s=createGame(1234),c=s.characters[0],knife=s.inventory.gearItems.find(v=>v.itemId==='knife');
   const other=createGame(1234);
   assert.deepEqual(rollGearAffixes(s,'knife'),rollGearAffixes(other,'knife'));
@@ -41,7 +41,8 @@ test('equipping transfers unique gear instances, and affixes are seeded, bounded
   knife.affixes=[{id:'mighty',value:8}];
   const before=stats(c).atk;
   assert.equal(command(s,{type:'gear-equip',ids:[c.id],slot:'weapon',item:'knife',uid:knife.uid}),null);
-  assert.equal(stats(c).atk,before+25);
+  assert.equal(stats(c).atk,before+17);
+  assert.deepEqual(c.gear.weapon.affixes,[{id:'mighty',value:8}]);
   assert.equal(s.inventory.gear.knife||0,0);
   assert.equal(command(s,{type:'gear-unequip',ids:[c.id],slot:'weapon'}),null);
   assert.equal(s.inventory.gear.knife,1);

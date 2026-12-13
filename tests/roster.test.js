@@ -7,7 +7,7 @@ import { MAPS, MONSTERS, CARDS, PLACED_MONSTERS, PLACED_CARDS, AFFINITIES, GEAR_
 import { createGame, command, tick, stats, achievementState, canHealAllies } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
-import {cardForMonster} from '../src/field-card-expansion.js';
+import {cardForMonster,FIELD_CARDS} from '../src/field-card-expansion.js';
 import { Sprites } from '../src/sprites.js';
 
 const roster = JSON.parse(readFileSync('src/roster.json'));
@@ -22,7 +22,8 @@ test('generated roster and documentation are current and retain candidate lists 
   assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
   assert.equal(Object.keys(roster.monsters).length, 47);
   assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));
-  assert.equal(Object.keys(CARDS).length, 148);
+  assert.equal(Object.keys(CARDS).length, 150);
+  assert.deepEqual(Object.keys(FIELD_CARDS).filter(id=>FIELD_CARDS[id].staged).sort(),['ferus','uzhas']);
   const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => Object.hasOwn(roster.destinations,map.id));
   assert.equal(unplaced.length, 21);
   assert.deepEqual(Object.keys(roster.destinations).sort(), unplaced.map(map => map.id).sort());
@@ -78,7 +79,7 @@ test('every staged monster has native art, a native illustrated card, affinity, 
 
 test('adding staging data creates no new spawns and does not make the bestiary unattainable', () => {
   assert.ok(live.every(id=>PLACED_MONSTERS.includes(id)));
-  assert.deepEqual(PLACED_CARDS,[...new Set(obtainableSources.map(cardForMonster))].filter(id=>CARDS[id]?.art));
+  assert.deepEqual(PLACED_CARDS,[...new Set(obtainableSources.map(cardForMonster))].filter(id=>CARDS[id]?.art&&!FIELD_CARDS[id]?.staged));
   const s = createGame();
   assert.deepEqual([...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort(), [...PLACED_MONSTERS].sort());
   s.collection.monsters = Object.fromEntries(Object.keys(roster.monsters).map(id => [id, 100]));
@@ -112,7 +113,7 @@ test('startup loads nine placed textures only, and explicit monster loads honor 
   }
 });
 
-test('a staged monster awards its own material, EXP, Zeny, card and additional gear pool when explicitly exercised', () => {
+test('an unplaced staged monster grants basic rewards without bypassing resident gear pools', () => {
   const s = createGame(12345);
   assert.equal(command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }), null);
   const c = s.characters[0], def = MONSTERS.hornet;
@@ -122,9 +123,7 @@ test('a staged monster awards its own material, EXP, Zeny, card and additional g
   s.maps.meadow.monsters = [mob];
   const beforeUids = new Set(s.inventory.gearItems.map(item => item.uid));
   const zeny = s.inventory.zeny;
-  let replacementZeny = 0;
   for (let i = 0; i < 300; i++) {
-    const journalHead = s.journal[0];
     Object.assign(mob, { kind: 'hornet', hp: 1, rewarded: false, respawn: 0, x: 0, y: 0, targetId: null });
     // Attacks can legitimately miss; keep taking real combat ticks until this kill lands.
     for (let attempt = 0; attempt < 50 && !mob.rewarded; attempt++) {
@@ -132,22 +131,15 @@ test('a staged monster awards its own material, EXP, Zeny, card and additional g
       tick(s, 0.1);
     }
     assert.equal(mob.rewarded, true, `kill ${i} resolved`);
-    // Account for the previously shipped equipment-to-Zeny conversion, one
-    // kill at a time so the rolling journal cannot discard a payout.
-    for (const event of s.journal) {
-      if (event === journalHead) break;
-      const match = /^Hornet · Lv. [0-9][0-9]* dropped (\d+) extra Zeny instead of equipment\.$/.exec(event.message);
-      replacementZeny += match ? Number(match[1]) : 0;
-    }
+
   }
   assert.equal(c.kills, 300);
-  assert.ok(replacementZeny > 0);
-  assert.equal(s.inventory.zeny, zeny + 300 * def.zeny + replacementZeny);
+  assert.equal(s.inventory.zeny, zeny + 300 * def.zeny);
   assert.equal(s.inventory.materials[def.material], 300);
   assert.ok(c.level > 1 && c.jobLevel > 1);
   assert.ok(s.inventory.cards.hornet > 0);
   const newGear = s.inventory.gearItems.filter(item => !beforeUids.has(item.uid));
-  assert.ok(newGear.some(item => def.gearDrop.pool.includes(item.itemId)), 'own roster pool actually drops');
+  assert.deepEqual(newGear, [], 'unplaced species cannot obtain a resident field gear pool');
   const restored = decodeSave(encodeSave(s)).state;
   assert.equal(restored.inventory.cards.hornet, s.inventory.cards.hornet);
   assert.equal(restored.inventory.materials[def.material], 300);

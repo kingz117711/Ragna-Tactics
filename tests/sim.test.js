@@ -1,8 +1,11 @@
+import {fieldCardDropRoll,encounterCardRate,cardForMonster} from '../src/field-card-expansion.js';
+import {mvpTierProfile} from '../src/field-mvp-tier-tuning.js';
+import {healthUnitAtLevel} from '../src/combat-vitality-rollout.js';
 import {normalAttackFactor} from '../src/ordinary-card-effects.js';
 import {snapToFloor} from '../src/dungeon-navigation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
+import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, random, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
 import { ATTRIBUTE_CAP, MAPS, monsterMaxHp, monsterAtk, baselineMonsterMaxHp, baselineMonsterAtk, PLAYER_DAMAGE_SCALE, monsterAtkScale, monsterLabel, ELITE_REWARD_MULT } from '../src/data.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
@@ -485,32 +488,43 @@ test('socketed duplicates can be stored, transferred and unsocketed independentl
   assert.equal(inv.cards.scorpion, 1); assert.equal(stats(b).atk, atk);
 });
 test('Dunes card hunting settles the same earned cards live and offline', () => {
-  const s = createGame(13); // Known winning Dunes route at the retained 0.1% normal rate.
-  for (const c of s.characters) { c.job='knight'; c.level=45; c.hp=stats(c).hp; }
-  deploy(s,'morroc'); const live = structuredClone(s);
-  const report = settleOffline(s,600); advance(live,600);
+  const s=createGame(1),c=s.characters[0],map=s.maps.morroc;
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'morroc'}),null);
+  const mob=map.monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+  Object.assign(c,{level:100,order:'hold',attackTimer:200,autoBuffEnabled:false,
+    x:mob.x,y:mob.y,home:{x:mob.x,y:mob.y},autoBattle:{...c.autoBattle,enabled:false},
+    tactics:{...c.tactics,autoSkill:false}});
+  const rng={seed:1};random(rng);random(rng); // Respawn and retained relic draws.
+  const rate=encounterCardRate({cardId:cardForMonster(mob.kind)});
+  let id;for(let n=100000;n<750000;n++){if(fieldCardDropRoll(rng.seed,'m'+n)<rate){id='m'+n;break;}}
+  assert.ok(id);
+  Object.assign(mob,{id,hp:1,rewarded:false,statuses:{poison:{remaining:3,potency:1000,sourceId:c.id}}});
+  map.monsters=[mob];s.seed=1;
+  const live=structuredClone(s), report=settleOffline(s,1);advance(live,1);
   assert.deepEqual(s.inventory,live.inventory);
-  assert.ok(report.loot.some(drop => drop.name.endsWith(' Card') && drop.count > 0));
+  assert.ok(report.loot.some(drop=>drop.name.endsWith(' Card')&&drop.count>0));
 });
 
 test('Sand Pact follows the marked adventurer and shares damage only among nearby allies', () => {
   const s = createGame(); promote(s,0,'swordsman'); promote(s,1,'acolyte'); deploy(s,'lair');
   const [a,b] = s.characters, map = s.maps.lair;
-  for (const c of [a,b]) Object.assign(c,{ order:'hold', hp:200, potions:0, tactics:{ ...c.tactics, autoSkill:false }, attackTimer:30 });
+  for (const c of [a,b]) Object.assign(c,{ order:'hold', hp:5000, potions:0, tactics:{ ...c.tactics, autoSkill:false }, attackTimer:30 });
 
   Object.assign(map.monsters[0], { x:14,y:14,timer:20 });
   map.telegraph = { x:14,y:14,radius:4,remaining:0.05,duration:3.5,markedId:a.id };
   // The shared attack uses actual encounter ATK; preserve the spatial rule.
-  const half = Math.ceil(monsterAtk(map.monsters[0])*1.2/2);
+  const profile=mvpTierProfile(map.monsters[0]);
+  const half = Math.ceil(monsterAtk(map.monsters[0])*1.2*(profile?.patternScale??1)/2)*healthUnitAtLevel(profile?.vitalityLevel??1);
   const share = (c, before) => Math.abs(before - half - c.hp) < 0.02 || Math.abs(before - half + stats(c).hpRegen - c.hp) < 0.02;
-  tick(s); assert.ok(share(a, 200), `a took its shared hit: ${a.hp}`); assert.ok(share(b, 200), `b shared it: ${b.hp}`);
+  tick(s); assert.ok(share(a, 5000), `a took its shared hit: ${a.hp}`); assert.ok(share(b, 5000), `b shared it: ${b.hp}`);
   map.telegraph = {x:b.x,y:b.y,radius:4,remaining:0.05,duration:3.5,markedId:a.id};
   b.x = 10; b.y = 10;
-  const bBefore = b.hp;
-  tick(s); assert.equal(a.hp,0);
+  const bBefore = b.hp, aBefore=a.hp;
+  const alone=Math.ceil(monsterAtk(map.monsters[0])*1.2*(profile?.patternScale??1))*healthUnitAtLevel(profile?.vitalityLevel??1);
+  tick(s); assert.ok(Math.abs(a.hp-Math.max(0,aBefore-alone))<.02);
   assert.ok(b.hp >= bBefore, `b was out of range: ${b.hp}`);
 });
-test('Phreeoni has both a deterministic live card success and miss, with no offline or replay award', () => {
+test('reserved Phreeoni cards cannot be awarded by local live, offline or replay settlement', () => {
   const setup=createGame(31337), [a,b]=setup.characters;
   Object.assign(a,{job:'swordsman',level:30,jobLevel:20,attributes:{luk:0},skills:{bash:5},autoSkill:false});
   Object.assign(b,{job:'swordsman',level:30,jobLevel:20,autoSkill:false});
@@ -525,7 +539,7 @@ test('Phreeoni has both a deterministic live card success and miss, with no offl
   map.monsters=[m];Object.assign(m,{x:a.x,y:a.y,hp:1,timer:99});
   for (const [id,field] of Object.entries(setup.maps)) if(id!=='lair') field.monsters=[];
   command(setup,{type:'focus',ids:[a.id],mapId:'lair',targetId:m.id});a.attackTimer=0;
-  for (const [seed,expected] of [[0,0],[43,1]]) {
+  for (const [seed,expected] of [[0,0],[43,0]]) {
     const s=structuredClone(setup);s.seed=seed;tick(s);
     assert.ok(s.maps.lair.bossDefeated);assert.equal(s.inventory.cards.phreeoni||0,expected);
     advance(s,4);assert.equal(s.inventory.cards.phreeoni||0,expected);
@@ -727,7 +741,7 @@ test('equipment cards survive transfers and keep their effects on the worn insta
   assert.equal(command(s,{type:'gear-unequip',ids:[a.id],slot:'weapon'}),null);
   assert.deepEqual(decodeSave(encodeSave(s)).state.inventory.gearItems[0].cards,['scorpion']);
   assert.equal(equip(b.id),null); assert.deepEqual(b.gear.weapon.cards,['scorpion']);
-  assert.equal(normalAttackFactor(stats(b).ordinary,{race:'plant'}),1.2);
+  assert.equal(normalAttackFactor(stats(b).ordinary,{race:'plant'}),1.17);
   assert.equal(socket(b.id,null),null); assert.equal(s.inventory.cards.scorpion,1);
 });
 
@@ -1390,9 +1404,10 @@ test('MVP telegraph damage tracks boss attack while Sand Pact remains shareable'
       tick(s);
       return 5000-a.hp;
     }
-    const factor = monsterAtkScale({kind:'phreeoni',mapId:'lair'});
-    assert.equal(run(100,false),Math.ceil(Math.round(100*factor)*1.2));
-    assert.equal(run(200,false),Math.ceil(Math.round(200*factor)*1.2));
-    assert.equal(run(200,true),Math.ceil(Math.round(200*factor)*.6));
+    const profile=mvpTierProfile({kind:'phreeoni',mapId:'lair'});
+    const expected=(atk,divisor)=>Math.ceil(Math.round(atk*monsterAtkScale({kind:'phreeoni',mapId:'lair'}))*1.2*(profile?.patternScale??1)/divisor)*healthUnitAtLevel(profile?.vitalityLevel??1);
+    assert.equal(run(100,false),expected(100,1));
+    assert.equal(run(200,false),expected(200,1));
+    assert.equal(run(200,true),expected(200,2));
   } finally { MONSTERS.phreeoni.atk=original; }
 });

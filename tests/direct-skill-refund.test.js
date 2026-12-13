@@ -105,8 +105,13 @@ test('auto preview preserves prerequisites needed to fill an earlier Wizard pool
   Object.assign(c,{job:'highWizard',jobLevel:20,buildId:null,skills:{fire_bolt:4}});
   assert.equal(issue({type:'full-skill-refund',expected:skillRefundQuote(c).key}),null);
   const plan=autoSkillPlan(c);
-  assert.deepEqual(plan.byJob.map(x=>[x.job,x.points]),[['mage',50],['wizard',50],['highWizard',20]]);
+  // Earlier pools must be fully spent without blocking the Wizard tree.
+  // At job level 20, the authored current-job plan reserves four points for
+  // later unlocks instead of automatically choosing unrelated skills.
+  assert.deepEqual(plan.byJob.map(x=>[x.job,x.points]),[['mage',50],['wizard',50],['highWizard',16]]);
+  assert.equal(plan.remaining,4);
   assert.equal(issue({type:'skill-auto-apply',expected:plan.key}),null);
+  assert.equal(skillPointsFor(c),4);
   assert.equal(validSkillRefund(c),true);
 });
 

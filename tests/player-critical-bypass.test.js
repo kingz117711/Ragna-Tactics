@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,command,stats,tick} from '../src/sim.js';
-import {MAPS,STEP,MONSTERS} from '../src/data.js';
-import {ARMORY_ACCESSORY_SETS} from '../src/armory.js';
+import {MAPS,STEP,MONSTERS,GEAR_SETS} from '../src/data.js';
 
 const mapId='forest-ridge';
 const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId));
@@ -10,14 +9,16 @@ const gear=(itemId,affixes=[],cards=[])=>({uid:itemId,itemId,refine:17,affixes,c
 const max=1e8;
 function attack({boss=false,def=0,speed=1,crit=false,skill=false,seed=1,card=false,offhand=false,guarded=false,converter=null}={}) {
  const s=createGame(41),c=s.characters[0],skillId='cross_impact';
- Object.assign(c,{job:'guillotineCross',level:150,jobLevel:70,status:'camp',attributes:{str:105,int:45,dex:37},
+ Object.assign(c,{job:'guillotineCross',level:150,jobLevel:70,status:'camp',attributes:{str:105,int:45,dex:37,...(crit&&!skill?{luk:1000}:{})},
   buildId:'gc-sustain',skills:skill?{[skillId]:5}:{},activeSkills:skill?[skillId]:[],
   activeSkill:skill?skillId:null,manualHotbar:Array(8).fill(null),
-  gear:{weapon:gear('armory_weapon_dagger_150',crit&&!skill?[{id:'focused',value:100}]:[],card?['abysmalKnight']:[])}});
+  gear:{weapon:gear('armory_weapon_dagger_150',[],card?['abysmalKnight']:[])}});
  if(offhand) {c.gear.offhand={...gear('armory_weapon_dagger_150'),uid:'second'};}
  if(skill && crit){
-  c.gear.accessory1=gear('armory_trinket_150_trinket1');
-  c.gear.accessory2=gear('armory_trinket_150_trinket2');
+  // Use a real active combo with an injected skill-crit bonus. Ordinary
+  // Armory trinkets no longer grant the retired paired-set bonus.
+  c.gear.footwear=gear('black_leather_boots_2425');
+  c.gear.garment=gear('rider_insignia_2529');
   assert.ok(stats(c).skillCritChance>=.08);
  }
  c.hp=stats(c).hp;c.sp=stats(c).sp;
@@ -69,17 +70,17 @@ test('noncritical damage still checks armor and does not crit simply because the
  assert.ok(!field.crit&&field.damage>armoured.damage&&armoured.damage>0);
  assert.deepEqual(attack({...base,def:400,boss:true}),armoured);
 });
-test('an accessory-enabled skill crit ignores a failed accuracy roll and DEF on either target type',()=>{
+test('a set-enabled skill crit ignores a failed accuracy roll and DEF on either target type',()=>{
  const base={skill:true,seed:3348627454,def:7000,speed:100};
  assert.equal(attack(base).miss,true);
- const bonus=ARMORY_ACCESSORY_SETS.find(p=>p.id==='armory_150_trinkets').bonus;
+ const bonus=GEAR_SETS.find(p=>p.id==='2425+2529').bonus;
  const old=bonus.skillCritPct; bonus.skillCritPct=100;
  try {
    const field=attack({...base,crit:true});
    assert.ok(field.crit&&field.damage>0&&!field.miss,JSON.stringify(field));
    assert.deepEqual(attack({...base,crit:true,def:0,speed:1}),field);
    assert.deepEqual(attack({...base,crit:true,boss:true}),field);
- } finally { bonus.skillCritPct=old; }
+ } finally { if(old===undefined)delete bonus.skillCritPct;else bonus.skillCritPct=old; }
 });
 
 test('critical hit still cannot bypass an MVP shield',()=>{

@@ -101,7 +101,9 @@ test('GX gear guide describes the actual Katar Handling and no ordinary trinket 
  c.gear.accessory2={itemId:'armory_trinket_150_trinket2'};
  const complete=stats(c);
  assert.deepEqual(activeGearSets(c),[]);
- assert.equal(complete.crit,base.crit);
+ // The critical trinket has its own 2-point crit effect, independently of
+ // its partner; it still never creates an ordinary pair/set bonus.
+ assert.ok(Math.abs(complete.crit-base.crit-.02)<1e-9);
  assert.equal(complete.skillCritChance,base.skillCritChance);
  assert.match(g.gearProgression,/Only boss sets grant a set bonus/);
  assert.match(g.gearProgression,/8% physical ATK through \+10, rising to 32% at \+20/);

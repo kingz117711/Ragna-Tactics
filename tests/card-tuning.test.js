@@ -36,12 +36,13 @@ test('duplicates do not activate new combos and socket rules are still enforced 
   assert.deepEqual(activeCardCombos(c).map(x=>x.id),['desert-hunt']);
 });
 
-test('97 new cards drop from placed species with distinct native art IDs', () => {
+test('field cards preserve unique native art IDs and stage protected additions', () => {
   const ids=Object.keys(FIELD_CARDS);
-  assert.equal(ids.length,97);
-  assert.equal(new Set(ids.map(id=>CARDS[id].roId)).size,97);
+  assert.equal(ids.length,99);
+  assert.equal(new Set(ids.map(id=>CARDS[id].roId)).size,99);
+  assert.deepEqual(ids.filter(id=>FIELD_CARDS[id].staged).sort(),['ferus','uzhas']);
   for(const id of ids) {
-    assert.ok(PLACED_CARDS.includes(id),id);
+    if(!FIELD_CARDS[id].staged)assert.ok(PLACED_CARDS.includes(id),id);
     assert.equal(encounterCardRate(),.001,id);
     if(FIELD_CARD_SOURCES[id]) assert.equal(FIELD_CARD_SOURCES[id].roId,CARDS[id].roId,id);
     assert.ok(CARD_SIGNATURES[id],id);

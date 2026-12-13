@@ -62,8 +62,10 @@ test('real manual casts use Pharaoh SP discount and Elder Willow raises mage dam
 
 test('existing card IDs and native item IDs match the released registry exactly',()=>{
  const ids=Object.entries(CARDS).sort(([a],[b])=>a.localeCompare(b,'en')).map(([id,card])=>[id,card.roId]);
- // Derived from the previous production registry, not from this candidate.
- const registry=createHash('sha256').update(JSON.stringify(ids)).digest('hex');
+ // The original released registry is immutable. Later staged additions are
+ // checked separately, rather than changing its historical digest.
+ assert.deepEqual(ids.filter(([id])=>['ferus','uzhas'].includes(id)),[['ferus',4380],['uzhas',27159]]);
+ const registry=createHash('sha256').update(JSON.stringify(ids.filter(([id])=>!['ferus','uzhas'].includes(id)))).digest('hex');
  assert.equal(registry,'6c9057fbfdb8a4cdf4481436bea7ec3ef780e055304f3b00b8fa6dae74f5707c');
  const s=createGame(7);
  s.inventory.cards=Object.fromEntries(ids.map(([id],i)=>[id,i+1]));

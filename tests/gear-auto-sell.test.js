@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame, command, receiveRegularFieldGear, sellPrice, stats, addGearToBag} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {AUTO_SALE_IDS, MAX_TRADE_BALANCE, quoteAutoSaleDrop, isAutoSaleItem} from '../src/trade-in.js';
+import {armoryAdmitted,setArmoryAdmission} from '../src/armory-save-admission.js';
 const rule=(ids,maxAffixes=1)=>({maxAffixes,entries:ids.map(id=>[id,sellPrice(id)])});
 const gear=(details={})=>({uid:'new',itemId:'knife',refine:0,affixes:[],...details});
 const fixture=()=>{const s=createGame(71);s.inventory.gearItems=[];s.inventory.gear={};return s;};
@@ -70,6 +71,9 @@ test('future common sale preserves IDs, discoveries, other inventory and RNG; pr
 });
 
 test('real regular kill auto-sells the seeded common drop, but the same elite source never does',()=>{
+  // This test exercises legacy common drops, not the protected Armory pool.
+  const admitted=armoryAdmitted();setArmoryAdmission(false);
+  try {
   const initial=fixture(),c=initial.characters[0];
   Object.assign(c,{job:'runeKnight',jobLevel:60,level:120,skills:{bash:5},activeSkills:['bash'],activeSkill:'bash'});
   assert.equal(command(initial,{type:'deploy',mapId:'meadow',ids:[c.id]}),null);
@@ -105,4 +109,5 @@ test('real regular kill auto-sells the seeded common drop, but the same elite so
   assert.ok(defeat(elite,seed,true));assert.ok(defeat(eliteOff,seed,true));
   assert.deepEqual(elite.inventory.gearItems,eliteOff.inventory.gearItems);
   assert.equal(elite.inventory.zeny,eliteOff.inventory.zeny);
+  } finally {setArmoryAdmission(admitted);}
 });
