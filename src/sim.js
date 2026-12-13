@@ -3307,14 +3307,23 @@ function rollEggs(s, m, killer) {
     }
   }
 }
-// Whether this job can restore HP at all: Novices heal themselves with First Aid, Assassins cannot.
-export function canHeal(c) {
-  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal');
+// These are capabilities of the authored job tree, not the character's learned
+// ranks or build. Cache only valid job IDs; unrelated imports and save fields
+// cannot grow this cache. Keep the two answers distinct for first_aid.
+const healCapabilitiesByJob = new Map();
+function healCapabilities(job) {
+  if (!Object.hasOwn(JOBS, job)) return 0;
+  if (healCapabilitiesByJob.has(job)) return healCapabilitiesByJob.get(job);
+  let capability = 0;
+  for (const [id] of skillCatalog(job)) if (SKILLS[id]?.shape === 'heal') {
+    capability |= id === 'first_aid' ? 1 : 3;
+    if (capability === 3) break;
+  }
+  healCapabilitiesByJob.set(job, capability);
+  return capability;
 }
-// Only ally-healing skills count; first_aid heals the caster alone.
-export function canHealAllies(c) {
-  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
-}
+export function canHeal(c) { return Boolean(healCapabilities(c.job) & 1); }
+export function canHealAllies(c) { return Boolean(healCapabilities(c.job) & 2); }
 // Dagger and katar specialists lead sustained attacks through equipped
 // weapon pressure, without scaling all of their burst casts as well.
 function assassinSustain(c,st) {
@@ -6415,7 +6424,10 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
-  prepareFieldMvps(s, suspendCombat, isolatedMap);
+  // No intervening commands, live MVP ticks, spawns or respawns can restart a
+  // suspended boss during a bulk replay. A standalone tick still validates
+  // both kinds of encounter before characters can act.
+  if (!suspendCombat || !bossesSuspended) prepareFieldMvps(s, suspendCombat, isolatedMap);
   if (suspendCombat && !bossesSuspended) suspendBossExpeditions(s);
   const revived = suspendCombat ? null : tickMvpRespawns(s,dt,isolatedMap);
   s.time += dt;
@@ -6486,8 +6498,8 @@ function* advanceReplay(s, seconds, options) {
   const progress = options.onProgress;
   while (remaining > 1e-8) {
     const dt=Math.min(STEP,remaining);tick(s,dt,options);remaining-=dt;
-    // The first tick returns every unfinished dedicated boss party to camp.
-    // Nothing in this uninterrupted offline replay can deploy them again.
+    // The first tick suspends roaming MVPs and returns unfinished expeditions
+    // to camp. Nothing in this uninterrupted replay can start another.
     if (options.offline||options.activeTabCatchup) options[BULK_BOSSES_SUSPENDED]=true;
     if (progress && remaining > 1e-8 && seconds-remaining >= nextProgress) {
       progress((seconds-remaining)/seconds);

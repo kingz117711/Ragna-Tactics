@@ -5067,7 +5067,7 @@ function runCatchupWorker(payload,onProgress){
   });
   return result.finally(()=>{clearTimeout(deadline);worker?.terminate();});
 }
-async function settle(elapsed, { activeTab = false, onProgress } = {}) {
+async function settle(elapsed, { activeTab = false, onProgress, beforeApply } = {}) {
   if (elapsed < 2) return null;
   settling = true;
   const original=state, session=currentSession;
@@ -5096,6 +5096,10 @@ async function settle(elapsed, { activeTab = false, onProgress } = {}) {
         throw new Error(activeTab?'Expedition catch-up could not be calculated.':'Could not catch up on farming. Your last saved checkpoint is unchanged.');
       }
     }
+    if(beforeApply)onProgress?.(1);
+    // Login can calculate rewards in parallel with artwork, but adopts nothing
+    // if startup fails. Other replay entry points have no additional gate.
+    if(beforeApply)await beforeApply;
     if(state!==original||currentSession!==session)throw new Error('The session changed during catch-up.');
     state=result.state;
     // The Worker reports this limit across threads; the fallback records it
@@ -7314,12 +7318,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       await overflowSaves.prime([currentKeys.saveKey]).catch(()=>{});
     }
     if (currentSession.isGm && !gmEnabled) { gmEnabled = true; $('gm-button').hidden = false; }
-    renderLoginLoading(loading, {percent:25, phase:'Loading characters and artwork…'});
-    sprites = new Sprites(); await sprites.init();
-    setSkillIconRoutes(sprites.index.skillIcons);
-    renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
-    window.__ragnaDebug = { renderer };
-    renderLoginLoading(loading, {percent:50, phase:'Opening your save…'});
+    renderLoginLoading(loading, {percent:25, phase:'Opening your save…'});
     let loaded;
     const loadedAt = Date.now();
     try { loaded = cloudMemoryLoad ?? loadGame(savedDevice, loadedAt, currentKeys); }
@@ -7334,27 +7333,36 @@ async function enterGame(session, {newRegistration=false} = {}) {
     }
     loadCharacterAttackAudio();
     if(cloudConflict)toast('This device and the cloud have different progress. Cloud sync is paused; export your local save from Settings.');
-    if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
     const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
     noteCloudProgress(Boolean(unsyncedLocal));
     renderLoginLoading(loading, {percent:50, phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
-    syncAmbientMap(renderer.mapId);
-    // Catch-up and scenery are independent: report whichever finishes first.
-    // Stop updating the slip after either job fails and recovery takes over.
+    // Start the farm worker without waiting for the character sprite library.
+    // Inputs stay locked and no new checkpoint is committed until both paths
+    // have succeeded. Report whichever finishes first.
     let loadingField = true, sceneryReady = false, catchup = 0;
     const fieldProgress = () => {
       if (!loadingField) return;
       const percent = 50 + (sceneryReady ? 15 : 0) + Math.floor(catchup * 30);
-      const phase = catchup >= 1 ? 'Loading map scenery…' : loaded.elapsed >= 2
+      const phase = catchup >= 1 ? 'Loading characters and map scenery…' : loaded.elapsed >= 2
         ? (catchup > 0 ? `Catching up on farming… ${Math.floor(catchup*100)}% replayed` : 'Catching up on your adventure…')
         : 'Opening the expedition camp…';
       renderLoginLoading(loading, {percent, phase});
     };
     try {
+      const artwork = (async () => {
+        sprites = new Sprites(); await sprites.init();
+        setSkillIconRoutes(sprites.index.skillIcons);
+        renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
+        window.__ragnaDebug = { renderer };
+        if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
+        syncAmbientMap(renderer.mapId);
+        await renderer.fieldArt.select(renderer.mapId);
+        sceneryReady = true; fieldProgress();
+      })();
       await Promise.all([
-        settle(loaded.elapsed, {onProgress: fraction => { catchup = fraction; fieldProgress(); }})
+        settle(loaded.elapsed, {beforeApply: artwork, onProgress: fraction => { catchup = fraction; fieldProgress(); }})
           .then(() => { catchup = 1; fieldProgress(); }),
-        renderer.fieldArt.select(renderer.mapId).then(() => { sceneryReady = true; fieldProgress(); }),
+        artwork,
       ]);
     } finally { loadingField = false; }
     if (session.mode === 'test' && session.previewMap) {

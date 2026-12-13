@@ -177,3 +177,70 @@ test('a fresh browser with a blocked Worker opens the older cloud save, never th
   expect(await first.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].name,key)).toBe('Brave local only');
  }finally{await Promise.all([brave.close(),safari.close()]);await alternate?.close();}
 });
+
+test('offline replay starts while startup artwork is still waiting and saves once', async ({page}) => {
+ await page.setViewportSize({width:390,height:844});
+ test.setTimeout(75000);
+ const state=createGame(901);
+ expect(command(state,{type:'deploy',ids:[state.characters[0].id],mapId:'meadow'})).toBeNull();
+ const raw=encodeSave(state,Date.now()-43_000);
+ await page.route('https://**',route=>route.abort());
+ let finishArt;
+ const releaseArt=new Promise(resolve=>{finishArt=resolve;});
+ await page.route('**/assets/index.json*',async route=>{await releaseArt;await route.continue();});
+ await page.addInitScript(({key,raw})=>{
+   localStorage.setItem(key,raw);
+   const NativeWorker=window.Worker;
+   window.Worker=class extends NativeWorker {
+     postMessage(data,...args){
+       if(data.mode==='offline')sessionStorage.setItem('overlap-elapsed',String(data.elapsed));
+       return super.postMessage(data,...args);
+     }
+   };
+ },{key,raw});
+ const initial=JSON.parse(raw);
+ try{
+   await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
+   await expect.poll(()=>page.evaluate(()=>Number(sessionStorage.getItem('overlap-elapsed'))),{timeout:12000}).toBeGreaterThan(40);
+   await expect(page.locator('#loading')).toBeVisible();
+   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).savedAt,key)).toBe(initial.savedAt);
+ }finally{finishArt();}
+ await expect(page.locator('#loading')).toBeHidden({timeout:35000});
+ await expect(page.getByRole('heading',{name:'Welcome back, leader.'})).toBeVisible();
+ await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).savedAt,key)).toBeGreaterThan(initial.savedAt+40000);
+ const after=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+ const elapsed=await page.evaluate(()=>Number(sessionStorage.getItem('overlap-elapsed')));
+ expect(Math.abs(after.state.time-initial.state.time-elapsed)).toBeLessThan(1);
+});
+
+test('artwork failure leaves a completed offline computation uncommitted', async ({page}) => {
+ test.setTimeout(75000);
+ const state=createGame(903);
+ expect(command(state,{type:'deploy',ids:[state.characters[0].id],mapId:'meadow'})).toBeNull();
+ const raw=encodeSave(state,Date.now()-43_000), initial=JSON.parse(raw);
+ await page.route('https://**',route=>route.abort());
+ let rejectArt;
+ const artwork=new Promise(resolve=>{rejectArt=resolve;});
+ await page.route('**/assets/index.json*',async route=>{await artwork;await route.abort();});
+ await page.addInitScript(({key,raw})=>{
+   localStorage.setItem(key,raw);
+   const NativeWorker=window.Worker;
+   window.Worker=class extends NativeWorker {
+     set onmessage(handler){
+       super.onmessage=event=>{
+         if(event.data?.state&&event.data?.report)sessionStorage.setItem('isolated-replay-result','done');
+         handler(event);
+       };
+     }
+   };
+ },{key,raw});
+ try{
+   await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
+   await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('isolated-replay-result')),{timeout:12000}).toBe('done');
+   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).savedAt,key)).toBe(initial.savedAt);
+ }finally{rejectArt();}
+ await expect(page.getByRole('button',{name:'Try again'})).toBeVisible({timeout:12000});
+ expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+ await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));
+ expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+});
