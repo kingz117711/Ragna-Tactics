@@ -191,3 +191,57 @@ test('dedicated expedition shows the saved cooldown instead of resetting when op
   expect(saved.bossRespawnRemaining).toBeGreaterThan(590);
   expect(saved.mvpDefeatCount).toBe(1);
 });
+
+for(const [width,height,id] of [[320,640,'osiris'],[390,844,'drake'],[1440,900,'darkLord']]){
+ test('Field MVP instructions and Move team fit the navigator at '+width,async({page})=>{
+  test.setTimeout(40000);
+  await page.setViewportSize({width,height});
+  await page.route('https://**',r=>r.abort());
+  await page.route('**/api/**',r=>r.abort());
+  const enc=FIELD_MVP_ENCOUNTERS[id], game=createGame();
+  const c=game.characters[0];
+  c.level=Math.max(40,MONSTERS[enc.kind].level);
+  c.autoBattle.enabled=false;c.tactics.autoSkill=false;
+  expect(command(game,{type:'deploy',ids:[c.id],mapId:enc.mapId})).toBeNull();
+  const boss=createFieldMvpFixture(game,id,{at:setFixturePosition(c)});
+  boss.timer=90;
+  game.maps[enc.mapId].monsters=[boss];
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(game));
+  await page.goto('/?skip-login=1');
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#map-transition')).toBeHidden({timeout:15000});
+  const banner=page.locator('#mvp-danger'), map=page.locator('#current-map-intel'), minimap=page.locator('#minimap');
+  await expect(banner).toContainText('It will not attack unless you engage it');
+  const box=await banner.boundingBox();
+  const desc=banner.locator('span:not(.mvp-danger-icon):not([data-mvp-countdown])').first();
+  expect((await desc.boundingBox()).width/box.width,'warning body needs most of the banner, not its own squeezed column').toBeGreaterThan(.68);
+  const safeHeight=width<700?145:105;
+  expect(box.height,'do not push the minimap down the screen with wrapped text').toBeLessThan(safeHeight);
+  await expect(map).toBeInViewport();
+  await expect(minimap).toBeInViewport();
+  // Queue the native focus order through the test fixture; actual sprite
+  // picking is covered above and isn't required to measure navigator layout.
+  const focus=await page.evaluate(async({mapId,id})=>{
+   const {command}=await import('/src/sim.js');
+   const s=window.__ragnaDebug.renderer.previousFrame.state;
+   return command(s,{type:'focus',ids:['c1'],mapId,targetId:id});
+  },{mapId:enc.mapId,id:boss.id});
+  expect(focus).toBeNull();
+  await expect(banner).toContainText(enc.warning,{timeout:12000});
+  await expect(banner.locator('[data-mvp-countdown]')).toHaveText(/^\d\.\ds$/);
+  const move=banner.getByRole('button',{name:'Move team',exact:true});
+  await expect(move).toBeInViewport();
+  const [action,actDesc,cast,mini]=await Promise.all([move.boundingBox(),desc.boundingBox(),banner.boundingBox(),minimap.boundingBox()]);
+  expect(action.x).toBeGreaterThanOrEqual(cast.x);
+  expect(action.x+action.width).toBeLessThanOrEqual(cast.x+cast.width+.5);
+  expect(mini.y).toBeGreaterThanOrEqual(cast.y+cast.height-1);
+  if(width<700){
+   expect(action.y).toBeGreaterThanOrEqual(actDesc.y+actDesc.height-1);
+   expect(action.height).toBeGreaterThanOrEqual(44);
+  }
+  await move.click();
+  await expect(move).toHaveAttribute('aria-pressed','true');
+  await map.click();
+  await expect(page.locator('#modal[data-page="map-intel"]')).toBeVisible();
+ });
+}
