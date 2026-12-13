@@ -13,7 +13,7 @@ const nodeTests = [
   'boss-gear-balance', 'gear-build-variety', 'gear-enchant-worker-route',
   'graduated-field-hp', 'instant-cast-threshold-candidate',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
-  'cooperative-offline-replay', 'offline-worker-solo-catalog', 'cloudflare-worker',
+  'cooperative-offline-replay', 'active-tab-pack-order', 'offline-worker-solo-catalog', 'cloudflare-worker',
   'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
   'wardrobe-legacy-look-recovery', 'tavern-overflow-build', 'tavern-fit-note', 'tavern', 'tavern-cloud-compat', 'job-catch-up-cloud', 'auto-battle',
 ].map(name => `tests/${name}.test.js`);
