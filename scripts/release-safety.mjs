@@ -13,7 +13,7 @@ const nodeTests = [
   'boss-gear-balance', 'gear-build-variety', 'gear-enchant-worker-route',
   'graduated-field-hp', 'instant-cast-threshold-candidate',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
-  'cooperative-offline-replay', 'cloudflare-worker',
+  'cooperative-offline-replay', 'offline-worker-solo-catalog', 'cloudflare-worker',
   'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
   'wardrobe-legacy-look-recovery', 'tavern-overflow-build', 'tavern-fit-note', 'tavern', 'tavern-cloud-compat', 'job-catch-up-cloud', 'auto-battle',
 ].map(name => `tests/${name}.test.js`);
@@ -22,7 +22,7 @@ const browserTests = [
   'mobile-tavern-map-dock', 'wardrobe-legacy-look-recovery',
   'tavern-preview-access', 'tavern-hearth', 'tavern-viewport', 'tavern-selected-idle',
   'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
-  'accessory-variety', 'gear-stat-deltas',
+  'accessory-variety', 'gear-stat-deltas', 'login-on-demand-art',
 ].map(name => `tests/browser/${name}.spec.js`);
 const files = target === 'unit' ? nodeTests : target === 'browser' ? browserTests : null;
 if (!files) throw new Error('Usage: node scripts/release-safety.mjs [unit|browser]');
