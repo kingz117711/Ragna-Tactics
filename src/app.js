@@ -24,6 +24,7 @@ import {POTION_CARRY_PROTOCOL} from './potion-carry-protocol.js';
 import {installSoloMvpCards} from './mvp-reward-catalog.js';
 import {futureMvpCardFitsSlot} from './mvp-card-effects.js';
 import {soloMvpIntent,soloMvpOrder,soloMvpView} from './solo-mvp-controls.js';
+import {SEAL_HOLD_SECONDS,thanatosEntryError} from './thanatos-soul-seals.js';
 import {createSoloMvpSession} from './solo-mvp-session.js';
 import {ownerMonitorMarkup,mountOwnerMonitor} from './owner-monitor-ui.js';
 import { mvpTierProfile } from './field-mvp-tier-tuning.js';
@@ -486,19 +487,33 @@ const soloMatch=createSoloMvpSession({
   request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,(action==='start'||action==='settle')&&gearEnchantV1?{...body,gearEnchantProtocol:1,...(fieldCardV1?{fieldCardSaveProtocol:1}:{})}:body),
   readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
 });
-const soloControlStatus=(message,seals=null)=>{
+const canStartSoloControls=()=>soloControlsEnabled&&cloudReady()&&isProtectedCardSave(currentKeys);
+const thanatosDeploymentError=ids=>{
+  const crew=state.characters.filter(c=>ids.includes(c.id));
+  const leader=crew.find(c=>state.parties.some(p=>p.id===c.partyId&&p.leaderId===c.id))??crew[0];
+  return thanatosEntryError(crew,leader?.id);
+};
+const soloControlStatus=(message,seals=null,warning='',followup='')=>{
   const surface=$('solo-mvp-preview');
-  if(surface){
-    surface.hidden=!message;
-    $('solo-mvp-status-text').textContent=message;
-    $('solo-mvp-assign-seals').hidden=seals?.phase!=='shielded';
+  if(!surface)return;
+  surface.hidden=!message;
+  for(const [id,text] of [['solo-mvp-status-text',message],['solo-mvp-attack-warning',warning],['solo-mvp-followup-warning',followup]]){
+    const node=$(id);
+    if(node.textContent!==text)node.textContent=text;
+    node.hidden=!text;
   }
+  $('solo-mvp-assign-seals').hidden=seals?.phase!=='shielded';
 };
 function closeSoloControls(){
   soloActive=null;soloNextPulse=0;soloMatch.close();soloControlStatus('');
 }
 async function beginSoloControls(intent){
   if(intent.conflict){error('Select one party or one adventurer for a solo MVP.');return;}
+  if(intent.kind==='thanatos'){
+    const crew=state.characters.filter(c=>c.mapId===intent.mapId);
+    const eligibility=thanatosEntryError(crew,intent.leader);
+    if(eligibility){error(eligibility);return;}
+  }
   const pending={...intent};
   soloActive=pending;
   $('boss-status').hidden=true;
@@ -600,9 +615,16 @@ function pulseSoloControls(now){
     if(result.phase!=='finished'){
       const cast=result.frame.telegraph;
       const seals=result.frame.seals;
-      soloControlStatus(seals?.phase==='shielded'
-       ?'Soul Shield · '+Math.min(seals.occupied,seals.required)+' / '+seals.required+' seals'
-       :cast?'Solo MVP · '+castWarning(cast):'Solo MVP · '+number(result.frame.boss.hp)+' / '+number(pending.maximumHp)+' HP',seals);
+      if(seals?.phase==='shielded'){
+        const resonance=pending.kind==='thanatos'&&Boolean(cast?.cleaveTarget);
+        const shield='Soul Shield · '+Math.min(seals.occupied,seals.required)+' / '+seals.required+' seals';
+        const hold=seals.hold>0?' · '+seals.hold.toFixed(1)+' / '+SEAL_HOLD_SECONDS.toFixed(1)+'s':'';
+        soloControlStatus(shield+hold,seals,cast?castWarning(cast,pending.mapId,!resonance):'',
+          resonance?'Party-wide follow-up: Soul Resonance':'');
+      }else{
+        soloControlStatus(cast?'Solo MVP · '+castWarning(cast,pending.mapId):
+          'Solo MVP · '+number(result.frame.boss.hp)+' / '+number(pending.maximumHp)+' HP');
+      }
     }
     if(result.phase==='finished'){
       pending.done=true;
@@ -645,7 +667,12 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     void soloMatch.order(order).then(result=>{if(result?.frame&&soloActive===pending){pending.frame=result.frame;pending.view=null;}},e=>error(e.message));
     return true;
   }
-  if(soloControlsEnabled&&cmd.type==='focus'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+  if(canStartSoloControls()&&cmd.type==='deploy'&&sourceMap==='thanatos-tower'){
+    const crewIds=cmd.partyId?state.characters.filter(c=>c.partyId===cmd.partyId).map(c=>c.id):ids;
+    const eligibility=thanatosDeploymentError(crewIds);
+    if(eligibility){error(eligibility);return false;}
+  }
+  if(canStartSoloControls()&&cmd.type==='focus'){
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent){void beginSoloControls(intent);return true;}
   }
@@ -662,7 +689,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   if(cmd.type==='wardrobe-hair')tavern?.refreshRoster();
   persist(); renderUI(); renderWorkspace();
-  if(soloControlsEnabled&&cmd.type==='deploy'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+  if(canStartSoloControls()&&cmd.type==='deploy'){
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent)void beginSoloControls(intent);
   }
@@ -1666,13 +1693,14 @@ function renderUI() {
   $('boss-status').hidden = soloActive?.mapId===mapId || !boss || !state.characters.some(c => c.mapId === mapId);
   const seals = mapId==='thanatos-tower'&&boss?.hp>0 ? thanatosSoulSealStatus(state) : null;
   const sealHelp = seals?.phase==='shielded' ? `<p><strong>Soul Shield · ${Math.min(seals.occupied,seals.required)}/${seals.required} seals</strong><br>Hold four of the five seals for four seconds${seals.hold>0?' · '+seals.hold.toFixed(1)+' / 4.0s':''}</p><button type="button" data-thanatos-assign>Assign Soul Seals</button>`:'';
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? esc(castWarning(encounter.telegraph)) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
 }
-function castWarning(cast) {
+function castWarning(cast,mapId=renderer.mapId,includeFollowup=true) {
   if(cast.cleaveTarget){
     const target=state.characters.find(c=>c.id===cast.cleaveTarget);
-    return (renderer.mapId==='biolabs-3f'?'Assassin’s Mark':'Soul Cleave')+' · '+esc(target?.name||'marked adventurer')+(cast.cleaveIntercepted?' intercepted':' · Provoke can intercept')
-      +' · Party-wide '+(renderer.mapId==='biolabs-3f'?'Containment Shock':'Soul Resonance')+' follows · '+Math.max(0,cast.remaining).toFixed(1)+'s';
+    return (mapId==='biolabs-3f'?'Assassin’s Mark':'Soul Cleave')+' · '+(target?.name||'marked adventurer')+(cast.cleaveIntercepted?' intercepted':' · Provoke can intercept')
+      +(includeFollowup?' · Party-wide '+(mapId==='biolabs-3f'?'Containment Shock':'Soul Resonance')+' follows':'')
+      +' · '+Math.max(0,cast.remaining).toFixed(1)+'s';
   }
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
   // boss, and it is avoidable by movement, so the warning has to say what to do
@@ -1683,9 +1711,9 @@ function castWarning(cast) {
   }) : null;
   const regional = mvp
     ? `${mvp.name} winds up · leave the ring to avoid it`
-    : renderer.mapId==='thanatos-tower'?(cast.innerRadius?'Memory Seal · move inside the centre or beyond the ring':'Soul Rupture · leave the red circle')
-    : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
-  const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
+    : mapId==='thanatos-tower'?(cast.innerRadius?'Memory Seal · move inside the centre or beyond the ring':'Soul Rupture · leave the red circle')
+    : mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
+  const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';
 }
 function tacticsMarkup(c) {
@@ -1805,7 +1833,7 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
       <img src="${mapPreview(esc(m.id))}" loading="lazy" decoding="async" alt="">
       <span class="deploy-map-copy"><small>${esc(m.type)} · LV. ${m.min}–${m.max}${m.id === renderer.mapId ? ' · VIEWING' : ''}</small><strong>${esc(m.name)}</strong><em>${esc((MAPS[m.id]?.species || []).map(id => MONSTERS[id]?.name).filter(Boolean).slice(0, 2).join(' · '))}</em></span><span class="deploy-map-check" aria-hidden="true">✓</span></label>`).join('')}</div>
     <p id="deploy-empty" hidden>No maps found. Try another search.</p>${modalError}
-    <div class="modal-footer deploy-footer"><span>Selected: <strong id="deploy-selected">${esc(MAPS[destination].name)}</strong><small>In combat? Retreat before redeploying.</small></span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+    <div class="modal-footer deploy-footer"><span>Selected: <strong id="deploy-selected">${esc(MAPS[destination].name)}</strong><small>In combat? Retreat before redeploying.</small><small id="deploy-soul-seal-note" role="status" hidden></small></span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
   modal.classList.add('deployment-dialog'); modal.scrollTop = 0;
   const updateFilter = () => {
     const query = $('deploy-search').value.trim().toLowerCase();
@@ -1820,14 +1848,21 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
   };
   $('deploy-search').oninput = updateFilter;
   $('deploy-region').onchange = () => { $('deploy-search').value = ''; updateFilter(); };
+  const updateSoulSealNote=()=>{
+    const note=$('deploy-soul-seal-note');
+    const group=groups.find(g=>g.id===deploymentDraft.group);
+    note.hidden=!canStartSoloControls()||deploymentDraft.destination!=='thanatos-tower'||!group;
+    note.textContent=note.hidden?'':thanatosDeploymentError(group.ids)||'Soul Shield: four party members must hold seals together.';
+  };
   $('deployment-form').onchange = event => {
     if (event.target.name === 'group') deploymentDraft.group = event.target.value;
     if (event.target.name === 'destination') {
       deploymentDraft.destination = event.target.value;
       $('deploy-selected').textContent = MAPS[event.target.value].name;
     }
+    updateSoulSealNote();
   };
-  updateFilter();
+  updateFilter();updateSoulSealNote();
   $('deployment-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));

@@ -18,6 +18,7 @@ import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from './fight
 import {encodeCloudEnvelope} from '../../src/save-compression.js';
 import {FIELD_MVP_RESPAWN_SECONDS,MVP_RESPAWN_MAX_SECONDS} from '../../src/field-mvp.js';
 import {STEP} from '../../src/data.js';
+import {thanatosEntryError} from '../../src/thanatos-soul-seals.js';
 import {thanatosSoulSealStatus,applySoloMvpOutcome} from '../../src/sim.js';
 import {decodeSave,encodeSave} from '../../src/persistence.js';
 // A fight may settle an existing rank snapshot, but cannot create a new
@@ -136,8 +137,17 @@ export class SoloStartEnd {
       if(hasJobCatchUp(read.state))roster.requiresCatchUpReader=true;}
     catch{return reply({error:'roster not on this map'},409);}
    }
+   const pinned=row&&!row.result?JSON.parse(row.roster):null;
+   const entryError=candidate=>kind==='thanatos'
+    ?thanatosEntryError(candidate.characters,candidate.leaderId):'';
+   // Do not reserve a reward seed or retire a prior run for an ineligible crew.
+   // A legacy invalid pin can be replaced after the same party recovers.
+   if(roster){
+    const eligibility=entryError(roster);
+    if(eligibility)return reply({error:eligibility},409);
+   }
    let replaceUnfinished=false;
-   if(row&&!row.result&&input.restart===true&&!matchingParty(roster,JSON.parse(row.roster))){
+   if(pinned&&input.restart===true&&(!matchingParty(roster,pinned)||(!this.live?.terminal&&entryError(pinned)))){
     if(!roster.spawn.ready)return reply({error:'native boss has not respawned'},425);
     const retired={clear:false,won:0,forfeited:true};
     const prior=JSON.parse(row.roster);
@@ -172,7 +182,10 @@ export class SoloStartEnd {
    // Keep an in-memory finished result recoverable until settlement.
    if(input.restart===true&&!this.live?.terminal)this.live=null;
    if(!this.live){
-    const game=startSoloFight(JSON.parse(row.roster),row.seed);
+    const snapshot=JSON.parse(row.roster);
+    const eligibility=entryError(snapshot);
+    if(eligibility)return reply({error:eligibility},409);
+    const game=startSoloFight(snapshot,row.seed);
     this.live={epoch:crypto.randomUUID(),rev:0,started:Date.now(),game,terminal:null};
    }
    const s=this.live;

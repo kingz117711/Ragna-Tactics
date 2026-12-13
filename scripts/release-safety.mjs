@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const target = process.argv[2];
 const nodeTests = [
   'data', 'map-geometry', 'field-respawn', 'field-route-balance',
-  'manual-skill', 'ranged-area-spells', 'ordered-skill-rebuild',
+  'manual-skill', 'ranged-area-spells', 'ordered-skill-rebuild', 'thanatos-entry', 'thanatos-pattern',
   'bag-capacity', 'two-handed-gear', 'trade-in', 'potion-restock',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
   'cooperative-offline-replay', 'cloudflare-worker',
@@ -24,7 +24,7 @@ if (!files) throw new Error('Usage: node scripts/release-safety.mjs [unit|browse
 for (const file of files) accessSync(file);
 
 const args = target === 'unit'
-  ? ['--test', ...files]
+  ? ['--test', ...files, 'tests/thanatos-party-recovery.test.mjs']
   : [require.resolve('@playwright/test/cli'), 'test', '--workers=1', ...files, ...process.argv.slice(3)];
 const result = spawnSync(process.execPath, args, {stdio: 'inherit', env: process.env});
 if (result.error) throw result.error;
