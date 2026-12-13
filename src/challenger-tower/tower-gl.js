@@ -125,6 +125,7 @@ export async function towerGL(id,layout,floor,images){
     }
     let lastShadow=-1;
     function render(ctx,camera,t,open,mask){
+      if(gl.isContextLost())throw Error('Tower graphics context lost');
       gl.useProgram(shaders.program);gl.enable(gl.DEPTH_TEST);
       gl.uniform4fv(u.basis,camera.basis);
       gl.uniform4f(u.view,camera.scale,camera.cy,camera.distance,0);

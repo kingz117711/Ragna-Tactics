@@ -1,5 +1,5 @@
-// A detached simulation used for integration and balance testing. It never
-// mutates the source guild or settles a save; it is not an entry point yet.
+// Shared deterministic fight lifecycle. The review fixture clones its source;
+// live-session attaches the same fight to the actual guild after admission.
 import {MAPS, MONSTERS, STEP} from '../data.js';
 import {applyTowerWarning, character, command, createGame, stats, tick} from '../sim.js';
 import {newBossPatternState, stepBossPattern} from './boss-patterns.js';
@@ -22,8 +22,8 @@ for (const hall of Object.keys(halls)) {
 
 function prepareRoom(fight) {
   const {s, run} = fight, layout = towerLayout(run.encounter.hall), id = layout.id;
-  // Only the detached state is modified. Restore of real field assignments is
-  // intentionally left to the future authoritative instance integration.
+  // Live sessions retain other maps; review fixtures keep only their room.
+  // Field assignments are restored by live-session when the run ends.
   const room={id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0};
   if(fight.liveWorld){
     if(fight.mapId && fight.mapId!==id){
@@ -47,7 +47,7 @@ function prepareRoom(fight) {
 // Fixed floor-only reference, never scaled to the entering team. The numbers
 // are provisional and must be validated with real gear and manual tactics.
 export function towerMvpTemplate(encounter) {
-  if(encounter.rank!=='mvp')return null;
+  if(!['mvp','mini'].includes(encounter.rank))return null;
   const reference=character('tower-reference','Reference');
   reference.job='knight';reference.level=encounter.level;
   const tank=stats(reference),referenceHp=tank.hp/vitalityScale(reference);
@@ -64,7 +64,7 @@ function spawnWave(fight) {
     if (!Object.hasOwn(MONSTERS, spec.kind)) throw Error('Unknown tower monster ' + spec.kind);
     const {x,y} = spec.position;
     s.maps[mapId].monsters.push({id:'m'+s.nextId++, towerId: spec.id, towerMaxHp: spec.maxHp,
-      ...(run.encounter.rank==='mvp' ? {towerMvpDefense:template.defense,towerMvpLevel:template.level,
+      ...(template ? {towerMvpDefense:template.defense,towerMvpLevel:template.level,
         ...(spec.id===`${run.floor}:0:0` ? {towerAttackScale:fight.bossAttackMultiplier,towerMvpAttack:template.attack} : {towerGuardAttack:template.guardAttack})} : {}),
       kind:spec.kind, mapId, x, y, home:{x,y}, spawnHome:{x,y}, hp:spec.maxHp,
       timer:1, respawn:0, targetId:null, statuses:{}, stance:'idle', direction:0, attackFlash:0});

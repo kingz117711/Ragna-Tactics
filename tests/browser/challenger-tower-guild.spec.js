@@ -86,3 +86,41 @@ test('a live floor clear saves weekly progress and advances in the main game',as
   await open();await expect(page.locator('#modal-body')).toContainText('Weekly best: 1/100');
   expect(errors).toEqual([]);
 });
+
+test('restoring a save during Tower ends the old instance before replacing game state',async({page})=>{
+  test.setTimeout(180000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden({timeout:60000});
+  await page.locator('#field-hud-nav').getByRole('button',{name:'Quests',exact:true}).click();
+  await page.locator('#modal').getByRole('button',{name:'Expeditions',exact:true}).click();
+  await page.getByRole('button',{name:'Choose Tower party'}).click();
+  await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
+  await expect(page.locator('#tower-live-controls')).toBeVisible();
+  await page.locator('#import-file').setInputFiles({name:'restore.json',mimeType:'application/json',buffer:Buffer.from(encodeSave(createGame(91)))});
+  await page.getByRole('button',{name:'Restore save',exact:true}).click();
+  await expect(page.locator('#tower-live-controls')).toHaveCount(0);
+  await expect(page.locator('#map-name')).not.toContainText('Vesper Basilica');
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
+
+test('native Tower animates its 3D chamber and survives graphics context loss',async({page})=>{
+  test.setTimeout(180000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden({timeout:60000});
+  await page.locator('#field-hud-nav').getByRole('button',{name:'Quests',exact:true}).click();
+  await page.locator('#modal').getByRole('button',{name:'Expeditions',exact:true}).click();
+  await page.getByRole('button',{name:'Choose Tower party'}).click();
+  await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
+  await page.waitForFunction(()=>window.__ragnaDebug.renderer.fieldArt.current?.towerModel,null,{timeout:90000});
+  await page.waitForFunction(()=>window.__ragnaDebug.renderer.fieldArt.current?.towerNextFrame>0,null,{timeout:90000});
+  await page.evaluate(()=>{
+    const scene=window.__ragnaDebug.renderer.fieldArt.current;
+    scene.towerGL.dispose();scene.towerNextFrame=0;
+  });
+  await page.waitForFunction(()=>Boolean(window.__ragnaDebug.renderer.fieldArt.current?.towerModelError),null,{timeout:30000});
+  await expect(page.locator('#tower-live-controls')).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -588,7 +588,17 @@ export class Renderer {
     ctx.scale(z, z);
     if(!meshVisible){
       const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current : null;
-      if(tower?.towerModel)ctx.drawImage(tower.towerModel,-800,-tower.towerModelY);
+      if(tower?.towerModel){
+        // Keep effects animated without letting software WebGL monopolize the
+        // main thread. Reduced-motion users retain the still chamber.
+        if(tower.towerGL && !this.reducedMotion.matches && now>=tower.towerNextFrame){
+          const started=performance.now();
+          try {tower.towerGL.render(tower.towerModelContext,tower.towerCamera,s.time+frameRemainder,this.towerGate?1:0,false);}
+          catch(error){tower.towerGL.dispose();tower.towerGL=null;tower.towerModelError=String(error);}
+          tower.towerNextFrame=performance.now()+Math.min(3000,Math.max(250,(performance.now()-started)*8));
+        }
+        ctx.drawImage(tower.towerModel,-800,-tower.towerModelY);
+      }
       else if(tower?.towerFloor){
         if(tower.towerBack)ctx.drawImage(tower.towerBack,-1030,-625);
         ctx.save();ctx.scale(1,.5);ctx.drawImage(tower.towerFloor,-704,-704,1408,1408);ctx.restore();

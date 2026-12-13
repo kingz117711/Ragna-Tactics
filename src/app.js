@@ -666,7 +666,7 @@ function pulseSoloControls(now){
   }).finally(()=>{soloPulseBusy=false;});
 }
 const asyncCardMutation=type=>isCardSaveMutation(type)||(soloSaveV2&&type==='gear-card');
-const allowCardMutation=()=>!soloActive&&!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
+const allowCardMutation=()=>!towerLive&&!soloActive&&!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
   if(asyncCardMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
@@ -897,7 +897,7 @@ function startForgeAction(button){
 async function commitForgeEnchant(uid, action) {
   const c=bagActiveCharacter(), pending=['accept','keep'].includes(action), claim=action==='claim-field';
   if(!['roll','accept','keep','claim-field'].includes(action)||(!pending&&!gearEnchantCost)||!gearEnchantV1||!isProtectedCardSave(currentKeys)||!cloudReady()||
-    !canSaveRelease()||soloActive||(!claim&&(!c||c.mapId||c.status==='down'))||bagStation!=='refining')return;
+    !canSaveRelease()||soloActive||towerLive||(!claim&&(!c||c.mapId||c.status==='down'))||bagStation!=='refining')return;
   const item=availableForgeItems(c).find(it=>it.uid===uid);
   if(claim?(!fieldEnchantDust||!canClaimFieldEnchantDust(state)):
     (!item||item.affixes?.length||!!item.enchant?.pending!==pending||
@@ -2269,13 +2269,13 @@ function renderTowerControls(){
 }
 function finishLiveTower(returnToPrevious=true){
   if(!towerLive)return;
-  const session=towerLive; towerLive=null;renderer.towerWarning=null;
+  const session=towerLive; towerLive=null;renderer.towerWarning=null;renderer.towerGate=false;
   endLiveTower(session);$('tower-live-controls')?.remove();
   if(returnToPrevious&&renderer.mapId===session.fight.mapId)switchMap(session.previousMap);
   if(writable&&!document.hidden)persist();
 }
 function launchTowerPractice() {
-  if(towerLive||!ready||!writable||settling||resumeJob||soloActive){error('Tower entry is unavailable right now.');return;}
+  if(towerLive||!ready||!writable||settling||resumeJob||resumeRetry||soloActive||releaseSaving||leaveSaving||fieldAwardFreeze||cardCommitPending||cardCommitNeedsReload||gmGrantBusy||document.hidden){error('Tower entry is unavailable right now.');return;}
   const ids=[...modal.querySelectorAll('[data-tower-character]:checked')].map(el=>el.value);
   const chosen=state.characters.filter(c=>ids.includes(c.id)&&c.hp>0&&c.status!=='down'&&c.order!=='retreat');
   if(!chosen.length||chosen.length>5||chosen.length!==ids.length){$('tower-practice-error').textContent='Select one to five available adventurers.';return;}
@@ -4734,7 +4734,7 @@ function mountGmTargetedGrant(){
       const player=await cloudMe(getApiBase(localStorage),session.token);
       if(!here()||quote!==requested||document.hidden)return;
       if(player?.isGm!==true||player.username?.toLowerCase()!==session.profileId||!cloudReady()||!writable||
-        settling||resumeJob||cardCommitPending||releaseSaving||exitSyncAttempt){
+        settling||resumeJob||cardCommitPending||releaseSaving||exitSyncAttempt||towerLive){
         clear();status.textContent='Could not verify a writable GM save. Sign in again before granting.';return;
       }
       const original=state;
@@ -6464,7 +6464,7 @@ $('import-file').onchange = async event => {
     const loaded = decodeSave(await file.text());
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasTavernState(loaded.state)&&!tavernReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasJobCatchUp(loaded.state)&&!jobCatchUpReady())||(hasTavernState(loaded.state)&&!tavernReady())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; if(towerLive)finishLiveTower(); closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -6858,6 +6858,7 @@ function frame(now) {
       const before=towerLive.fight.run.phase;
       stepTowerFight(towerLive.fight,1);
       renderer.towerWarning=towerLive.fight.bossPattern?.warning||null;
+      renderer.towerGate=['cleared','complete'].includes(towerLive.fight.run.phase);
       if(before!==towerLive.fight.run.phase){renderTowerControls();if(towerLive.fight.run.phase==='cleared'){noteCloudProgress(true);persist();}}
     }else tick(state);
     // Observe fresh field cues at the simulation step that made

@@ -247,3 +247,22 @@ test('floor template follows the attempt to the next MVP floor',async()=>{
   const encounter=towerEncounter(20,'regular',fight.run.week);
   assert.equal(fight.run.encounter.waves[0][0].maxHp,Math.max(1,Math.round(encounter.waves[0][0].maxHp*proposedMvpHpMultiplier(20))));
 });
+
+test('rotating mini bosses and their guards share the floor combat template',async()=>{
+  const {startTowerReviewFight}=await import('../src/challenger-tower/fight.js');
+  const {monsterAtk,encounterCombatLevel}=await import('../src/data.js');
+  for(const floor of [5,25,55,75,95]){
+    let expected=null;const species=new Set();
+    for(let week=0;week<10;week++){
+      const fight=startTowerReviewFight(source(),{floor,week,party:['c1'],floorTemplate:true});
+      start(fight);
+      const [boss,...guards]=fight.s.maps[fight.mapId].monsters;
+      species.add(boss.kind);
+      const observed={hp:monsterMaxHp(boss),atk:monsterAtk(boss),level:encounterCombatLevel(boss),def:boss.towerMvpDefense,
+        guardHp:monsterMaxHp(guards[0]),guardAtk:monsterAtk(guards[0]),guardLevel:encounterCombatLevel(guards[0])};
+      if(expected)assert.deepEqual(observed,expected);else expected=observed;
+      for(const guard of guards){assert.equal(monsterAtk(guard),observed.guardAtk);assert.equal(encounterCombatLevel(guard),observed.guardLevel);}
+    }
+    assert.equal(species.size,10);
+  }
+});

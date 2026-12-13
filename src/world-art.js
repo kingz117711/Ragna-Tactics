@@ -23,13 +23,19 @@ async function json(url) {
 }
 export class FieldArt {
   constructor() { this.current=null;this.scenes=new Map(); }
+  trim() {
+    while(this.scenes.size>3){
+      const key=this.scenes.keys().next().value,scene=this.scenes.get(key);
+      scene.evicted=true;scene.towerGL?.dispose();scene.towerGL=null;this.scenes.delete(key);
+    }
+  }
   select(id) {
     if(this.current?.id===id) return this.current.ready;
     if(id.startsWith('challenger-')){
       if(this.scenes.has(id)){this.current=this.scenes.get(id);return this.current.ready;}
       const hall=id.slice('challenger-'.length),scene={id,status:'loading'};
       this.current=scene;this.scenes.set(id,scene);
-      if(this.scenes.size>3)this.scenes.delete(this.scenes.keys().next().value);
+      this.trim();
       scene.ready=Promise.all([import('./challenger-tower/materials.js'),import('./challenger-tower/pavement.js'),import('./challenger-tower/architecture.js')])
         .then(async ([{materials,sheet},{groundLayer},{architecture}])=>{
           const images=await materials(hall),back=sheet(2060,1250),front=sheet(2060,1250);
@@ -48,9 +54,12 @@ export class FieldArt {
               try {
                 const camera=towerCamera({yaw:0,pitch:30,zoom:1/.84,distance:1e9});
                 const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=940;
-                gl.render(canvas.getContext('2d'),camera,0,0,false);
+                const context=canvas.getContext('2d');
+                gl.render(context,camera,0,0,false);
                 scene.towerModel=canvas;scene.towerModelY=camera.cy;
-              } finally {gl.dispose();}
+                if(scene.evicted)gl.dispose();
+                else {scene.towerGL=gl;scene.towerCamera=camera;scene.towerModelContext=context;scene.towerNextFrame=0;}
+              } catch(error) {gl.dispose();throw error;}
             }
           } catch(error) {scene.towerModelError=String(error);}
         })
@@ -61,7 +70,7 @@ export class FieldArt {
     if(importedFields[id])return this.selectImported(id);
     const root=ROOT+id+'/', scene={id,status:'loading'};
     this.current=scene; this.scenes.set(id,scene);
-    if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
+    this.trim();
     scene.ready=Promise.all([json(root+'layout.json'),json(root+'surface.json'),image(root+'surface-mask.png')])
       .then(async ([rawLayout,rawRecipe,mask])=>{
         const {layout,recipe}=scaleAuthoredArt(id,rawLayout,rawRecipe);
@@ -81,7 +90,7 @@ export class FieldArt {
   selectImported(id){
     const root='/assets/imported-maps/'+id+'/',scene={id,imported:true,status:'loading'};
     this.current=scene;this.scenes.set(id,scene);
-    if(this.scenes.size>3)this.scenes.delete(this.scenes.keys().next().value);
+    this.trim();
     scene.ready=json(root+'scene.json').then(async meta=>{
       const [response,groundImage,lightImage,tileImage,overview,sheets]=await Promise.all([
         fetch(root+'ground.bin'),image(root+'ground.webp'),image(root+'lighting.webp'),image(root+'tilecolor.png'),image(root+'overview.webp'),Promise.all(meta.sheets.map(name=>image(root+name)))

@@ -129,3 +129,19 @@ test('Tower effects from earlier rooms never leak into projected saves or the fi
   endLiveTower(session);
   assert.ok(s.effects.includes(keep));assert.ok(!s.effects.includes(old));assert.ok(!s.effects.includes(current));
 });
+
+test('changing chambers removes the previous room and its effects without touching field effects',()=>{
+  const s=game(),session=beginLiveTower(s,{party:['c1']});
+  const original=session.fight.mapId;
+  const old={mapId:original,text:'old room'},field={mapId:'meadow',text:'field'};
+  s.effects.push(old,field);
+  for(let i=0;i<4&&session.fight.mapId===original;i++){
+    session.fight.run={...session.fight.run,phase:'cleared'};
+    advanceLiveTowerFloor(session);
+  }
+  assert.notEqual(session.fight.mapId,original);
+  assert.equal(Object.hasOwn(s.maps,original),false);
+  assert.ok(!s.effects.includes(old));assert.ok(s.effects.includes(field));
+  assert.equal(s.characters[0].mapId,session.fight.mapId);
+  endLiveTower(session);
+});

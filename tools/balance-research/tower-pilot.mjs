@@ -4,7 +4,7 @@ import {character,command,createGame,stats,autoAllocationPlan,canEquipGear} from
 import {defaultSkills,STEP} from '../../src/data.js';
 import {planFloor} from '../../src/challenger-tower/plan.js';
 import {proposedMvpHpMultiplier} from '../../src/challenger-tower/tuning.js';
-import {startTowerReviewFight,readyTowerFight,stepTowerFight} from '../../src/challenger-tower/fight.js';
+import {startTowerReviewFight,readyTowerFight,stepTowerFight,nextTowerFight} from '../../src/challenger-tower/fight.js';
 
 const seeds=Number(process.env.SEEDS||30), cap=Number(process.env.SECONDS||240), levelOption=process.env.LEVEL||'30', week=Number(process.env.WEEK||0);
 const level=levelOption==='auto' ? null : Number(levelOption);
@@ -12,6 +12,8 @@ const hpOption=process.env.BOSS_HP_MULTIPLIER||'1', bossAttackMultiplier=Number(
 const floors=(process.env.FLOORS||'1,5,10').split(',').map(Number);
 if(!Number.isSafeInteger(seeds)||seeds<1||seeds>1000||!Number.isFinite(cap)||cap<1||(level!==null&&(!Number.isSafeInteger(level)||level<1||level>150))||!Number.isSafeInteger(week)||
    floors.some(f=>!Number.isSafeInteger(f)||f<1||f>100))throw Error('Invalid benchmark options');
+const blockRun=process.env.BLOCK==='1';
+if(blockRun&&floors.some(f=>(f-1)%5!==0||f>96))throw Error('Block floors must be checkpoints 1, 6, … 96');
 const profile=process.env.PROFILE||'basic',floorTemplate=process.env.FLOOR_TEMPLATE==='1',isolateMvp=process.env.ISOLATE_MVP==='1',seedOffset=Number(process.env.SEED_OFFSET||0);
 if(!Number.isSafeInteger(seedOffset)||seedOffset<0)throw Error('Invalid seed offset');
 if(!['basic','built'].includes(profile))throw Error('Invalid profile');
@@ -37,21 +39,27 @@ function fixture(seed,fixtureLevel){
   return guild;
 }
 const observations=[];
-for(const floor of floors)for(let seed=seedOffset+1;seed<=seedOffset+seeds;seed++){
-  const fixtureLevel=level??planFloor(floor,'regular',week).level;
-  const bossHpMultiplier=hpOption==='template'?proposedMvpHpMultiplier(floor):Number(hpOption);
-  const guild=fixture(seed,fixtureLevel),fight=startTowerReviewFight(guild,{floor,party:guild.characters.map(c=>c.id),seed,bossHpMultiplier,bossAttackMultiplier,week,floorTemplate});
-  readyTowerFight(fight);
-  while(fight.steps*STEP<cap&&!['cleared','wipe'].includes(fight.run.phase)){
-    if(isolateMvp&&fight.run.encounter.rank==='mvp')for(const mob of fight.s.maps[fight.mapId].monsters)
-      if(mob.towerId!==`${floor}:0:0`){mob.hp=0;mob.rewarded=true;}
-    stepTowerFight(fight,1);
+for(const startFloor of floors)for(let seed=seedOffset+1;seed<=seedOffset+seeds;seed++){
+  const fixtureLevel=level??planFloor(startFloor,'regular',week).level;
+  const bossHpMultiplier=hpOption==='template'?proposedMvpHpMultiplier(startFloor):Number(hpOption);
+  const guild=fixture(seed,fixtureLevel),fight=startTowerReviewFight(guild,{floor:startFloor,party:guild.characters.map(c=>c.id),seed,bossHpMultiplier:hpOption==='template'?'template':bossHpMultiplier,bossAttackMultiplier,week,floorTemplate});
+  for(let offset=0;offset<(blockRun?5:1);offset++){
+    const floor=startFloor+offset,started=fight.steps;
+    readyTowerFight(fight);
+    while((fight.steps-started)*STEP<cap&&!['cleared','wipe'].includes(fight.run.phase)){
+      if(isolateMvp&&fight.run.encounter.rank==='mvp')for(const mob of fight.s.maps[fight.mapId].monsters)
+        if(mob.towerId!==`${floor}:0:0`){mob.hp=0;mob.rewarded=true;}
+      stepTowerFight(fight,1);
+    }
+    observations.push({floor,startFloor,seed,result:fight.run.phase,time:Math.round((fight.steps-started)*STEP*10)/10,
+      dead:fight.s.characters.filter(c=>c.hp<=0).length,
+      redPotionsUsed:50-fight.s.characters.reduce((n,c)=>n+c.potions,0)});
+    if(fight.run.phase!=='cleared'||offset===4||!blockRun)break;
+    nextTowerFight(fight);
   }
-  observations.push({floor,seed,result:fight.run.phase,time:Math.round(fight.steps*STEP*10)/10,
-    dead:fight.s.characters.filter(c=>c.hp<=0).length,
-    redPotionsUsed:50-fight.s.characters.reduce((n,c)=>n+c.potions,0)});
 }
-const summary=floors.map(floor=>{
+const sampledFloors=[...new Set(observations.map(row=>row.floor))].sort((a,b)=>a-b);
+const summary=sampledFloors.map(floor=>{
   const runs=observations.filter(row=>row.floor===floor),wins=runs.filter(row=>row.result==='cleared');
   const times=wins.map(row=>row.time).sort((a,b)=>a-b);
   return {floor,runs:runs.length,clears:wins.length,wipes:runs.filter(row=>row.result==='wipe').length,
@@ -62,4 +70,4 @@ const summary=floors.map(floor=>{
     meanRedPotionsUsed:runs.reduce((sum,row)=>sum+row.redPotionsUsed,0)/runs.length};
 });
 console.log(JSON.stringify({fixture:`5 synthetic ${level===null?'floor-recommended':`Lv${level}`} ${profile} characters; no manual orders; 10 red potions each`,
-  week,seedOffset,bossHpMultiplier:hpOption,bossAttackMultiplier,floorTemplate,isolateMvp,secondsCap:cap,results:summary,observations},null,2));
+  week,seedOffset,blockRun,bossHpMultiplier:hpOption,bossAttackMultiplier,floorTemplate,isolateMvp,secondsCap:cap,results:summary,observations},null,2));

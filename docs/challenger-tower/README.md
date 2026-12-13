@@ -1,6 +1,6 @@
 # Challenger Tower
 
-**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower. Weekly and Infinite runs use the actual guild and the main game's HUD, controls, fixed-step simulation and renderer. Selected characters temporarily leave their fields; other fields continue, and prior assignments are restored on exit. Health, supplies, and changes to tactics carry over. Weekly and Infinite bests are separately saved; the weekly best resets for the next locally calculated week. The five-floor checkpoints are available in the lobby. The main renderer uses a static WebGL render of the authored 3D chamber with an orthographic camera aligned to the game's isometric ground and picking; it falls back to painted architecture when WebGL is unavailable. It is not yet a live 3D camera or animated scene, and sprites are composited over the chamber. Rewards remain disabled. The standalone lab is still detached. Weekly reset/progress are client-managed, not server-authoritative; balance, full boss mechanics, rollback compatibility, offline/crash behaviour and wider release QA remain unfinished. Do not enable payouts.
+**Integration status:** The no-reward pilot is accessible from Quests → Expeditions → Challenger Tower. Weekly and Infinite runs use the actual guild and the main game's HUD, controls, fixed-step simulation and renderer. Selected characters temporarily leave their fields; other fields continue, and prior assignments are restored on exit. Health, supplies, and changes to tactics carry over. Weekly and Infinite bests are separately saved; the weekly best resets for the next locally calculated week. The five-floor checkpoints are available in the lobby. The main renderer uses the authored 3D chamber with an animated WebGL scene and an orthographic camera aligned to the game's isometric ground and picking; the graphics rate adapts to rendering cost, reduced motion uses a still scene, and painted architecture is used when WebGL is unavailable. Sprites are composited over the chamber; panning and zooming use the main field camera. Rewards remain disabled. The standalone lab is still detached. Weekly reset/progress are client-managed, not server-authoritative; balance, full boss mechanics, rollback compatibility, offline/crash behaviour and wider release QA remain unfinished. Do not enable payouts.
 
 **Original design handoff, 13 December 2026:** The sections below describe the original 3D staging package and proposals. The integration status above supersedes historical statements about what the game lacks.
 
@@ -160,6 +160,17 @@ With the built synthetic five-character fixture, recommended floor levels, a
 240-second cap, and two seeds per floor, weeks 2 and 7 both cleared sampled
 floors 1, 5, 10, 20, 35, 50, 75, 90 and 100 (36/36). This is not a balance
 approval: floor 75 ranged from 34.9–35.1 seconds in week 2 to 96.9–97.8 seconds
-in week 7. These isolated full-health runs do not model five-floor attrition,
+in week 7. Those isolated full-health runs did not model five-floor attrition,
 different real parties, manual play or the long tail of weekly rosters. Avoid
 retuning from this small sample alone; rewards remain disabled.
+
+Five-floor block trials were then added to the diagnostic (`BLOCK=1`): one
+seed for every checkpoint in weeks 0, 1, and 7, using the level recommended
+for the start of each block. All 300 floor attempts cleared within 240 seconds
+after applying a common floor template to rotating mini-bosses and their guards.
+Before that fix, week 1 floor 95 timed out at 240 seconds; three additional
+seeds cleared it in 56.4–57.4 seconds afterward. Across the 300 attempts,
+mini-boss floors took 31.1–65.3 seconds and MVP floors 70.3–101.5 seconds,
+with no party deaths in this fixture. These are synthetic trials, not a claim
+that every roster or party is balanced. The previous base commit was also
+checked to preserve both Tower progress fields through a save round trip.
