@@ -285,7 +285,7 @@ const LOOT_POOLS = {
   desert: ['earth_pedigree_book_1596', 'safety_boots_2413', 'arm_guard_2117', 'brooch_2605'],
   tomb: ['skull_hood_5667', 'full_plate_2316', 'matyr_s_leash_2618', 'critical_ring_2616'],
   temple: ['crescent_helm_5142', 'thorny_buckler_2124', 'iron_wrist_2719', 'eden_slayer_ii_1193'],
-  arcane: ['kronos_2004', 'survivor_s_rod_int_1620', 'exorcism_bible_2129', 'eden_group_foxtail_staff_ii_26100'],
+  arcane: ['kronos_2004', 'survivor_s_rod_int_1620', 'exorcism_bible_2129', 'keris_13067'],
   orcish: ['meteo_plate_armor_2364', 'black_leather_boots_2425', 'bone_plate_15000', 'thorny_buckler_2124'],
   clock: ['time_keeper_robe_15007', 'silversmith_bracelet_2949', 'diabolus_robe_2374'],
   glast: ['diabolus_armor_2375', 'staff_of_destruction_2000', 'valkyrja_s_shield_2115', 'shield_of_death_2177'],

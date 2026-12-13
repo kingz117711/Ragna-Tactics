@@ -1,4 +1,5 @@
-import {gearJobRestriction} from './data.js';
+import {gearTrait,traitText,TRAIT_LABELS,statSuffix} from './gear-traits.js';
+import {gearJobRestriction,SKILLS} from './data.js';
 import { CARDS, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild, shieldEquipBlock } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
@@ -12,14 +13,14 @@ export const newGearFilters = () => ({query:'', kind:'', open:false, item:null, 
 const numeric = n => Number.isFinite(n) ? n : 0;
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', walkSpeedPct:'Walk speed', skill:'Skill Power'};
-const nameOfStat = key => labels[key] || key.toUpperCase();
+const nameOfStat = key => labels[key] || TRAIT_LABELS[key] || key.toUpperCase();
 const kindOf = item => item.kind || GEAR_SLOTS[item.slot] || 'Equipment';
 export function gearWorkbenchEnchant(item,instance){
   if(!instance?.enchant?.applied)return null;
   const stats=appliedEnchantStats(item,instance);
   if(!Object.keys(stats).length)return null;
   const applied=instance.enchant.applied;
-  const lines=applied.normal.map(({id,value})=>nameOfStat(ENCHANT_STATS[id])+' +'+value);
+  const lines=applied.normal.map(({id,value})=>nameOfStat(ENCHANT_STATS[id])+' +'+value+statSuffix(ENCHANT_STATS[id]));
   const special=specialEnchantLabel(item,applied.special);
   if(special)lines.push(special);
   return {lines,stats};
@@ -53,6 +54,10 @@ function buildPreferences(character) {
     : magic
     ? {atk:.26,matk:1.25,sp:.2,hp:.07,def:.82,mdef:.66,int:3.4,dex:2.1,vit:1.5,str:.5,agi:1,luk:1,skill:1.9,speed:1.5,crit:1}
     : {atk:1.16,matk:mixed ? .75 : .27,sp:.12,hp:.078,def:style==='tank'?1.5:.95,mdef:.58,int:mixed?2:1,dex:style==='ranged'?3:1.8,vit:1.7,str:style==='ranged'?1.2:2.7,agi:2.25,luk:1.4,skill:1.4,speed:2.7,crit:2.2};
+  Object.assign(weights,{critDamagePct:magic ? .3 : 2,speedPct:magic ? .5 : 3,basicPct:magic ? .5 : 3,
+    strikePct:3,areaPct:3,bossPct:2,healPct:style==='support'?7:.3,castCutPct:magic||style==='support'?4:1,
+    spRegenPct:1,magicDamagePct:magic?7:1,rangedDamagePct:style==='ranged'?7:0,
+    meleePhysicalDamagePct:style==='ranged'||magic?0:6,hpPct:4,defPct:4,healingReceivedPct:2,flee:1});
   return {build, kinds, weights};
 }
 
@@ -74,7 +79,8 @@ function blockedReason(c,instance,item,target) {
 function rankItem(record,weights) {
   const {instance,item,target,enchant}=record;
   const values={...refineBonuses(instance, {offhand:target===OFFHAND_DAGGER_SLOT})};
-  for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(item[key])+numeric(enchant?.stats[key]);
+  const trait=target===OFFHAND_DAGGER_SLOT?null:gearTrait(item);
+  for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(trait?.stats[key])+numeric(item[key])+numeric(enchant?.stats[key]);
   for(const id of instance.cards||[]) {
     const card=CARDS[id];
     for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(card?.[key]);
@@ -126,7 +132,7 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
    const row={instance,item,target,reason,fit,kind:kindOf(item),enchant};
    row.score=rankItem(row,weights);
    row.chips=enchant?.lines??(item.walkSpeedPct?['Walk speed +'+item.walkSpeedPct+'%']:[]);
-   row.search=[item.name,row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...row.chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
+   row.search=[item.name,traitText(item,SKILLS),row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...row.chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
    rows.push(row);
   }
   source={key:cacheKey,rows,build,kinds:[...new Set(rows.map(r=>r.kind))].sort()};

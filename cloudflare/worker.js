@@ -9,7 +9,7 @@ import {saveNeedsFieldCardReader,preservesStagedFieldSupply} from '../src/field-
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {fieldEnchantLedger,preservesFieldEnchantLedger} from '../src/field-enchant-dust.js';
 import {GEAR_ITEMS} from '../src/data.js';
-import {enchantOptions} from '../src/gear-enchant-rules.js';
+import {enchantOptions,forgeDraws,MIXED_ENCHANT_READER,MIXED_ENCHANT_RELOAD,needsMixedEnchantReader} from '../src/gear-enchant-rules.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState,sameProtectedGearEnchantState} from '../src/gear-enchant-save.js';
 import {commitGearEnchant} from './gear-enchant-commit.js';
@@ -114,12 +114,16 @@ const enchantCost=(env,user)=>{
   return env.GEAR_ENCHANT_PILOT==='1'&&forgePilotOwner(env,user)&&Number.isSafeInteger(n)&&n>0?n:0;
 };
 const fieldEnchantEnabled=(env,user)=>env.GEAR_ENCHANT_FIELD_DUST==='1'&&Boolean(enchantCost(env,user));
-function forgeRoll(cost,itemId){
+function forgeRoll(cost,itemId,mixed){
   if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
-  const normalIds=enchantOptions(GEAR_ITEMS[itemId]).map(v=>v.id);
-  if(normalIds.length!==3)return null;
-  const [a,b,c,gateDraw,pickDraw,rankDraw]=Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>n/2**32);
-  return {cost,draws:{normalIds,normalDraws:[a,b,c],gateDraw,pickDraw,rankDraw}};
+  const random=Array.from(crypto.getRandomValues(new Uint32Array(9)),n=>n/2**32);
+  const item=GEAR_ITEMS[itemId];
+  // A paused or legacy request still earns the old readable roll.
+  const draws=mixed?forgeDraws(item,random):{
+    normalIds:enchantOptions(item).map(o=>o.id),normalDraws:random.slice(3,6),
+    gateDraw:random[6],pickDraw:random[7],rankDraw:random[8]
+  };
+  return draws?{cost,draws}:null;
 }
 const CATALOG_ROW_SQL=`substr(${INNER_ROW_SQL},1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
 export const TRAVEL_PACK_PREFIX='rt-card-v5:';
@@ -342,6 +346,8 @@ export default {
     const skillRefundReader=url.searchParams.get(SKILL_REFUND_READER)==='1';
     const catchUpReader=url.searchParams.get(JOB_CATCH_UP_READER)==='1';
     const admitNewCatchUp=env.JOB_CATCH_UP_V1==='1';
+    const mixedEnchantReader=url.searchParams.get(MIXED_ENCHANT_READER)==='1';
+    const mixedEnchantRolls=mixedEnchantReader&&env.GEAR_ENCHANT_MIXED_V1==='1';
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
@@ -462,6 +468,7 @@ export default {
         const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
           (env.SKILL_RANK_SAVE_V1==='1'||rankRow||Boolean(secondary?.rank));
         return json({ ...(skillRefundReader&&rankReady?{skillRefundReader:1}:{}), ...(catchUpReader&&rankReady&&(admitNewCatchUp||rowUsesCatchUp(upgraded?.generation)||Boolean(secondary?.catchUp))?{jobCatchUpReader:1}:{}), ...(rankReady&&stagedAwardsAllowed(env,user,1)&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardAwardsProof:true}:{}), ...(fieldRow&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardSaveProtocol:1}:{}), ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||secondary?.enchant||stagedAwardsAllowed(env,user,1)||enchantCost(env,user)||forgeGearCatalogEnabled(env,user)||armoryReader&&armoryAcquisitionEnabled(env))?{gearEnchantProtocol:1,armoryGearCatalog:armoryReader&&armoryAcquisitionEnabled(env),forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(armoryTransport?{armorySaveTransport:1}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(url.searchParams.get('tavernProtocol')==='1'?{tavernProtocol:TAVERN_SAVE_PROTOCOL}:{}), ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+          ...(mixedEnchantRolls&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'?{mixedEnchantRolls:true}:{}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -490,6 +497,7 @@ export default {
             return json({error:TAVERN_RELOAD},428,headers);
           const envelope=await readStoredEnvelope(raw);
           if(!armoryReader&&needsArmoryReader(envelope.state))return json({error:ARMORY_RELOAD},428,headers);
+          if(!mixedEnchantReader&&needsMixedEnchantReader(envelope.state,GEAR_ITEMS))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
           if(!skillRefundReader&&hasSkillRefund(envelope.state))return json({error:SKILL_REFUND_RELOAD},428,headers);
           if(!catchUpReader&&hasJobCatchUp(envelope.state))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
           const armoryCheckpoint=armoryReader&&url.searchParams.get('checkpoint')==='1'?{armoryCheckpoint:await issueArmoryCheckpointPermit(env,user.id,slot,row.checkpoint,true)}:{};
@@ -540,9 +548,10 @@ export default {
           const input=await readJson(request);
           const fieldReader=Boolean(fieldCardWriteMatch);
           if(fieldReader&&input?.fieldCardSaveProtocol!==1)return json({error:CARD_RELOAD},428,headers);
-          const fields=['action','uid','itemId','expectedSequence','accept','expectedCheckpoint','cardSaveProtocol','potionCarryProtocol','travelPackProtocol','skillRankSaveProtocol','gearEnchantProtocol'];
+          const fields=['action','uid','itemId','expectedSequence','accept','expectedCheckpoint','cardSaveProtocol','potionCarryProtocol','travelPackProtocol','skillRankSaveProtocol','gearEnchantProtocol','mixedEnchantRoll'];
           if(fieldReader)fields.push('fieldCardSaveProtocol');
           const claim=input?.action==='claim-field';
+          if(Object.hasOwn(input??{},'mixedEnchantRoll')&&(input.action!=='roll'||input.mixedEnchantRoll!==true||!mixedEnchantRolls))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
           if(!enchantRequest(input)||Object.keys(input).some(k=>!fields.includes(k))||
             (!claim&&(!['roll','settle'].includes(input.action)||!Number.isSafeInteger(input.expectedSequence)))||
             (claim&&['uid','itemId','expectedSequence'].some(k=>Object.hasOwn(input,k)))||
@@ -550,7 +559,7 @@ export default {
             return json({error:'Invalid Forge request.'},400,headers);
           if((input.action==='roll'&&!cost)||(claim&&!fieldEnchantEnabled(env,user)))return json({error:'Paid enchanting is not enabled.'},404,headers);
           const result=await commitGearEnchant(db,{ownerId:user.id,slot,checkpoint:input.expectedCheckpoint,
-            command:input,armoryReader,catchUpReader,readEnvelope:readStoredEnvelope,tavernReader:url.searchParams.get('tavernProtocol')==='1',fieldReader,allowFieldClaim:claim,quoteRoll:(_state,_uid,itemId)=>forgeRoll(cost,itemId)});
+            command:input,armoryReader,catchUpReader,mixedEnchantReader,readEnvelope:readStoredEnvelope,tavernReader:url.searchParams.get('tavernProtocol')==='1',fieldReader,allowFieldClaim:claim,quoteRoll:(_state,_uid,itemId)=>forgeRoll(cost,itemId,input.mixedEnchantRoll===true&&mixedEnchantRolls)});
           if(!result.ok)return json({error:result.status===409?'Cloud save changed. Reload the Forge before trying again.':'Enchant could not be saved. Dust was not spent.'},result.status,headers);
           return json(result,200,{...headers,'Cache-Control':'private, no-store'});
         }
@@ -574,6 +583,7 @@ export default {
           try{
             const envelope=await readStoredEnvelope(row.envelope);
             if(!armoryReader&&needsArmoryReader(envelope.state))return json({error:ARMORY_RELOAD},428,headers);
+            if(!mixedEnchantReader&&needsMixedEnchantReader(envelope.state,GEAR_ITEMS))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
           if(!skillRefundReader&&hasSkillRefund(envelope.state))return json({error:SKILL_REFUND_RELOAD},428,headers);
           if(!catchUpReader&&hasJobCatchUp(envelope.state))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
             const armoryCheckpoint=armoryReader&&enchant&&url.searchParams.get('checkpoint')==='1'?{armoryCheckpoint:await issueArmoryCheckpointPermit(env,user.id,slot,row.checkpoint,true)}:{};
@@ -634,6 +644,7 @@ export default {
               if(!catchUpReader&&hasJobCatchUp(saved))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
             }
           }
+          if(!mixedEnchantReader&&needsMixedEnchantReader(envelope.state,GEAR_ITEMS))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
           const newArmory=needsArmoryReader(envelope.state);
           if(newArmory&&(!armoryReader||!enchantRequest(input)))return json({error:ARMORY_RELOAD},428,headers);
           if(newArmory&&!validArmoryIds(envelope.state,GEAR_ITEMS))return json({error:'Unknown Armory equipment.'},422,headers);
@@ -727,6 +738,7 @@ export default {
                 if(!source)return json({error:'Confirm a regular cloud checkpoint before collecting field Dust.'},428,headers);
                 const prior=await readStoredEnvelope(source.envelope);
                 if(!armoryReader&&needsArmoryReader(prior.state))return json({error:ARMORY_RELOAD},428,headers);
+                if(!mixedEnchantReader&&needsMixedEnchantReader(prior.state,GEAR_ITEMS))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
                 if(newArmory&&!armoryAcquisitionEnabled(env)&&!preservesPausedArmory(prior.state,envelope.state)&&!await hasArmoryCheckpointPermit(db,user.id,slot,expected))return json({error:'Armory acquisition is paused. Reload the game.'},428,headers);
                 if((fieldMarked||fieldPilot)&&(!fieldReceipts(envelope.state.inventory)||
                    JSON.stringify(fieldReceipts(prior.state.inventory))!==JSON.stringify(fieldReceipts(envelope.state.inventory))||
@@ -828,13 +840,14 @@ export default {
               const existing=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?').bind(user.id,slot,expected).first();
               if(existing&&hasTavernPrefix(existing.envelope))return json({error:TAVERN_RELOAD},428,headers);
             }
-            if((!skillRefundReader||!catchUpReader)&&rank){
+            if(!mixedEnchantReader||(!skillRefundReader||!catchUpReader)&&rank){
               const existing=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?')
                 .bind(user.id,slot,expected).first();
               if(existing){
                 const saved=(await readStoredMonitorEnvelope(existing.envelope)).state;
-                if(!skillRefundReader&&hasSkillRefund(saved))return json({error:SKILL_REFUND_RELOAD},428,headers);
-                if(!catchUpReader&&hasJobCatchUp(saved))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
+                if(!mixedEnchantReader&&needsMixedEnchantReader(saved,GEAR_ITEMS))return json({error:MIXED_ENCHANT_RELOAD},428,headers);
+                if(rank&&!skillRefundReader&&hasSkillRefund(saved))return json({error:SKILL_REFUND_RELOAD},428,headers);
+                if(rank&&!catchUpReader&&hasJobCatchUp(saved))return json({error:JOB_CATCH_UP_RELOAD},428,headers);
               }
             }
             const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack,tavernReader)} RETURNING slot`)

@@ -1,5 +1,6 @@
 import {JOB_CATCH_UP_READER} from './job-catch-up-protocol.js';
 import {SKILL_REFUND_READER} from './skill-refund.js';
+import {MIXED_ENCHANT_READER} from './gear-enchant-rules.js';
 import {ARMORY_READER_PARAM} from './armory-save-admission.js';
 // Accounts for Ragna Tactics.
 //
@@ -200,7 +201,7 @@ async function apiJson(apiBase, path, { method = 'GET', token = null, body = nul
   const base = String(apiBase || '/api').replace(/\/+$/, '');
   let response;
   try {
-    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1&${SKILL_REFUND_READER}=1&${JOB_CATCH_UP_READER}=1&tavernProtocol=1`):'';
+    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1&${SKILL_REFUND_READER}=1&${JOB_CATCH_UP_READER}=1&tavernProtocol=1&${MIXED_ENCHANT_READER}=1`):'';
     response = await doFetch(`${base}${path}${reader}`, {
       method,
       headers: {
@@ -313,10 +314,10 @@ const cloudSavePath=(slot,protocol,rank,enchant,field)=> ([1,2].includes(protoco
 const skillRankWire=(card,carry,rank)=>card===2&&carry===1&&rank===1;
 const enchantWire=(rank,pack,enchant)=>rank&&pack===1&&enchant===1;
 export function cloudGearEnchant(apiBase,token,slot,body,fetchImpl){
-  const {action,uid,itemId,expectedSequence,expectedCheckpoint,accept,fieldCardSaveProtocol}=body;
+  const {action,uid,itemId,expectedSequence,expectedCheckpoint,accept,fieldCardSaveProtocol,mixedEnchantRoll}=body;
   const field=fieldCardSaveProtocol===1;
   return apiJson(apiBase,cloudSavePath(slot,2,true,true,field),{method:'POST',token,fetchImpl,
-    body:{action,uid,itemId,expectedSequence,expectedCheckpoint,...(action==='settle'?{accept}:{}),
+    body:{action,uid,itemId,expectedSequence,expectedCheckpoint,...(action==='settle'?{accept}:{}),...(action==='roll'&&mixedEnchantRoll===true?{mixedEnchantRoll:true}:{}),
       cardSaveProtocol:2,potionCarryProtocol:1,skillRankSaveProtocol:1,travelPackProtocol:1,gearEnchantProtocol:1,...(field?{fieldCardSaveProtocol}: {})}});
 }
 export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl = null) {

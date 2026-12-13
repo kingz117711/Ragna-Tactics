@@ -1,8 +1,9 @@
+import {INSTANT_CAST_DEX, INSTANT_CAST_SCORE} from './cast-threshold.js';
 import {combatMapLevel,combatNumberUnit,reviewBossRelativeHp} from './combat-tuning.js';
 import {COMBAT_TUNING_ROWS} from './combat-tuning-rows.js';
 import {equipmentWithBaseStats} from './equipment-passive-policy.js';
 import { fieldRouteBalance,fieldVariantFloor } from './field-route-balance.js';
-import {BOSS_GEAR_BALANCE,BOSS_GEAR_SETS} from './boss-gear-sets.js';
+import {BOSS_GEAR_BALANCE,BOSS_GEAR_SETS,huntRewards} from './boss-gear-sets.js';
 import {FOOTWEAR_ROLL_ID} from './footwear-walking.js';
 import {stageBuildRoute} from './class-stage-routes.js';
 import {ORDINARY_FIELD_PRESSURE_ENABLED,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
@@ -504,6 +505,22 @@ function campaignTuningRow(m){
   return COMBAT_TUNING_ROWS[m.mapId]?.[m.kind]??null;
 }
 export const isNativeEremesEncounter=m=>m?.mapId==='biolabs-3f'&&m.kind==='eremesMvp';
+// Extra durability applies to ordinary field mobs only and follows their
+// encounter level, not the adventurer, party size, gear or enchant rolls.
+const FIELD_DURABILITY_LADDER=[[50,1],[75,1.0075],[85,1.015],[100,1.0325],[125,1.05],[150,1.065]];
+export function ordinaryFieldDurability(m){
+  if(!m||!Object.hasOwn(MAPS,m.mapId)||MAPS[m.mapId].boss||
+    m.isElite||m.isMiniBoss||m.isFieldMvp||MONSTERS[m.kind]?.mvp)return 1;
+  // Keep existing sustain-sensitive routes at baseline. High Wizard in
+  // Clock Tower and Warlock in Arcane can exhaust Reds even without extra HP.
+  if(m.mapId==='biolabs-arcane'||m.mapId==='clock-tower')return 1;
+  const level=monsterLevel(m);
+  for(let i=1;i<FIELD_DURABILITY_LADDER.length;i++){
+    const [low,a]=FIELD_DURABILITY_LADDER[i-1],[high,b]=FIELD_DURABILITY_LADDER[i];
+    if(level<=high)return a+(b-a)*Math.max(0,(level-low)/(high-low));
+  }
+  return FIELD_DURABILITY_LADDER.at(-1)[1];
+}
 export function monsterMaxHp(m) {
   const unit=encounterNumberUnit(m);
   const isBoss=Boolean(m?.isFieldMvp||MONSTERS[m?.kind]?.mvp);
@@ -511,7 +528,7 @@ export function monsterMaxHp(m) {
   // is applied equally to the player output and the encounter HP.
   const relative=isBoss&&!isThanatosPilot(m)&&!isNativeEremesEncounter(m)?reviewBossRelativeHp(encounterCombatLevel(m)):1;
   const tuned=campaignTuningRow(m);
-  return Math.max(1,Math.round((tuned?.[0]??rawMonsterMaxHp(m))*unit*relative));
+  return Math.max(1,Math.round((tuned?.[0]??rawMonsterMaxHp(m))*unit*relative*ordinaryFieldDurability(m)));
 }
 function rawMonsterMaxHp(m) {
   if(isThanatosPilot(m))return Math.round(THANATOS_PILOT_HP*mvpUnitConversion(150,THANATOS_OUTGOING_FACTOR));
@@ -627,7 +644,7 @@ export const ATTRIBUTES = {
   agi: { name: 'Agility', short: 'AGI', effect: 'Attack Speed (ASPD up to 192) & FLEE evasion' },
   vit: { name: 'Vitality', short: 'VIT', effect: 'Max HP, Soft DEF & HP recovery' },
   int: { name: 'Intelligence', short: 'INT', effect: 'Status MATK, Max SP, Soft MDEF, SP regen & Cast Time reduction' },
-  dex: { name: 'Dexterity', short: 'DEX', effect: 'HIT, Ranged ATK & Cast Time reduction (Instant Cast at 150 DEX or 2×DEX+INT ≥ 360)' },
+  dex: { name: 'Dexterity', short: 'DEX', effect: `HIT, Ranged ATK & Cast Time reduction (Instant variable cast at ${INSTANT_CAST_DEX} DEX or 2×DEX+INT ≥ ${INSTANT_CAST_SCORE})` },
   luk: { name: 'Luck', short: 'LUK', effect: 'CRIT rate (+0.3%/LUK), Perfect Dodge & secondary ATK/MATK/HIT/FLEE' },
 };
 export const MAX_BASE_LEVEL = 150;
@@ -740,7 +757,8 @@ export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
 export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
   ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
 export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
-export const gearUsesBothHands=item=>item?.slot==='weapon'&&['Bow','Katar'].includes(item.kind);
+const twoHanded=/^(Two-Handed |Bow$|Katar$|Rifle$|Shotgun$|Gatling Gun$|Grenade Launcher$|Huuma Shuriken$)/;
+export const gearUsesBothHands=item=>item?.slot==='weapon'&&twoHanded.test(item.kind);
 export const shieldEquipBlock=c=>gearUsesBothHands(gearItemFor(c?.gear?.weapon))
   ? 'Shield unavailable: the equipped weapon uses both hands.' : '';
 // This Thief weapon license follows the Rogue branch, not the Assassin branch.
@@ -799,7 +817,12 @@ const LEGACY_ARMOR = Object.entries(LEGACY_PROGRESSION.armor)
   .map(([pieceId, item]) => [pieceId, { ...item, legitimateLegacy: true }]);
 Object.assign(GEAR_ITEMS, Object.fromEntries(LEGACY_ARMOR), LEGACY_PROGRESSION.weapons, ARMORY);
 for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
-for(const [id,item] of Object.entries(GEAR_ITEMS))GEAR_ITEMS[id]=equipmentWithBaseStats(item);
+const rewards=huntRewards(MAPS);
+for(const [id,item] of Object.entries(GEAR_ITEMS))
+  GEAR_ITEMS[id]=equipmentWithBaseStats({...item,...rewards.get(id)});
+// The unslotted and slotted catalog variants can share a display name.
+const rewardNames=new Set([...rewards.keys()].map(id=>GEAR_ITEMS[id].name));
+export const reservedGear=id=>rewards.has(id)||rewardNames.has(GEAR_ITEMS[id]?.name);
 // Admin-only gear. These exist so a GM grant can hand them out; they must never
 // reach a player through a shop, a drop, a quest reward, or a "best available
 // weapon" query. Angra Manyu is a 5000 ATK / 5000 MATK joke weapon from the real
@@ -809,7 +832,7 @@ export const GM_ONLY_GEAR = new Set(['angra_manyu_1599']);
 for (const id of GM_ONLY_GEAR) if (GEAR_ITEMS[id]) GEAR_ITEMS[id].gmOnly = true;
 export const isGmOnlyGear = id => GM_ONLY_GEAR.has(id);
 export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...ARMORY_SHOP])]
-  .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
+  .filter(id=>GEAR_ITEMS[id]&&!reservedGear(id)&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
 export { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, MERCHANT_EQUIP_MAX };
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus

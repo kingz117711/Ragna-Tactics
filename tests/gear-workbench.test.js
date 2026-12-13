@@ -103,3 +103,10 @@ test('an invalid enchant or legacy roll is not presented as an applied new encha
  assert.deepEqual(model.rolls[1].chips,[]);
  assert.equal(collect(hero,[a,b],{query:'Iron Force'}).count,0);
 });
+
+test('skill names find the weapons that boost them',()=>{
+ const model=collect({job:'guillotineCross',level:150,gear:{}},
+   [roll('k','armory_weapon_katar_150'),roll('d','armory_weapon_dagger_150')],{query:'Sonic Blow'});
+ assert.equal(model.count,1);
+ assert.equal(model.selection.instance.uid,'k');
+});

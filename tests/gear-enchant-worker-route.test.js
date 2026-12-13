@@ -299,3 +299,85 @@ test('v3 carry and v6 ranks in old slots remain negotiable after a rollout pause
  assert.deepEqual((await cloudGetSave(api,token,3,fetch,read)).envelope,ranked);
  assert.equal(raw(1),JSON.stringify(initial));
 });
+
+test('server owns all three mixed draws and rejects a selected focus',async t=>{
+  const {req,command,raw}=harness(t);
+  const initial=raw();
+  assert.equal((await req('POST',path,{...command,focus:'guard'})).status,400);
+  assert.equal((await req('POST',path,{...command,focus:'sorcery',normalIds:[]})).status,400);
+  assert.equal(raw(),initial);
+  t.mock.method(crypto,'getRandomValues', array=>{
+    array.set([0,Math.floor(.66*2**32),0xffffffff,0,0,0,0xffffffff,0,0]);return array;
+  });
+  const result=await req('POST',path+'?mixedEnchantReader=1',{...command,mixedEnchantRoll:true},{GEAR_ENCHANT_MIXED_V1:'1'});
+  assert.equal(result.status,200);
+  const {inventory}=(await result.json()).envelope.state;
+  const roll=inventory.gearItems.find(g=>g.uid===uid).enchant.pending.result;
+  assert.equal(inventory.materials[DUST],6);
+  assert.deepEqual(roll.normal,[{id:'str',value:4},{id:'force',value:12},{id:'guard',value:4}]);
+});
+
+test('mixed paid rolls require an opted-in reader; paused readers preserve and settle the exact pending roll',async t=>{
+  const {req,command,raw,initial}=harness(t);
+  const on={GEAR_ENCHANT_MIXED_V1:'1'},active=path+'?mixedEnchantReader=1',wire=path+'?'+query;
+  const start={...command,mixedEnchantRoll:true};
+  const before=raw();
+  assert.equal((await req('POST',active,start)).status,428);
+  assert.equal((await req('POST',path,start,on)).status,428);
+  assert.equal(raw(),before);
+  t.mock.method(crypto,'getRandomValues', array=>{
+    array.set([0,Math.floor(.66*2**32),0xffffffff,0,0,0,0xffffffff,0,0]);return array;
+  });
+  const issued=await req('POST',active,start,on);
+  assert.equal(issued.status,200,await issued.clone().text());
+  const {checkpoint,envelope}=await issued.json();
+  const locked=raw();
+  const pending=envelope.state.inventory.gearItems.find(x=>x.uid===uid).enchant.pending.result;
+  assert.deepEqual(pending.normal,[{id:'str',value:4},{id:'force',value:12},{id:'guard',value:4}]);
+  assert.equal(envelope.state.inventory.materials[DUST],6);
+  assert.equal((await req('GET',wire)).status,428);
+  assert.equal((await req('PUT',path,{...protocol,expectedCheckpoint:checkpoint,envelope:initial})).status,428);
+  assert.equal((await req('DELETE',path,{...protocol,expectedCheckpoint:checkpoint})).status,428);
+  const settle={...command,action:'settle',accept:true,expectedSequence:1,expectedCheckpoint:checkpoint};
+  assert.equal((await req('POST',path,settle)).status,428);
+  assert.equal(raw(),locked);
+  assert.equal((await req('GET',wire+'&mixedEnchantReader=1')).status,200);
+  const settled=await req('POST',active,settle);
+  assert.equal(settled.status,200,await settled.clone().text());
+  const current=(await settled.json()).envelope;
+  assert.deepEqual(decodeSave(JSON.stringify(current)).state.inventory.gearItems.find(x=>x.uid===uid).enchant.applied,pending);
+  assert.equal(current.state.inventory.materials[DUST],6);
+});
+
+test('old live Forge stays on its existing flat pool across the reader-first deploy',async t=>{
+  const {req,command,raw}=harness(t);
+  const result=await req('POST',path,command,{GEAR_ENCHANT_MIXED_V1:'1'});
+  assert.equal(result.status,200,await result.clone().text());
+  const {inventory}=(await result.json()).envelope.state;
+  const roll=inventory.gearItems.find(g=>g.uid===uid).enchant.pending.result;
+  assert.deepEqual(roll.normal.map(x=>x.id),['force','focus','reserve']);
+  assert.equal((await req('GET',path+'?'+query)).status,200);
+  assert.match(raw(),/^rt-card-v7:/);
+});
+
+test('an updated client on paused Forge pays only for the legacy pool and can settle a previously paid primary roll',async t=>{
+  const {req,command,raw,sql}=harness(t);
+  const active=path+'?mixedEnchantReader=1';
+  const route=path+'?'+query;
+  t.mock.method(crypto,'getRandomValues', array=>{array.fill(0xffffffff);return array;});
+  const fresh=await req('POST',active,command);
+  assert.equal(fresh.status,200,await fresh.clone().text());
+  const {checkpoint,envelope}=await fresh.json();
+  const item=envelope.state.inventory.gearItems.find(x=>x.uid===uid);
+  assert.deepEqual(item.enchant.pending.result.normal,[{id:'force',value:22},{id:'focus',value:22},{id:'reserve',value:30}]);
+  assert.equal((await req('GET',route)).status,200);
+  const preview={normal:[{id:'str',value:4},{id:'agi',value:5},{id:'dex',value:7}],special:null};
+  item.enchant.pending.result=preview;
+  sql.prepare('UPDATE saves SET envelope=? WHERE user_id=1 AND slot=1').run('rt-card-v7:'+JSON.stringify(envelope));
+  assert.equal((await req('GET',route)).status,428);
+  const settled=await req('POST',active,{...command,action:'settle',accept:true,expectedSequence:1,expectedCheckpoint:checkpoint});
+  assert.equal(settled.status,200,await settled.clone().text());
+  const saved=await readStoredEnvelope(raw());
+  assert.deepEqual(saved.state.inventory.gearItems.find(x=>x.uid===uid).enchant.applied,preview);
+  assert.equal(saved.state.inventory.materials[DUST],6);
+});

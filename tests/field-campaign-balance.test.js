@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MAPS,MONSTERS,monsterMaxHp,monsterAtk,baselineMonsterAtk,encounterNumberUnit} from '../src/data.js';
+import {MAPS,MONSTERS,monsterMaxHp,monsterAtk,baselineMonsterAtk,ordinaryFieldDurability,encounterNumberUnit} from '../src/data.js';
 import {createGame} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {FIELD_ROUTE_BALANCE,fieldRouteBalance,fieldVariantFloor} from '../src/field-route-balance.js';
@@ -22,7 +22,7 @@ test('the campaign baseline covers every ordinary species; tuned rows layer on i
       assert.ok(Number.isSafeInteger(monsterMaxHp(m))&&monsterMaxHp(m)>0,id);
       assert.ok(Number.isSafeInteger(monsterAtk(m))&&monsterAtk(m)>0,id);
       const [hp,atk]=COMBAT_TUNING_ROWS[id]?.[m.kind]??fieldRouteBalance(m);
-      assert.deepEqual([monsterMaxHp(m),baselineMonsterAtk(m)],[Math.round(hp*encounterNumberUnit(m)),atk],id);
+      assert.deepEqual([monsterMaxHp(m),baselineMonsterAtk(m)],[Math.round(hp*encounterNumberUnit(m)*ordinaryFieldDurability(m)),atk],id);
       assert.equal(m.hp,monsterMaxHp(m),id);
     }else assert.equal(fieldRouteBalance(m),null,id);
   }

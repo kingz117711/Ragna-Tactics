@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {autoCatalogHealThreshold,combatNumberUnit,resolvedSkillOutputFactor,skillDamageRole,weaponSkillGearFactor} from '../src/combat-tuning.js';
 import {combatFinisherImpulse} from '../src/combat-finisher-feedback.js';
-import {MAPS,SKILLS,MONSTERS,monsterMaxHp,encounterNumberUnit} from '../src/data.js';
+import {MAPS,SKILLS,MONSTERS,monsterMaxHp,encounterNumberUnit,ordinaryFieldDurability} from '../src/data.js';
 import {createGame,command,settleOffline} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {COMBAT_TUNING_ROWS} from '../src/combat-tuning-rows.js';
@@ -31,7 +31,8 @@ test('ordinary map rows never replace bosses; tuning uses fixed encounter HP',()
   assert.equal(MAPS[map].boss,false);
   for(const [kind,[hp,attack]] of Object.entries(rows)){
    assert.equal(Boolean(MONSTERS[kind].mvp),false);assert.ok(Number.isInteger(hp)&&hp>=1&&attack>=1);
-   assert.equal(monsterMaxHp({mapId:map,kind}),Math.round(hp*encounterNumberUnit({mapId:map,kind})));
+   const m={mapId:map,kind};
+   assert.equal(monsterMaxHp(m),Math.round(hp*encounterNumberUnit(m)*ordinaryFieldDurability(m)));
   }
  }
 });
