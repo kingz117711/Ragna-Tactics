@@ -103,6 +103,15 @@ for(const [scenario,title] of scenarios)test(title,async({page})=>{
   await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
   const controls=page.locator('#tower-live-controls');
   await expect(controls).toContainText(cold?'Challenger Tower · Floor 6':'Infinite Tower · Floor 1',{timeout:15000});console.log('tower floor rendered');
+  const backdrop=page.locator('#tower-backdrop');
+  await expect(backdrop).toBeVisible();
+  await expect(backdrop).toHaveCSS('background-image',/-closed\.webp/);
+  expect(await backdrop.evaluate(async node=>{
+    const image=new Image();
+    image.src=getComputedStyle(node).backgroundImage.slice(5,-2);
+    await image.decode();
+    return image.naturalWidth;
+  })).toBe(2048);
   await controls.getByRole('button',{name:'Ready'}).click();
   if(stalled){
     const reconnect=controls.getByRole('button',{name:'Reconnect',exact:true});
@@ -112,6 +121,7 @@ for(const [scenario,title] of scenarios)test(title,async({page})=>{
     await expect(reconnect).toBeHidden();
   }
   await expect(controls.getByRole('button',{name:'Collect & continue'})).toBeEnabled({timeout:70000});console.log('tower floor cleared');
+  await expect(backdrop).toHaveCSS('background-image',/-open\.webp/);
   await controls.getByRole('button',{name:'Collect & continue'}).click();
   await expect(controls).toContainText(cold?'Challenger Tower · Floor 7':'Infinite Tower · Floor 2',{timeout:15000});
   const raw=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
@@ -122,6 +132,7 @@ for(const [scenario,title] of scenarios)test(title,async({page})=>{
   expect(pulses).toBeGreaterThan(3);
   await controls.getByRole('button',{name:'Leave Tower'}).click();
   await expect(controls).toHaveCount(0);
+  await expect(backdrop).toBeHidden();
   expect(errors).toEqual([]);
  }finally {await mf.dispose();}
 });

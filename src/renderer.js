@@ -150,6 +150,7 @@ export class Renderer {
     this.fieldArt = new FieldArt();
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
+    this.towerBackdrop=canvas.ownerDocument?.getElementById('tower-backdrop');
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
     // Scheduling state: the zoom gate below which the overview is drawn without
@@ -569,6 +570,25 @@ export class Renderer {
     return { x: point.x + (unit.x - point.x) * alpha, y: point.y + (unit.y - point.y) * alpha };
   }
 
+  drawTowerBackdrop(scene,z){
+    const layer=this.towerBackdrop;
+    if(!layer)return false;
+    const chamber=scene&&((this.towerGate&&scene.towerOpenModel)||scene.towerModel);
+    if(!chamber){if(!layer.hidden){layer.hidden=true;layer.style.backgroundImage='';this.towerBackdropKey=null;}return false;}
+    const left=this.width/2-this.camera.x*z+this.shake-800*z;
+    const top=this.height/2+20-(this.camera.y+scene.towerModelY)*z;
+    const key=[chamber.src,left,top,z].join('|');
+    if(key!==this.towerBackdropKey){
+      this.towerBackdropKey=key;
+      layer.style.backgroundImage=`url("${chamber.src}")`;
+      layer.style.backgroundSize=`${1600*z}px ${940*z}px`;
+      layer.style.backgroundPosition=`${left}px ${top}px`;
+      layer.style.backgroundColor=biomeFor(this.mapId).fog;
+      layer.hidden=false;
+    }
+    return true;
+  }
+
   drawTowerPlaceholder(ctx,scene){
     const cam=scene.towerCamera,layout=scene.towerLayout;
     const point=(x,y,z=0)=>{const at=cam.point(x,y,z);return [at.x-800,at.y-cam.cy];};
@@ -630,16 +650,17 @@ export class Renderer {
     const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
       this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
     if (meshVisible && !scene.overviewReady) decorateOverview(scene);
-    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
+    const tower=this.fixedTowerCamera&&this.fieldArt.current?.id===this.mapId?this.fieldArt.current:null;
+    const isolatedBackdrop=this.drawTowerBackdrop(tower,z);
+    if (meshVisible||isolatedBackdrop) ctx.clearRect(0,0,this.width,this.height);
     else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
     if(!meshVisible){
-      const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current : null;
       if(tower?.towerCamera){
         const chamber=(this.towerGate&&tower.towerOpenModel)||tower.towerModel;
-        if(chamber)ctx.drawImage(chamber,-800,-tower.towerModelY,1600,940);
+        if(chamber){if(!isolatedBackdrop)ctx.drawImage(chamber,-800,-tower.towerModelY,1600,940);}
         else this.drawTowerPlaceholder(ctx,tower);
         if(this.towerGate&&!tower.towerOpenModel){
           const gate=tower.towerCamera.point(0,-680,127);
@@ -940,7 +961,7 @@ export class Renderer {
       const last = this.animations.get(c.id);
       // Use native action delays. Finish a swing while the unit is stationary,
       // but never draw it over actual movement or a manual movement order.
-      const nowTime = drawPosition.height!==undefined&&this.towerWalk?this.towerWalk.time:s.time+frameRemainder;
+      const nowTime = s.towerMotionTime??(drawPosition.height!==undefined&&this.towerWalk?this.towerWalk.time:s.time+frameRemainder);
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);

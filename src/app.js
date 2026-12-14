@@ -2441,7 +2441,13 @@ function acceptOwnerTowerPilotFrame(pilot,f){
   const previous=pilot.frame,received=performance.now();
   if(!previous||f.attemptId!==previous.attemptId||f.floor!==previous.floor||f.phase!==previous.phase||f.step!==previous.step)
     pilot.lastStepAt=received;
-  pilot.previousView=changed||f.phase!=='combat'?null:pilot.view;
+  pilot.previousView=changed||f.phase!=='combat'||previous?.phase!=='combat'?null:pilot.view;
+  // Ease over almost the full measured message interval, not half of a
+  // fixed polling interval followed by a pause. Don't extrapolate after a stall.
+  if(pilot.previousView&&f.step!==previous.step){
+    const interval=Math.min(450,Math.max(160,received-pilot.lastFrameAt-16));
+    pilot.motionSpan=pilot.motionSpan===undefined?interval:pilot.motionSpan*.65+interval*.35;
+  }else if(!pilot.previousView)pilot.motionSpan=undefined;
   pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;pilot.lastFrameAt=received;
   if(changed){
     loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
@@ -2454,6 +2460,11 @@ function acceptOwnerTowerPilotFrame(pilot,f){
 }
 function renderOwnerTowerPilotControls(el){
   const p=towerPilotLive,f=p?.frame;if(!f)return;
+  const signature=[f.floor,f.mode,f.phase,f.wave,f.waves,f.remaining,Math.ceil(f.timer??0),
+    f.warning?.label,Math.ceil(f.warning?.remaining??0),p.stairWalk?.walk.kind,p.status,
+    p.busy,p.reconnectNeeded,p.restartNeeded,mapTransition].join('|');
+  if(el.dataset.pilotSignature===signature)return;
+  el.dataset.pilotSignature=signature;
   el.dataset.phase=f.phase;
   el.dataset.walk=p.stairWalk?.walk.kind??'';
   el.querySelector('[data-tower-title]').textContent=(f.mode==='endless'?'Infinite Tower':'Challenger Tower')+' · Floor '+f.floor;
@@ -2560,14 +2571,19 @@ function drawOwnerTowerPilot(now){
     }).finally(()=>{p.pulsing=false;});
   }
   if(!p.drawStopped&&(p.drawAt===undefined||now>=p.drawAt)){
-    p.drawAt=now+32;
+    // Carry the remainder at high refresh rates instead of rounding every
+    // frame up to another display tick. Don't render missed frames on resume.
+    const drawPeriod=1000/30;
+    p.drawAt=(p.drawAt===undefined||now-p.drawAt>drawPeriod?now:p.drawAt)+drawPeriod;
     try{
       const frameAge=Math.max(0,(now-(p.lastFrameAt??now))/1000);
       const done=p.frame.phase==='cleared'||p.frame.phase==='wipe';
       const presentation=towerPilotPresentation(p.view,p.previousView,p.mapId,
-        {blend:frameAge/.17,clearAge:done?frameAge:0});
-      renderer.capturePositions(presentation);
-      renderer.draw(presentation,selected,hovered,done?0:Math.min(.12,frameAge),null,elapsed);
+        {blend:frameAge*1000/(p.motionSpan??330),clearAge:done?frameAge:0});
+      // Tower interpolation already supplies positions; the field interpolator
+      // would build a map for each render here without ever being able to use it.
+      renderer.draw({...presentation,towerMotionTime:now/1000},selected,hovered,
+        done?0:Math.min(.12,frameAge),null,elapsed);
       if(!mapTransition&&p.audioView!==p.view){p.audioView=p.view;combatAudio.observe(p.view,renderer.mapId);}
       if(now-lastMinimap>=220){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
     }catch(error){

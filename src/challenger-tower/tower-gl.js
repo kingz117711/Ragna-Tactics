@@ -94,9 +94,9 @@ async function loadSurfaces(gl,images,play){
   });
   gl.generateMipmap(target);
 }
-export async function towerGL(id,layout,floor,images,{play=false}={}){
+export async function towerGL(id,layout,floor,images,{play=false,renderWidth=null}={}){
   const canvas=document.createElement('canvas');
-  canvas.width=play?(window.innerWidth<850?800:1024):(window.innerWidth<850?960:1600);
+  canvas.width=renderWidth??(play?(window.innerWidth<850?800:1024):(window.innerWidth<850?960:1600));
   canvas.height=Math.round(canvas.width*940/1600);
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
   if(!gl)return null;

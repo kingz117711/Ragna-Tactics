@@ -1,4 +1,5 @@
 import {towerLayout,halls} from './challenger-tower/layout.js';
+import {towerWalkFacing} from './challenger-tower/camera.js';
 
 const take={positioner:['x','y','hp','sp','order','status','stance','direction','cast','targetId','attackFlash','moveGlow'],
   enemy:['hp','x','y','kind','stance','direction','statuses','attackFlash']};
@@ -40,17 +41,22 @@ export function towerPilotPresentation(view,previous,mapId,{blend=1,clearAge=0}=
       characters:age<.3?view.characters:view.characters.map(c=>c.mapId===mapId&&c.hp>0?
         {...c,stance:'idle',attackFlash:0,cast:null,targetId:null}:c)};
   }
-  if(!previous||fraction>=1||!previous.maps[mapId]||!view.maps[mapId])return view;
+  const priorMap=previous?.maps[mapId];
+  if(!view.maps[mapId])return view;
   const soften=(actors,prior)=>{
     const byId=new Map(prior.map(u=>[u.id,u]));
     return actors.map(u=>{
       const old=byId.get(u.id);
-      if(!old||u.hp<=0||old.hp<=0||u.mapId!==mapId||old.mapId!==mapId)return u;
-      const dx=u.x-old.x,dy=u.y-old.y;
-      if(!Number.isFinite(dx)||!Number.isFinite(dy)||dx*dx+dy*dy>25||(!dx&&!dy))return u;
-      return {...u,x:old.x+dx*fraction,y:old.y+dy*fraction};
+      if(u.hp<=0||u.mapId!==mapId)return u;
+      const standing=()=>u.stance==='walk'?{...u,stance:'idle'}:u;
+      if(!old||old.hp<=0||old.mapId!==mapId)return standing();
+      const dx=u.x-old.x,dy=u.y-old.y,distance=dx*dx+dy*dy;
+      if(!Number.isFinite(distance)||distance>25||distance<1e-6)return standing();
+      const walking=u.stance==='walk'&&fraction<1;
+      const actor=u.stance==='walk'?{...u,stance:walking?'walk':'idle',direction:towerWalkFacing(old,u)}:u;
+      return fraction>=1?actor:{...actor,x:old.x+dx*fraction,y:old.y+dy*fraction};
     });
   };
-  return {...view,characters:soften(view.characters,previous.characters),maps:{...view.maps,[mapId]:{
-    ...view.maps[mapId],monsters:soften(view.maps[mapId].monsters,previous.maps[mapId].monsters)}}};
+  return {...view,characters:soften(view.characters,previous?.characters??[]),maps:{...view.maps,[mapId]:{
+    ...view.maps[mapId],monsters:soften(view.maps[mapId].monsters,priorMap?.monsters??[])}}};
 }
