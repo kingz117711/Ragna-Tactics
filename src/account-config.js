@@ -31,3 +31,4 @@ export function accountCacheRealm(apiBase) {
     return api.protocol === 'https:' ? api.origin : null;
   } catch { return null; }
 }
+// Dedicated hosted Tower playtest build. This branch does not deploy the production application.
