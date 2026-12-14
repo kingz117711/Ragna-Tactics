@@ -19,6 +19,7 @@ test('the hosted pilot entry rejects a production DB binding and works with a pr
  opts.durableObjects={TOWER_OWNER:'TowerSandboxOwner'};
  opts.bindings={TOWER_SANDBOX_ONLY:'1',TOWER_OWNER_LIVE_TEST:'1',
    TOWER_PILOT_OWNER_ID:'1',TOWER_REWARD_SECRET:'synthetic isolated pilot fixture',
+   TOWER_SANDBOX_BOOTSTRAP_SECRET:'test-bootstrap',
    GEAR_CATALOG_V7:'1',GEAR_ENCHANT_PILOT_USER_ID:'1'};
  const mf=new Miniflare(opts);
  try{

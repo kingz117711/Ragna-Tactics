@@ -17,6 +17,10 @@ const disabled=()=>reply({ok:false,status:503,reason:'Tower sandbox is not confi
 export default {
   fetch(request,env){
     if(!env.TOWER_SANDBOX_DB||env.TOWER_SANDBOX_ONLY!=='1'||env.DB)return disabled();
+    const path=new URL(request.url).pathname.replace(/\/+$/,'');
+    if(path==='/auth/register'&&request.method==='POST'&&(!env.TOWER_SANDBOX_BOOTSTRAP_SECRET||
+       request.headers.get('X-Tower-Sandbox-Bootstrap')!==env.TOWER_SANDBOX_BOOTSTRAP_SECRET))
+      return reply({ok:false,status:404,reason:'Test account registration is closed.'});
     return accountWorker.fetch(request,{...env,DB:env.TOWER_SANDBOX_DB});
   }
 };
