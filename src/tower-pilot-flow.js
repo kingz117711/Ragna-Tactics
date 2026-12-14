@@ -18,7 +18,7 @@ export function towerPilotFlow({client,flushField,readCloud,adoptSnapshot,ownerS
   }
   return Object.freeze({
     async start({mode,floor,party}){return serialize(async()=>{
-      checkOwner();const expectedCheckpoint=await flushField();checkOwner();
+      checkOwner();const expectedCheckpoint=await flushField('start');checkOwner();
       const out=await client.start({mode,floor,party,expectedCheckpoint});
       if(!out.ok)throw Error(out.reason??'Tower entry failed.');
       confirmedCheckpoint=null;pending=null;

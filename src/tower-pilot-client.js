@@ -9,7 +9,7 @@ export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},v
   const serialize=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};
   async function call(action,body={}){
     const response=await fetchImpl(apiBase.replace(/\/+$/,'')+'/tower-pilot/v1/'+action+'?'+READER_QUERY,{
-      method:'POST',signal:AbortSignal.timeout(requestTimeoutMs),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)
+      method:'POST',signal:AbortSignal.timeout(action==='frame'?Math.min(4500,requestTimeoutMs):requestTimeoutMs),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)
     });
     let data;
     try{data=await response.json();}catch{return {ok:false,status:response.status,reason:'invalid-pilot-response'};}

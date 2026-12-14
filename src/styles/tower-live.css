@@ -60,3 +60,8 @@
   :root #field-hud-nav .hud-shop-cluster [data-tower-practice] {display:inline-flex;}
   :root #expedition-sidebar #tower-entry {display:none;}
 }
+
+.tower-lobby[data-entry-pending] [role="status"] {
+  padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-md);
+  color:var(--text);background:var(--surface-glass-strong);
+}
