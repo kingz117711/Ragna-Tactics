@@ -81,7 +81,7 @@ export function planFloor(floor,mode='regular',week=0){
   const attack=Math.round(100*pressure+24*chapter+lap*245);
   const level=Math.min(150,ch.level+Math.floor(slot*((chapters[chapter+1]?.level??151)-ch.level)/10)+120*lap);
   const band=1+Math.floor(chapter/2);
-  const reward=endless?{dust:rank==='mvp'?5:rank==='mini'?2:1,ore:rank==='mvp'?1:0,zeny:0}
+  const reward=endless?{dust:rank==='mvp'?5:rank==='mini'?2:1,ore:0,zeny:0}
     :{dust:band*(rank==='mvp'?6:rank==='mini'?3:1),ore:rank==='mvp'?2*band:rank==='mini'?band:0,
       zeny:band*(rank==='mvp'?30000:rank==='mini'?15000:3000)};
   // Review metadata only; a future server must validate the clear and roll

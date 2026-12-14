@@ -98,7 +98,7 @@ import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, sampleMvpRespawn, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
-import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
+import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger, FIELD_MVP_REWARD_COOLDOWN} from './field-mvp-rewards.js';
 import {clearFloorLine,onFloor,randomFloorCell,roamingRankedSpawnPoint,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
@@ -3064,10 +3064,54 @@ function canPickUpFieldGear(s) {
   skippedGearDrops.set(s,(skippedGearDrops.get(s)||0)+1);
   return false;
 }
+const nativeMvpLootCaptures=new WeakMap();
 function pickUpFieldGear(s,itemId,affixes=[]) {
+  const capture=nativeMvpLootCaptures.get(s);
+  if(capture){
+    if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
+    const item={itemId,affixes:structuredClone(affixes)};
+    capture.push(item);
+    return item; // The receipt will later grant or retain this exact roll.
+  }
   return canPickUpFieldGear(s)?addGearToBag(s,itemId,affixes):null;
 }
 export const refreshBagCapacity=s=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact:true});
+// Scratch-only selection from the exact native repeat MVP loot pipeline. Use
+// after a server-verified clear. Only drop deltas are returned; the scratch
+// map, counters, EXP, unlocks, potions, timers, and kill milestones are discarded.
+export function rollNativeRepeatMvpDrops(state,{mapId,kind,seed,partyIds,forgeGear=false,armoryGear=false,plainDrops=false}){
+  const map=MAPS[mapId],field=fieldMvpForMap(mapId);
+  const expected=field?.kind??(map?.boss?map.monster:null);
+  if(!expected||expected!==kind||!Number.isSafeInteger(seed)||!Array.isArray(partyIds)||!partyIds.length||
+     new Set(partyIds).size!==partyIds.length)throw RangeError('Invalid repeat MVP loot source');
+  const scratch=createGame(seed,{soloMapId:mapId});
+  const fieldState=scratch.maps[mapId];
+  const m=field ? createFieldMvpFixture(scratch,field.id) : fieldState.monsters.find(m=>m.kind===kind);
+  if(!m)throw Error('Native MVP source has no matching boss');
+  scratch.characters=structuredClone(state.characters);scratch.parties=structuredClone(state.parties);
+  scratch.inventory=structuredClone(state.inventory);
+  const present=scratch.characters.filter(c=>partyIds.includes(c.id));
+  if(present.length!==partyIds.length)throw Error('Missing Tower party member for MVP loot');
+  for(const c of scratch.characters){
+    if(!partyIds.includes(c.id)){c.mapId=null;continue;}
+    c.mapId=mapId;c.hp=Math.max(1,c.hp);c.x=m.x;c.y=m.y;c.status='farming';c.order='hold';
+  }
+  if(field){
+    scratch.time=FIELD_MVP_REWARD_COOLDOWN;
+    scratch.mvpRewards=mvpRewardLedger(null);
+    scratch.mvpRewards.bosses[field.id]={firstClearDone:true,rewardedAt:0,rewardedKills:1,attempts:1,kills:1};
+    m.mvpParticipants=present.map(c=>c.id);
+    m.mvpContributors=Object.fromEntries(present.map(c=>[c.id,c.level]));
+  }else fieldState.bossFirstClear=true;
+  const gear=[];
+  nativeMvpLootCaptures.set(scratch,gear);
+  kill(scratch,m,present[0],{plain:plainDrops,forgeGear,armoryGear});
+  nativeMvpLootCaptures.delete(scratch);
+  const inc=key=>Object.fromEntries(Object.entries(scratch.inventory[key]??{}).map(([id,count])=>
+    [id,count-(state.inventory[key]?.[id]??0)]).filter(x=>Number.isSafeInteger(x[1])&&x[1]>0));
+  return {gear,cards:inc('cards'),materials:inc('materials'),items:inc('items'),
+    minibossTokens:inc('minibossTokens'),zeny:Math.max(0,scratch.inventory.zeny-state.inventory.zeny)};
+}
 // The isolated authoritative encounter captures the native final hit for
 // replaying the existing payout against the actual, latest cloud inventory.
 const soloFinalHits=new WeakMap();

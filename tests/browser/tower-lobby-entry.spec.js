@@ -25,6 +25,8 @@ for(const width of [1440,920,390,320])test('Tower is a main-screen destination n
   await entry.click();
   await expect(page.getByRole('heading',{name:'Challenger Tower',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Enter Tower',exact:true})).toBeEnabled();
+  await expect(page.locator('#modal')).toContainText('rewards are disabled');
+  await expect(page.locator('#modal')).toContainText('Enchanting Dust only');
   await page.locator('#modal-close').click();
   if(width>=1440){
     await page.locator('#field-hud-nav').getByRole('button',{name:'Quests',exact:true}).click();

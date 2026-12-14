@@ -80,7 +80,7 @@ test('first-clear budgets and repeatable material proposals stay separate',()=>{
     return t;
   }
   assert.deepEqual(sum(100,'regular'),{dust:510,ore:90,zeny:2070000});
-  assert.deepEqual(sum(10,'endless'),{dust:15,ore:1,zeny:0});
+  assert.deepEqual(sum(10,'endless'),{dust:15,ore:0,zeny:0});
 });
 
 test('perspective camera and inverse picking agree on all floor anchors at orbit limits',async()=>{
