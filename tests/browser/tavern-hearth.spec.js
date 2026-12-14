@@ -17,7 +17,7 @@ for(const width of [1440,390])test('Hearth Hall keeps the chosen adventurer thro
   },{key:SAVE_KEY,raw:encodeSave(state)});
   await page.goto('/?skip-login=1&tavern-preview=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:40000});
-  const open=page.locator('#field-hud-nav [data-action="open-tavern"]');
+  const open=page.locator('[data-action="open-tavern"]:visible');
   await open.click();
   const room=page.frameLocator('#tavern-map iframe'),canvas=room.locator('#canvas');
   const picker=page.locator('#tavern-control');
