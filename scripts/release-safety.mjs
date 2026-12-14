@@ -14,6 +14,8 @@ const nodeTests = [
   'graduated-field-hp', 'instant-cast-threshold-candidate',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
   'challenger-tower-live-session', 'challenger-tower-crew-battle', 'tower-camera-native', 'tab-away-clock', 'cooperative-offline-replay', 'active-tab-pack-order', 'offline-worker-solo-catalog', 'cloudflare-worker',
+  'tower-battle-authority', 'tower-reward-plan', 'tower-receipt', 'tower-apply-payout', 'tower-pending-gear',
+  'tower-owner-runtime', 'tower-pilot-rpc', 'tower-pilot-worker', 'tower-pilot-client', 'tower-pilot-flow', 'tower-pilot-view',
   'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
   'wardrobe-legacy-look-recovery', 'tavern-overflow-build', 'tavern-fit-note', 'tavern', 'tavern-cloud-compat', 'job-catch-up-cloud', 'auto-battle',
 ].map(name => `tests/${name}.test.js`);
