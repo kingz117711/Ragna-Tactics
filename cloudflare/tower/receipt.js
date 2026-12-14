@@ -8,11 +8,12 @@ const int=(n,min=1,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min
 const id=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(s);
 const conflict=reason=>({ok:false,status:409,reason});
 const invalid=()=>({ok:false,status:400,reason:'invalid-arguments'});
-const findSave=(db,owner)=>db.prepare('SELECT envelope, saved_at, updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
+const selectSave=(db,owner)=>db.prepare('SELECT envelope, saved_at, updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner);
+const findSave=(db,owner)=>selectSave(db,owner).first();
 const findAttempt=(db,owner,attemptId)=>db.prepare(
   'SELECT * FROM tower_payout_attempts WHERE owner=? AND id=?').bind(owner,attemptId).first();
-const findProgress=(db,owner)=>db.prepare(
-  'SELECT * FROM tower_payout_progress WHERE owner=?').bind(owner).first();
+const selectProgress=(db,owner)=>db.prepare('SELECT * FROM tower_payout_progress WHERE owner=?').bind(owner);
+const findProgress=(db,owner)=>selectProgress(db,owner).first();
 const findReceipt=(db,owner,attemptId,floor)=>db.prepare(
   'SELECT clear_id,clear_time_ms,receipt FROM tower_payout_receipts WHERE owner=? AND attempt_id=? AND floor=?'
 ).bind(owner,attemptId,floor).first();
@@ -22,12 +23,22 @@ const resultsCount=r=>r.results?.length??0;
 
 export async function getTowerReceiptProgress(db,owner){
   if(!int(owner))throw TypeError('Invalid Tower owner.');
-  const p=await findProgress(db,owner);
+  return progressView(await findProgress(db,owner));
+}
+function progressView(p){
   return { regularBest:p?.regular_best??0,endlessBest:p?.endless_best??0,
     endlessSegmentStart:p?.endless_segment_start??null,endlessNextPayable:p?.endless_next_payable??null };
 }
 
-export async function admitTowerReceiptAttempt(db,{owner,attemptId,mode,runWeek,startFloor,expectedCheckpoint}={}){
+// One round trip brings back the admission checkpoint and unlocked floors.
+// The caller must still compare the exact saved bytes again at the INSERT.
+export async function readTowerAdmissionSnapshot(db,owner){
+  if(!int(owner))throw TypeError('Invalid Tower owner.');
+  const [s,p]=await db.batch([selectSave(db,owner),selectProgress(db,owner)]);
+  return {save:s.results?.[0]??null,progress:progressView(p.results?.[0])};
+}
+
+export async function admitTowerReceiptAttempt(db,{owner,attemptId,mode,runWeek,startFloor,expectedCheckpoint}={},validatedSave){
   if(!int(owner)||!id(attemptId)||!['regular','endless'].includes(mode)||!int(runWeek,0)||
      !int(startFloor,1,mode==='regular'?96:MAX_FLOOR)||(startFloor-1)%5!==0||!int(expectedCheckpoint))
     return invalid();
@@ -36,8 +47,10 @@ export async function admitTowerReceiptAttempt(db,{owner,attemptId,mode,runWeek,
     ? {ok:true,replayed:true,nextFloor:p.next_floor} : conflict('attempt-id-in-use');
   const prior=await findAttempt(db,owner,attemptId);
   if(prior)return replayAdmission(prior);
-  const save=await findSave(db,owner);
-  if(!save||save.updated_at!==expectedCheckpoint)return conflict('save-changed');
+  // Only the already-authenticated runtime can supply this internal snapshot.
+  // A matching revision with changed envelope still fails against the D1 row.
+  const save=validatedSave??await findSave(db,owner);
+  if(!save||save.updated_at!==expectedCheckpoint||typeof save.envelope!=='string')return conflict('save-changed');
   const [_,insert]=await db.batch([
     db.prepare(`INSERT INTO tower_payout_progress(owner)
       SELECT user_id FROM saves WHERE user_id=? AND slot=1 AND updated_at=? AND envelope=?

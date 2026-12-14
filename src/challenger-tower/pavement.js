@@ -3,9 +3,9 @@ import {paint,random,palettes,sheet,tint,TAU} from './materials.js';
 import {buildTerrainMesh} from '../terrain-mesh.js';
 
 export const span=1408;
-export function pavement(id,images){
+export function pavement(id,images,resolution=1.5){
   const p=palettes[id],hall=halls[id],rng=random(hall.seed);
-  const c=sheet(span,span,1.5),{poly,rect,disc,mist,radial,line,gradient}=paint(c);
+  const c=sheet(span,span,resolution),{poly,rect,disc,mist,radial,line,gradient}=paint(c);
   const edge=k=>hall.outline.map(([x,y])=>[x*k,y*k]);
   const gold=p.metal, dark=p.ink, pale=p.light;
   poly(edge(1),p.joint);c.save();c.clip();
@@ -138,8 +138,8 @@ export function pavement(id,images){
 
 // A texture pass on the game's indexed height mesh. Relief is zero across
 // the fighting plane. The anchored parapet hides the outer texture cut.
-export function groundLayer(id,images){
-  const texture=pavement(id,images);
+export function groundLayer(id,images,resolution){
+  const texture=pavement(id,images,resolution);
   const relief={extent:[27,27],nx:2,ny:2,tenths:[0,0,0,0]};
   const mesh=buildTerrainMesh(relief);
   return {texture,mesh,relief};

@@ -1519,8 +1519,10 @@ function openWorldGate() {
   $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
   toast('The World Gate is open. Choose a destination.');
 }
+let towerArtDeadline=0;
 function setMapTransition(id) {
   mapTransition = id;
+  towerArtDeadline=id&&MAPS[id]?.towerInstance?performance.now()+2200:0;
   const cover = $('map-transition');
   const route = $('map-transition-route');
   if (id && !route.firstElementChild) route.innerHTML = poringRouteMarkup();
@@ -1657,7 +1659,9 @@ function renderUI() {
     meter.value = selectedMob.percent;
     meter.setAttribute('aria-label', `${selectedMob.label} health`);
   }
-  $('zoom-label').textContent = Math.round(renderer.camera.zoom * 100) + '%';
+  const towerCameraLocked=renderer.fixedTowerCamera;
+  $('zoom-label').textContent = towerCameraLocked?'Locked view':Math.round(renderer.camera.zoom * 100) + '%';
+  $('zoom-in').disabled=$('zoom-out').disabled=towerCameraLocked;
   // The minimap description doubles as the accessible live view of the camera.
   const cam = renderer.world(renderer.width / 2, renderer.height / 2);
   const here = view.characters.filter(c => c.mapId === mapId).map(c => `${c.name} ${Math.round(c.x)},${Math.round(c.y)}`).join(' · ');
@@ -2378,6 +2382,12 @@ function tickTowerWalk(session,seconds){
 function acceptOwnerTowerPilotFrame(pilot,f){
   const projected=towerPilotView(state,f);if(!projected)return;
   const changed=projected.mapId!==pilot.mapId||f.floor!==pilot.frame?.floor;
+  // Resume may return an existing attempt with a different crew than the
+  // lobby selection. Always use the authoritative IDs for the active run.
+  const authoritativeParty=new Set(f.characters.map(c=>c.id));
+  if([...authoritativeParty].some(id=>!pilot.party.has(id))||authoritativeParty.size!==pilot.party.size)
+    selected=new Set(authoritativeParty);
+  pilot.party=authoritativeParty;
   pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;
   if(changed){
     loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
@@ -2402,7 +2412,9 @@ function renderOwnerTowerPilotControls(el){
   alert.hidden=!message;
   const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
   ready.hidden=f.phase!=='ready';next.hidden=f.phase!=='cleared';next.textContent='Collect & continue';
-  ready.disabled=next.disabled=Boolean(p.busy||p.stairWalk);leave.disabled=Boolean(p.busy);
+  ready.disabled=next.disabled=Boolean(p.busy||p.stairWalk||mapTransition||p.restartNeeded);
+  leave.textContent=p.restartNeeded?'Reload Tower':'Leave Tower';
+  leave.disabled=Boolean(p.busy);
 }
 function finishOwnerTowerPilot(p){
   if(towerPilotLive!==p)return;
@@ -2413,6 +2425,7 @@ function finishOwnerTowerPilot(p){
 }
 async function ownerTowerPilotAction(action){
   const p=towerPilotLive;if(!p||p.busy||!p.owner()||!p.frame||(p.stairWalk&&action!=='leave'))return;
+  if(p.restartNeeded){if(action==='leave')location.reload();return;}
   p.busy=true;p.status='Confirming with the Tower server…';renderTowerControls();
   try{
     if(action==='ready'){
@@ -2429,7 +2442,11 @@ async function ownerTowerPilotAction(action){
       await p.flow.leave();finishOwnerTowerPilot(p);return;
     }
     p.status=null;
-  }catch(e){p.status=e.message;}
+  }catch(e){
+    if(e.message==='no-active-tower'){
+      p.restartNeeded=true;p.status='The Tower session ended. Reopen the last confirmed save to continue.';
+    }else p.status=e.name==='TimeoutError'?'Tower server took too long. Try again; confirmed rewards are safe.':e.message;
+  }
   finally{p.busy=false;if(towerPilotLive===p)renderTowerControls();}
 }
 function drawOwnerTowerPilot(now){
@@ -2443,9 +2460,19 @@ function drawOwnerTowerPilot(now){
     while(accumulator>=STEP){tick(state,STEP,{isolatedMap:p.mapId,isolatedIds:p.party});accumulator-=STEP;}
     if(farmProgressKey(state)!==before)noteCloudProgress();
   }else accumulator=0;
-  if(!p.busy&&!p.pulsing&&now>=p.nextPulse&&['countdown','warning','combat'].includes(p.frame.phase)){
-    p.pulsing=true;p.nextPulse=now+350;
-    void p.client.pulse().then(r=>{if(towerPilotLive===p&&r?.ok&&!r?.paused){p.status=null;renderTowerControls();}}).catch(()=>{
+  if(p.pulsing&&!p.busy&&now-p.pulseBegan>=1800&&!p.status){
+    p.status='Waiting for the Tower connection…';renderTowerControls();
+  }
+  if(!p.busy&&!p.pulsing&&!p.restartNeeded&&now>=p.nextPulse&&['countdown','warning','combat'].includes(p.frame.phase)){
+    p.pulsing=true;p.pulseBegan=now;p.nextPulse=now+350;
+    void p.client.pulse().then(r=>{
+      if(towerPilotLive!==p||r?.paused)return;
+      if(r?.ok||r?.conflict)p.status=null;
+      else if(r?.reason==='no-active-tower'){
+        p.restartNeeded=true;p.status='The Tower session ended. Reopen the last confirmed save to continue.';
+      }else p.status='Reconnecting to the Tower server…';
+      renderTowerControls();
+    }).catch(()=>{
       if(towerPilotLive===p){p.status='Reconnecting to the Tower server…';renderTowerControls();}
     }).finally(()=>{p.pulsing=false;});
   }
@@ -2453,9 +2480,13 @@ function drawOwnerTowerPilot(now){
   renderer.draw(p.view,selected,hovered,Math.min(.1,accumulator),null,elapsed);
   if(!mapTransition)combatAudio.observe(p.view,renderer.mapId);
   if(now-lastMinimap>=100){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
-  if(mapTransition&&renderer.fieldArt.current?.id===mapTransition&&renderer.fieldArt.current?.status!=='loading'){
-    setMapTransition(null);void mapMusic?.showMap(renderer.mapId);
-  }
+  revealTowerRoom(now);
+}
+function revealTowerRoom(now){
+  if(!mapTransition||!MAPS[mapTransition]?.towerInstance)return;
+  const scene=renderer.fieldArt.current;
+  if(now<towerArtDeadline&&(scene?.id!==mapTransition||scene.status==='loading'))return;
+  setMapTransition(null);void mapMusic?.showMap(renderer.mapId);renderTowerControls();
 }
 function loadTowerSprites(fight){
   const kinds=new Set(fight.run.encounter.waves.flat().map(unit=>MONSTERS[unit.kind].sprite));
@@ -2498,7 +2529,7 @@ function renderTowerControls(){
   const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
   const active=document.activeElement;
   ready.hidden=run.phase!=='ready';next.hidden=run.phase!=='cleared';
-  ready.disabled=next.disabled=Boolean(walk);
+  ready.disabled=next.disabled=Boolean(walk||mapTransition);
   if((active===ready&&ready.hidden)||(active===next&&next.hidden))leave.focus({preventScroll:true});
 }
 function syncTowerFullscreen(){
@@ -5454,7 +5485,10 @@ function markBackgroundCheckpoint(now) {
 }
 function reconcileTabVisibility() {
   if(!ready||!state||!writable)return;
-  if(towerPilotLive||towerLive){lastTime=performance.now();accumulator=0;return;}
+  if(towerPilotLive||towerLive){
+    towerPilotLive?.client.markVisibilityChange();
+    lastTime=performance.now();accumulator=0;return;
+  }
   if(soloActive)return;
   // Capture edges even if character state is locked by a cloud mutation.
   if (document.hidden) { markBackgroundCheckpoint(Date.now()); return; }
@@ -6993,7 +7027,7 @@ $('stack-close').onclick = () => {
 // camera toward the cursor (the old cursor-anchored zoom read as camera drift
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
-canvas.addEventListener('wheel', event => { if (!ready || mapTransition) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
+canvas.addEventListener('wheel', event => { if (!ready || mapTransition) return; event.preventDefault(); if(renderer.fixedTowerCamera)return; renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
 function closeAutoBattle({ focus = false } = {}) {
   const popover = $('auto-popover');
   if (!popover || popover.hidden) return;
@@ -7150,7 +7184,7 @@ function frame(now) {
     return;
   }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
-  if(towerLive)tickTowerWalk(towerLive,elapsed);
+  if(towerLive){revealTowerRoom(now);tickTowerWalk(towerLive,elapsed);}
   accumulator += elapsed; lastTime = now;
   const advanced = accumulator >= STEP;
   while (accumulator >= STEP) {

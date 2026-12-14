@@ -21,3 +21,20 @@ test('Tower RPC is disabled by default, only admits the authenticated owner, and
   assert.equal(seen.id,'tower-v1-owner:5');assert.equal(seen.owner,5);
   assert.deepEqual(seen.readers,{gearEnchant:true,card:true,checkpoint:true,tavern:false,armory:true,mixedEnchant:false,fieldCard:false,catchUp:false});
 });
+
+test('Tower RPC only forwards the two explicit clock modes',async()=>{
+  const forwarded=[];
+  const env={TOWER_OWNER_LIVE_TEST:'1',TOWER_PILOT_OWNER_ID:'5',TOWER_OWNER:{
+    idFromName:x=>x,get:()=>({async fetch(_url,q){forwarded.push(JSON.parse(q.body).payload);return Response.json({ok:true});}})
+  }};
+  const run=q=>towerPilotRpc(wrap('frame',q),env,async()=>({id:5}));
+  for(const clockMode of [0,null,false,{},'hidden','x'.repeat(120)])
+    assert.equal((await run({clockMode})).status,400);
+  assert.equal(forwarded.length,0);
+  for(const clockMode of ['visible','resume']){
+    assert.equal((await run({clockMode})).status,200);
+    assert.equal(forwarded.at(-1).clockMode,clockMode);
+  }
+  assert.equal((await run({})).status,200);
+  assert.equal(forwarded.at(-1).clockMode,undefined);
+});

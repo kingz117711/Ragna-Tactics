@@ -1,3 +1,5 @@
+import {towerBattleCamera} from './challenger-tower/camera.js';
+import {towerLayout} from './challenger-tower/layout.js';
 import {scaleAuthoredArt} from './authored-scale.js';
 import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
@@ -33,37 +35,19 @@ export class FieldArt {
     if(this.current?.id===id) return this.current.ready;
     if(id.startsWith('challenger-')){
       if(this.scenes.has(id)){this.current=this.scenes.get(id);return this.current.ready;}
-      const hall=id.slice('challenger-'.length),scene={id,status:'loading'};
-      this.current=scene;this.scenes.set(id,scene);
-      this.trim();
-      scene.ready=Promise.all([import('./challenger-tower/materials.js'),import('./challenger-tower/pavement.js'),import('./challenger-tower/architecture.js')])
-        .then(async ([{materials,sheet},{groundLayer},{architecture}])=>{
-          const images=await materials(hall),back=sheet(2060,1250),front=sheet(2060,1250);
-          architecture(back,hall,images).background();architecture(front,hall,images).foreground();
-          scene.towerBack=back.canvas;scene.towerFront=front.canvas;
-          const ground=groundLayer(hall,images);
-          scene.towerFloor=ground.texture;scene.status='tower';
-          // Render the authored perspective camera used in the original Tower tour.
-          // The battlefield renderer shares this projection. Keep painted architecture as a
-          // fallback if WebGL is unavailable; never hold a context per cached map.
-          try {
-            const [{towerGL},{towerBattleCamera},{towerLayout}]=await Promise.all([
-              import('./challenger-tower/tower-gl.js'),import('./challenger-tower/camera.js'),import('./challenger-tower/layout.js')]);
-            const gl=await towerGL(hall,towerLayout(hall),ground,images);
-            if(gl){
-              try {
-                const camera=towerBattleCamera();
-                const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=940;
-                const context=canvas.getContext('2d');
-                gl.render(context,camera,0,0,false);
-                scene.towerModel=canvas;scene.towerModelY=camera.cy;
-                if(scene.evicted)gl.dispose();
-                else {scene.towerGL=gl;scene.towerCamera=camera;scene.towerModelContext=context;scene.towerNextFrame=0;}
-              } catch(error) {gl.dispose();throw error;}
-            }
-          } catch(error) {scene.towerModelError=String(error);}
-        })
-        .catch(error=>{scene.status='fallback';scene.error=String(error);});
+      const hall=id.slice('challenger-'.length);
+      const camera=towerBattleCamera();
+      const scene={id,status:'tower',towerCamera:camera,towerLayout:towerLayout(hall),towerModelY:camera.cy};
+      this.current=scene;this.scenes.set(id,scene);this.trim();
+      // The fixed-camera battle uses two images rendered offline from the
+      // same 3D mesh. This avoids shader compilation and GPU readback on
+      // entry; sprites and ground picking retain the exact same projection.
+      const load=gate=>shared(new URL(`./challenger-tower/baked/${hall}-${gate}.webp`,import.meta.url).href);
+      scene.ready=load('closed').then(closed=>{
+        if(scene.evicted)return;
+        scene.towerModel=closed;
+        void load('open').then(open=>{if(!scene.evicted)scene.towerOpenModel=open;}).catch(()=>{});
+      }).catch(error=>{scene.towerModelError=String(error);});
       return scene.ready;
     }
     if(this.scenes.has(id)) {this.current=this.scenes.get(id);return this.current.ready;}

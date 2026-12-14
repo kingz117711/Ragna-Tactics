@@ -74,16 +74,22 @@ export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,s
     ready(at){getClock(at);readyTowerFight(fight);cursor=at;revision++;return view();},
     // Validate transport and cursor before doing any game work. Orders take
     // effect at arrival, never backdated into unseen simulation ticks.
-    frame({previousRev,orders=[]},at){
+    frame({previousRev,orders=[],clockMode},at){
       getClock(at);
       if(previousRev!==revision)return {conflict:true,frame:view()};
+      if(clockMode!==undefined&&clockMode!=='visible'&&clockMode!=='resume')throw RangeError('Invalid Tower clock mode');
       if(!Array.isArray(orders)||orders.length>MAX_ORDERS||
          orders.some((o,i)=>o?.seq!==sequence+i+1))throw RangeError('Invalid Tower order sequence');
       if(['countdown','warning','combat'].includes(fight.run.phase)){
         const elapsed=at-cursor;
-        if(elapsed>MAX_GAP_MS)cursor=at;
+        if(clockMode==='resume'||(clockMode===undefined&&elapsed>MAX_GAP_MS))cursor=at;
         else{
-          const ticks=Math.min(MAX_TICKS,Math.floor(elapsed/STEP_MS));
+          const elapsedTicks=Math.floor(elapsed/STEP_MS);
+          const ticks=Math.min(MAX_TICKS,elapsedTicks);
+          // A responsive visible client can make bounded progress on a slow
+          // link; discard excess instead of replaying accumulated wall time.
+          // Explicit resume is handled above and never advances hidden time.
+          if(clockMode==='visible'&&elapsedTicks>MAX_TICKS)cursor=at-ticks*STEP_MS;
           for(let i=0;i<ticks;i++){
             cursor+=STEP_MS;
             stepTowerFight(fight,1);
