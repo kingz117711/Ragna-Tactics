@@ -28,7 +28,7 @@ test('the hosted pilot entry rejects a production DB binding and works with a pr
   await db.batch(sql.flatMap(f=>readFileSync(new URL('../cloudflare/'+f,import.meta.url),'utf8')
     .replace(/^--[^\n]*$/gm,'').split(';').map(x=>x.trim()).filter(Boolean)).map(q=>db.prepare(q)));
   const base='https://tower-sandbox.invalid';
-  const register=await mf.dispatchFetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},
+  const register=await mf.dispatchFetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json','X-Tower-Sandbox-Bootstrap':'test-bootstrap'},
     body:JSON.stringify({username:'SandboxOwner',email:'sandbox-owner@example.invalid',password:'synthetic fixture only'})});
   assert.equal(register.status,201,await register.clone().text());
   const {token}=await register.json();
