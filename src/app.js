@@ -2,7 +2,7 @@ import {isTowerPilotPagesHost} from './account-config.js';
 import {towerPilotClient} from './tower-pilot-client.js';
 import {towerPilotFlow} from './tower-pilot-flow.js';
 import {createTowerSaveChecker} from './tower-save-checker.js';
-import {towerPilotView,towerPilotPresentation} from './tower-pilot-view.js';
+import {towerPilotView,towerPilotPresentation,towerVisualFrameTime} from './tower-pilot-view.js';
 import {towerStairWalk} from './challenger-tower/stair-walk.js';
 import {towerEncounter} from './challenger-tower/encounter.js';
 import {warmTowerArrowStorm} from './challenger-tower/tower-fx.js';
@@ -2414,9 +2414,6 @@ async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
 
     towerEntryStatus('',false);
     mountTowerControls();closeModal();renderTowerControls();
-    const warmSave=()=>{if(towerPilotLive===pilot&&pilot.owner())pilot.saveChecker?.warm();};
-    if(globalThis.requestIdleCallback)requestIdleCallback(warmSave,{timeout:2250});
-    else setTimeout(warmSave,1500);
   }catch(e){
     if(towerPilotLive===pilot){
       towerPilotLive=null;towerPilotLobby=pilot;
@@ -2456,6 +2453,11 @@ function acceptOwnerTowerPilotFrame(pilot,f){
     selected=new Set(authoritativeParty);
   pilot.party=authoritativeParty;
   const previous=pilot.frame,received=performance.now();
+  if(!previous||f.attemptId!==previous.attemptId||changed||f.phase!==previous.phase){
+    pilot.visualTime=undefined;pilot.visualStep=undefined;
+  }else if(f.time>previous.time){
+    pilot.visualStep=f.time-previous.time;
+  }
   if(!previous||f.attemptId!==previous.attemptId||f.floor!==previous.floor||f.phase!==previous.phase||f.step!==previous.step)
     pilot.lastStepAt=received;
   pilot.previousView=changed||f.phase!=='combat'||previous?.phase!=='combat'?null:pilot.view;
@@ -2525,6 +2527,9 @@ async function ownerTowerPilotAction(action){
     }else if(action==='ready'){
       const r=await p.client.ready();if(!r.ok)throw Error(r.reason??'Could not ready the party.');
     }else if(action==='next'){
+      // Do not download the whole save-validation graph behind the opening
+      // stairs or battle. Only prepare it for a confirmed clear/collection.
+      p.saveChecker?.warm();
       const receipt=await p.flow.settle();
       const paid=receipt.delivered?.length??0;
       toast(paid?'Tower reward saved to your cloud save.':'Tower floor saved.');
@@ -2532,7 +2537,7 @@ async function ownerTowerPilotAction(action){
       if(towerPilotLive!==p||!p.owner())return;
       const f=await p.flow.next();if(f?.phase==='complete'){finishOwnerTowerPilot(p);return;}
     }else if(action==='leave'){
-      if(p.frame.phase==='cleared')await p.flow.settle();
+      if(p.frame.phase==='cleared'){p.saveChecker?.warm();await p.flow.settle();}
       await p.flow.leave();finishOwnerTowerPilot(p);return;
     }
     p.status=null;
@@ -2603,8 +2608,10 @@ function drawOwnerTowerPilot(now){
         {blend:frameAge*1000/(p.motionSpan??330),clearAge:done?frameAge:0});
       // Tower interpolation already supplies positions; the field interpolator
       // would build a map for each render here without ever being able to use it.
+      const visual=done?null:towerVisualFrameTime(p.view.time,p.visualTime,frameAge,p.visualStep);
+      if(visual)p.visualTime=visual.time;
       renderer.draw({...presentation,towerMotionTime:now/1000},selected,hovered,
-        done?0:Math.min(.12,frameAge),null,elapsed);
+        visual?.remainder??0,null,elapsed);
       if(!mapTransition&&p.audioView!==p.view){p.audioView=p.view;combatAudio.observe(p.view,renderer.mapId);}
       if(now-lastMinimap>=220){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
     }catch(error){
@@ -2615,9 +2622,9 @@ function drawOwnerTowerPilot(now){
     }
   }
   revealTowerRoom(now);
-  if(p.refreshMapHud&&!mapTransition){
+  if(p.refreshMapHud&&!mapTransition&&!p.stairWalk){
     p.refreshMapHud=false;
-    // Allow the new room and controls to paint before laying out the entire
+    // Allow entry stairs and controls to finish before laying out the entire
     // field sidebar and rebuilding its cards. Skip callbacks for closed rooms.
     const mapId=p.mapId;
     requestAnimationFrame(()=>{
@@ -7396,7 +7403,11 @@ function frame(now) {
   lastMapSig = mapSig;
   const art = renderer.fieldArt.current;
   const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
-  if (fieldReady) {
+  // Don't repaint the old field at device rate under the private Tower lobby.
+  // The world tick, progress recording and saves continue independently.
+  const towerLobbyCovered=!mapTransition&&!resumeScenePending&&
+    (pilotEntryPending||Boolean(towerPilotLobby&&modal.open&&$('tower-start-floor')));
+  if (fieldReady&&!towerLobbyCovered) {
     if (resumeScenePending) renderer.resetAfterCatchup(state);
     const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
     const aim=manualHotbar.currentAim();
@@ -7453,7 +7464,7 @@ function frame(now) {
       if (art.status === 'fallback') toast('Full scenery could not load. Showing the simpler map.');
     }
   }
-  if (now - lastUI > 500) { if(towerLive)renderTowerControls(); renderUI(); lastUI = now; }
+  if (!towerLobbyCovered && now - lastUI > 500) { if(towerLive)renderTowerControls(); renderUI(); lastUI = now; }
   updateSaveCountdown(now);
   if (now - lastSave >= AUTOSAVE_INTERVAL_MS) scheduledSave();
 }

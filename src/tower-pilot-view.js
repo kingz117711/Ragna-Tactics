@@ -72,3 +72,14 @@ export function towerPilotPresentation(view,previous,mapId,{blend=1,clearAge=0}=
   return {...view,characters:soften(view.characters,previous?.characters??[]),maps:{...view.maps,[mapId]:{
     ...view.maps[mapId],monsters:soften(view.maps[mapId].monsters,priorMap?.monsters??[])}}};
 }
+
+// Keep effects and cast bars moving between normal authority frames. The
+// old 120 ms ceiling made the last ~230 ms of a typical packet look frozen.
+// Still bounded to one recent step (never extrapolate combat state).
+export function towerVisualFrameTime(serverTime,previousVisual,age,step=.35){
+  const span=Math.min(.45,Math.max(.1,step));
+  const cap=serverTime+span;
+  const target=serverTime+Math.min(span,Math.max(0,age));
+  const time=Math.min(cap,Math.max(target,previousVisual??serverTime));
+  return {time,remainder:time-serverTime};
+}

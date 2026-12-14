@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../src/sim.js';
 import {towerLayout} from '../src/challenger-tower/layout.js';
-import {towerPilotView,towerPilotPresentation} from '../src/tower-pilot-view.js';
+import {towerPilotView,towerPilotPresentation,towerVisualFrameTime} from '../src/tower-pilot-view.js';
 
 test('server combat is drawn on the native Tower map without changing any field or save actor',()=>{
   const state=createGame(9),snapshot=JSON.stringify(state);
@@ -65,4 +65,15 @@ test('starting a new Tower floor does not redraw an effect from the previous fig
     assert.deepEqual(towerPilotView(field,{...shot,phase}).view.effects,[]);
   assert.equal(towerPilotView(field,{...shot,phase:'combat'}).view.effects.length,1);
   assert.equal(towerPilotView(field,{...shot,phase:'cleared'}).view.effects.length,1);
+});
+
+test('Tower cast visuals advance through ordinary packet gaps without predicting combat',()=>{
+  const during=towerVisualFrameTime(10,undefined,.26,.35);
+  assert.ok(Math.abs(during.remainder-.26)<1e-8);
+  const atPause=towerVisualFrameTime(10,during.time,2,.35);
+  assert.ok(Math.abs(atPause.remainder-.35)<1e-8);
+  const delayed=towerVisualFrameTime(10.3,atPause.time,.01,.3);
+  assert.equal(delayed.time,atPause.time);
+  const progressed=towerVisualFrameTime(10.4,delayed.time,.03,.3);
+  assert.ok(progressed.time>delayed.time);
 });
