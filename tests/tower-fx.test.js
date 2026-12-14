@@ -16,23 +16,25 @@ test('Tower Arrow Storm keeps the approved target anchor and draws one bounded a
     assert.ok(x>0&&y>0&&x+sw<w&&y+sh<h);
     assert.ok(dx>=0&&dy>=0&&dx+dw<=640&&dy+dh<=348);
   }
-  const original=globalThis.Image;
+  const original=globalThis.Image,originalBitmap=globalThis.createImageBitmap;
   globalThis.Image=class {naturalWidth=w;naturalHeight=h;async decode(){}};
+  globalThis.createImageBitmap=async (_image,...crop)=>({crop,close(){}});
   try{
     const cue={...approvedPronteraFx('arrow_storm'),age:.5,zoom:.64,to:{x:210,y:304}};
     const hits=[],ctx={globalAlpha:1,save(){},restore(){},drawImage:(...args)=>hits.push(args)};
     assert.equal(isTowerArrowStorm(cue),true);
     assert.equal(isTowerArrowStorm({...cue,anchor:'path'}),false);
-    warmTowerArrowStorm();
+    const warm=warmTowerArrowStorm();
     assert.equal(drawTowerArrowStorm(ctx,cue),false);
-    await Promise.resolve();
+    await warm;
     assert.equal(drawTowerArrowStorm(ctx,cue),true);
     assert.equal(hits.length,1);
     const [sx,sy,sw,sh,x,y,dw,dh]=frames[12];
-    assert.deepEqual(hits[0].slice(1),[sx,sy,sw,sh,210+x-440,304+y-223,dw,dh]);
+    assert.deepEqual(hits[0][0].crop,[sx,sy,sw,sh]);
+    assert.deepEqual(hits[0].slice(1),[210+x-440,304+y-223,dw,dh]);
     assert.equal(drawTowerArrowStorm(ctx,{...cue,age:duration}),true);
     assert.equal(hits.length,1);
-  }finally{globalThis.Image=original;}
+  }finally{globalThis.Image=original;globalThis.createImageBitmap=originalBitmap;}
 });
 
 test('the high-cost Tower monster keeps all 24 native action bounds in the smaller atlas', async()=>{
