@@ -10,7 +10,7 @@ This is a hosted test for verified reward behavior. It is not the production rel
 4. Make a signed-in test run on the hosted sandbox with genuine Worker and private D1. Verify one Weekly MVP clear uses its normal repeat table plus one Infinite Dust result, then reload and verify the checkpoint in the test bag. Verify the second account is denied, a duplicate claim does not pay twice, and leaving writes only the test save. The currently documented preliminary Dust formula should not be enabled in production.
 5. Verify the game still serves the existing production app unmodified. Share only the exact owner sandbox link and explain that credits remain in test storage.
 
-An interrupted sandbox combat may restart without a payout. Its already committed receipts remain. Do not reuse this recovery behavior for the production roster. Production launch still requires durable in-run recovery, supported save reader handoff, and balanced Dust.
+The sandbox persists the starting and next-floor snapshots and a server-proven clear before acknowledging it. A cold restart after a clear restores Collect & continue. A committed but unacknowledged payout is recovered from its exact D1 receipt, not rolled again. A partly fought floor may restart at Ready; completed credits never roll back. A pre-update clear that had neither a stored proof nor a committed receipt cannot be reconstructed from the client. Production launch still requires durable in-fight recovery, a supported save reader handoff, and balanced Dust.
 
 ### Playtest acceptance
 

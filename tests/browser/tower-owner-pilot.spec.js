@@ -9,14 +9,18 @@ import worker,{readStoredEnvelope} from '../../cloudflare/worker.js';
 import {createOwnerTowerRuntime} from '../../cloudflare/tower/owner-runtime.js';
 import {towerCloudSaveAdapter} from '../../cloudflare/tower/save-adapter.js';
 
-for(const stalled of [false,true])test(stalled
- ? 'five Tower adventurers reconnect after transient battle failures and still receive one Dust receipt'
- : 'Tower owner test uses the real browser battle and adopts its signed-in Dust receipt',async({page})=>{
+const scenarios=[
+ ['basic','Tower owner test uses the real browser battle and adopts its signed-in Dust receipt'],
+ ['stalled','five Tower adventurers reconnect after transient battle failures and still receive one Dust receipt'],
+ ['cold','Collect & continue recovers Weekly Floor 6 after the active Tower process is replaced']
+];
+for(const [scenario,title] of scenarios)test(title,async({page})=>{
+ const stalled=scenario==='stalled',cold=scenario==='cold',five=stalled||cold;
  test.setTimeout(140000);
  const width=Number(process.env.TOWER_PILOT_WIDTH||1080);
  const serverGap=Number(process.env.TOWER_TEST_FRAME_MS||(stalled?2400:1000));
  await page.setViewportSize({width,height:width<681?844:720});
- await page.emulateMedia({reducedMotion:stalled?'no-preference':'reduce'});
+ await page.emulateMedia({reducedMotion:five?'no-preference':'reduce'});
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("synthetic pilot")}}',d1Databases:{DB:'tower-browser-pilot'}});
  const errors=[]; page.on('pageerror',e=>{if(errors.length<8)console.log('pilot pageerror:',e.stack);if(errors.length<20)errors.push(e.message);});
  try{
@@ -37,7 +41,7 @@ for(const stalled of [false,true])test(stalled
   const bow=addGearToBag(game,'glorious_hunter_bow_1743');bow.refine=20;
   expect(command(game,{type:'gear-equip',slot:'weapon',item:bow.itemId,uid:bow.uid,ids:[c.id]})).toBeNull();
   c.tactics.autoSkill=true;c.hp=stats(c).hp;c.sp=stats(c).sp;
-  if(stalled){
+  if(five){
     const jobs=['runeKnight','ranger','archBishop','warlock','royalGuard'];
     game.characters=jobs.map((job,i)=>{
       if(i===1){c.id='c2';return c;}
@@ -53,11 +57,13 @@ for(const stalled of [false,true])test(stalled
   const at=Date.now();
   await db.prepare('INSERT INTO saves(user_id,slot,envelope,saved_at,updated_at) VALUES(?,1,?,?,1)')
    .bind(owner,'rt-card-v7:'+encodeSave(game,at),at).run();
-  let runtime,now=at,pulses=0,clearReceipts=0,failed=0;
+  if(cold)await db.prepare('INSERT INTO tower_payout_progress(owner,regular_best) VALUES(?,5)').bind(owner).run();
+  let runtime,snapshot=null,now=at,pulses=0,clearReceipts=0,failed=0,evicted=false;
   env.TOWER_OWNER={idFromName:key=>key,get:id=>({async fetch(_url,request){
     expect(id).toBe('tower-v1-owner:'+owner);
     const msg=JSON.parse(request.body);
     runtime??=createOwnerTowerRuntime({db,owner,rewardSecret:'synthetic component only',clock:()=>now,
+      restored:snapshot,writeCheckpoint:async record=>{snapshot=record?structuredClone(record):null;},
       saveAdapter:towerCloudSaveAdapter({readEnvelope:readStoredEnvelope,capabilities:msg.readers})});
     if(msg.action==='frame'){
       pulses++;now+=serverGap;
@@ -68,6 +74,11 @@ for(const stalled of [false,true])test(stalled
     const out=await runtime.call(msg.action,msg.payload);
     if(msg.action==='frame'&&pulses%5===0)console.log('pilot pulse',pulses,out.frame?.phase,out.frame?.step,out.frame?.remaining);
     if(msg.action==='settle'&&out.ok&&!out.replayed)clearReceipts++;
+    if(cold&&!evicted&&msg.action==='frame'&&out.frame?.phase==='cleared'){
+      // Discard the actual process after the clear was acknowledged, as on
+      // hosted eviction. The Durable Object persistence is tested separately.
+      evicted=true;runtime=null;
+    }
     return Response.json(out,{status:out.status??(out.ok?200:409)});
   }})};
   await page.route('https://**',r=>r.abort());
@@ -85,12 +96,13 @@ for(const stalled of [false,true])test(stalled
   await expect(page.locator('#roster [data-character="c1"]')).toBeVisible({timeout:30000});
   await page.locator('[data-tower-practice]:visible').click();
   await expect(page.locator('#modal')).toContainText('Owner live test');console.log('owner lobby opened');
-  await page.locator('#tower-mode').selectOption('endless');
-  if(stalled)await expect(page.locator('[data-tower-character]:checked')).toHaveCount(5);
+  await page.locator('#tower-mode').selectOption(cold?'regular':'endless');
+  if(cold)await page.locator('#tower-start-floor').selectOption('6');
+  if(five)await expect(page.locator('[data-tower-character]:checked')).toHaveCount(5);
   else await page.locator('[data-tower-character][value="c2"]').uncheck();
   await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
   const controls=page.locator('#tower-live-controls');
-  await expect(controls).toContainText('Infinite Tower · Floor 1',{timeout:15000});console.log('tower floor rendered');
+  await expect(controls).toContainText(cold?'Challenger Tower · Floor 6':'Infinite Tower · Floor 1',{timeout:15000});console.log('tower floor rendered');
   await controls.getByRole('button',{name:'Ready'}).click();
   if(stalled){
     const reconnect=controls.getByRole('button',{name:'Reconnect',exact:true});
@@ -101,9 +113,11 @@ for(const stalled of [false,true])test(stalled
   }
   await expect(controls.getByRole('button',{name:'Collect & continue'})).toBeEnabled({timeout:70000});console.log('tower floor cleared');
   await controls.getByRole('button',{name:'Collect & continue'}).click();
-  await expect(controls).toContainText('Infinite Tower · Floor 2',{timeout:15000});
+  await expect(controls).toContainText(cold?'Challenger Tower · Floor 7':'Infinite Tower · Floor 2',{timeout:15000});
   const raw=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
-  expect((await readStoredEnvelope(raw.envelope)).state.inventory.materials[ENCHANT_MATERIAL]).toBe(1);
+  const after=await readStoredEnvelope(raw.envelope);
+  expect(after.state.inventory.materials[ENCHANT_MATERIAL]??0).toBe(cold?0:1);
+  if(cold)expect(evicted).toBe(true);
   expect(clearReceipts).toBe(1);
   expect(pulses).toBeGreaterThan(3);
   await controls.getByRole('button',{name:'Leave Tower'}).click();

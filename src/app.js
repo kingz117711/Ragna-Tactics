@@ -1,7 +1,7 @@
 import {isTowerPilotPagesHost} from './account-config.js';
 import {towerPilotClient} from './tower-pilot-client.js';
 import {towerPilotFlow} from './tower-pilot-flow.js';
-import {towerPilotView} from './tower-pilot-view.js';
+import {towerPilotView,towerPilotPresentation} from './tower-pilot-view.js';
 import {towerStairWalk} from './challenger-tower/stair-walk.js';
 import {towerEncounter} from './challenger-tower/encounter.js';
 import {beginLiveTower,endLiveTower,advanceLiveTowerFloor,towerSaveProjection} from './challenger-tower/live-session.js';
@@ -2364,11 +2364,13 @@ async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
     flushField:async(action)=>{
       if(!pilot.owner())throw Error('The Tower account changed.');
       noteCloudProgress();
-      // A camp-only roster has no running field clock to fold into an entry
-      // snapshot. The server still verifies the confirmed checkpoint.
-      if(action==='start'&&!state.characters.some(c=>c.mapId)&&!cloudSyncing&&cloudReady()&&
+      // A camp-only roster has no running field clock to fold into a copy.
+      // The server still verifies the same confirmed checkpoint and bytes
+      // on admission or payout. Active farms and unconfirmed saves still flush.
+      if((action==='start'||action==='settle')&&!state.characters.some(c=>c.mapId)&&!cloudSyncing&&cloudReady()&&
          cloudCheckpointIsCurrent()&&Number.isSafeInteger(cloudToken)&&cloudToken>0){
-        towerEntryStatus('Opening the Tower…',true,'admission');return cloudToken;
+        if(action==='start')towerEntryStatus('Opening the Tower…',true,'admission');
+        return cloudToken;
       }
       const signal=AbortSignal.timeout(8000);
       const synced=persist(undefined,{pilotFinish:true})&&await syncCloudSave(true,null,{
@@ -2439,6 +2441,7 @@ function acceptOwnerTowerPilotFrame(pilot,f){
   const previous=pilot.frame,received=performance.now();
   if(!previous||f.attemptId!==previous.attemptId||f.floor!==previous.floor||f.phase!==previous.phase||f.step!==previous.step)
     pilot.lastStepAt=received;
+  pilot.previousView=changed||f.phase!=='combat'?null:pilot.view;
   pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;pilot.lastFrameAt=received;
   if(changed){
     loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
@@ -2503,7 +2506,13 @@ async function ownerTowerPilotAction(action){
     p.status=null;
   }catch(e){
     if(e.message==='no-active-tower'){
-      p.restartNeeded=true;p.status='The Tower session ended. Reopen the last confirmed save to continue.';
+      const recovered=await p.client.progress().catch(()=>null);
+      if(recovered?.ok&&recovered.frame){
+        p.client.markVisibilityChange();p.lastStepAt=performance.now();
+        p.status=recovered.frame.phase==='cleared'?'Recovered your clear. Choose Collect & continue.':'Reconnected to your saved Tower floor.';
+      }else{
+        p.restartNeeded=true;p.status='No saved Tower run was found. Reopen the last confirmed save to continue.';
+      }
     }else p.status=e.name==='TimeoutError'?'Tower server took too long. Try again; confirmed rewards are safe.':e.message;
   }
   finally{p.busy=false;if(towerPilotLive===p)renderTowerControls();}
@@ -2553,9 +2562,12 @@ function drawOwnerTowerPilot(now){
   if(!p.drawStopped&&(p.drawAt===undefined||now>=p.drawAt)){
     p.drawAt=now+32;
     try{
-      renderer.capturePositions(p.view);
-      const age=Math.max(0,Math.min(.12,(now-(p.lastFrameAt??now))/1000));
-      renderer.draw(p.view,selected,hovered,age,null,elapsed);
+      const frameAge=Math.max(0,(now-(p.lastFrameAt??now))/1000);
+      const done=p.frame.phase==='cleared'||p.frame.phase==='wipe';
+      const presentation=towerPilotPresentation(p.view,p.previousView,p.mapId,
+        {blend:frameAge/.17,clearAge:done?frameAge:0});
+      renderer.capturePositions(presentation);
+      renderer.draw(presentation,selected,hovered,done?0:Math.min(.12,frameAge),null,elapsed);
       if(!mapTransition&&p.audioView!==p.view){p.audioView=p.view;combatAudio.observe(p.view,renderer.mapId);}
       if(now-lastMinimap>=220){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
     }catch(error){

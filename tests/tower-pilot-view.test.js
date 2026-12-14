@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../src/sim.js';
 import {towerLayout} from '../src/challenger-tower/layout.js';
-import {towerPilotView} from '../src/tower-pilot-view.js';
+import {towerPilotView,towerPilotPresentation} from '../src/tower-pilot-view.js';
 
 test('server combat is drawn on the native Tower map without changing any field or save actor',()=>{
   const state=createGame(9),snapshot=JSON.stringify(state);
@@ -19,4 +19,24 @@ test('server combat is drawn on the native Tower map without changing any field 
   assert.equal(r.view.effects.length,1);
   assert.equal(JSON.stringify(state),snapshot);
   assert.equal(towerPilotView(state,{hall:'__proto__'}),null);
+});
+
+
+test('Tower presentation interpolates without changing server positions and settles frozen combat effects',()=>{
+  const mapId='challenger-vesper';
+  const unit={id:'c1',mapId,hp:100,x:2,y:0,stance:'attack',attackFlash:1,cast:{kind:'manual-skill'}};
+  const enemy={id:'e1',mapId,hp:100,x:4,y:4};
+  const current={time:21,characters:[unit],maps:{[mapId]:{monsters:[enemy]}},effects:[{life:.4,kind:'skill-hit'}]};
+  const old={...current,characters:[{...unit,x:0}],maps:{[mapId]:{monsters:[{...enemy,x:2}]}}};
+  const halfway=towerPilotPresentation(current,old,mapId,{blend:.5});
+  assert.equal(halfway.characters[0].x,1);
+  assert.equal(halfway.maps[mapId].monsters[0].x,3);
+  const settled=towerPilotPresentation(current,null,mapId,{clearAge:.8});
+  assert.equal(settled.time,21.8);
+  assert.equal(settled.characters[0].stance,'idle');
+  assert.equal(settled.characters[0].cast,null);
+  assert.deepEqual(settled.effects,[]);
+  assert.equal(current.effects.length,1);
+  assert.equal(current.characters[0].x,2);
+  assert.equal(current.characters[0].stance,'attack');
 });

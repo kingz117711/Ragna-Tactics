@@ -42,12 +42,39 @@ export class TowerSandboxOwner {
     if(inbound!==owner)return reply({ok:false,status:404});
     const adapter=towerCloudSaveAdapter({readEnvelope:readStoredEnvelope,capabilities:readers});
     if(!this.runtime){
-      // Since this actor can ONLY touch the test DB, an interrupted run can
-      // be abandoned on cold start. Already committed receipts/gear survive.
-      // Never use this shortcut in the production account Worker.
-      const dangling=await db.prepare('SELECT id FROM tower_payout_attempts WHERE owner=? AND closed=0').bind(owner).first();
-      if(dangling)await closeTowerReceiptAttempt(db,{owner,attemptId:dangling.id});
-      this.runtime=createOwnerTowerRuntime({db,owner,saveAdapter:adapter,rewardSecret:env.TOWER_REWARD_SECRET});
+      const saved=await this.ctx.storage.get('tower-checkpoint-v1');
+      const dangling=await db.prepare('SELECT id, mode, admitted_checkpoint, next_floor FROM tower_payout_attempts WHERE owner=? AND closed=0').bind(owner).first();
+      const checkpointMatches=row=>{
+        const run=saved?.battle?.fight?.run;
+        return !!(row&&run&&saved.version===1&&saved.owner===owner&&saved.attemptId===row.id&&
+          saved.mode===row.mode&&saved.admittedRevision===row.admitted_checkpoint&&
+          (row.next_floor===run.floor||(run.phase==='cleared'&&saved.battle.proof?.clearFloor===run.floor&&row.next_floor===run.floor+1)));
+      };
+      let resumeRow=checkpointMatches(dangling)?dangling:null;
+      // Weekly Floor 100 closes its D1 attempt in the same transaction that
+      // commits the receipt. Keep this terminal clear replayable after eviction.
+      if(!resumeRow&&!dangling&&saved?.owner===owner&&saved?.battle?.proof?.clearFloor===100&&saved.mode==='regular'){
+        const closed=await db.prepare('SELECT id,mode,admitted_checkpoint,next_floor FROM tower_payout_attempts WHERE owner=? AND id=? AND closed=1').bind(owner,saved.attemptId).first();
+        if(checkpointMatches(closed))resumeRow=closed;
+      }
+      let restored=resumeRow?saved:null;
+      const proof=restored?.battle?.proof;
+      const cleared=restored?.battle?.fight?.run?.phase==='cleared';
+      if(cleared&&proof?.ownerId===owner&&proof.attemptId===resumeRow.id&&resumeRow.next_floor===proof.clearFloor+1){
+        // Resolve the split-write window without another account save or roll.
+        const paid=await db.prepare(`SELECT receipt,clear_id,clear_time_ms FROM tower_payout_receipts
+          WHERE owner=? AND attempt_id=? AND floor=?`).bind(owner,proof.attemptId,proof.clearFloor).first();
+        const clearId='floor-'+proof.clearFloor;
+        if(paid?.clear_id===clearId&&paid.clear_time_ms===proof.clearAt){
+          const receipt=JSON.parse(paid.receipt);
+          if(receipt.attemptId===proof.attemptId&&receipt.floor===proof.clearFloor&&receipt.clearId===clearId&&receipt.clearTimeMs===proof.clearAt)
+            restored={...restored,receipt,settledFloor:proof.clearFloor};
+        }
+      }
+      if(dangling&&!restored)await closeTowerReceiptAttempt(db,{owner,attemptId:dangling.id});
+      if(saved&&!restored)await this.ctx.storage.delete('tower-checkpoint-v1');
+      this.runtime=createOwnerTowerRuntime({db,owner,saveAdapter:adapter,rewardSecret:env.TOWER_REWARD_SECRET,restored,
+        writeCheckpoint:record=>record?this.ctx.storage.put('tower-checkpoint-v1',record):this.ctx.storage.delete('tower-checkpoint-v1')});
     }
     if(action==='claim'){
       const out=await claimTowerPendingGear(db,{owner,...payload,buildSave:async(current,grant)=>{
