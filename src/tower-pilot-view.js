@@ -1,5 +1,8 @@
 import {towerLayout,halls} from './challenger-tower/layout.js';
 import {towerWalkFacing} from './challenger-tower/camera.js';
+import {stats} from './sim.js';
+
+const maxHealthBySave=new WeakMap();
 
 const take={positioner:['x','y','hp','sp','order','status','stance','direction','cast','targetId','attackFlash','moveGlow'],
   enemy:['hp','x','y','kind','stance','direction','statuses','attackFlash']};
@@ -11,16 +14,25 @@ export function towerPilotView(field,frame){
   if(!field||!frame||!Object.hasOwn(halls,frame.hall))return null;
   const mapId=towerLayout(frame.hall).id;
   const crew=new Map(frame.characters.map(c=>[c.id,c]));
+  // Gear, class and max health of the admitted crew are fixed during the
+  // fight. The server only projects changing combat fields above. Invalidate
+  // this display cache whenever the verified save snapshot is replaced.
+  let maxHealth=maxHealthBySave.get(field);
+  if(!maxHealth){maxHealth=new WeakMap();maxHealthBySave.set(field,maxHealth);}
+  function maxHp(c){
+    if(!maxHealth.has(c))maxHealth.set(c,stats(c).hp);
+    return maxHealth.get(c);
+  }
   return {mapId,view:{
     ...field,time:frame.time,
     characters:field.characters.map(c=>{
       const live=crew.get(c.id);
-      return live?{...c,...pick(live,take.positioner),mapId}:c;
+      return live?{...c,...pick(live,take.positioner),mapId,towerHeroMaxHp:maxHp(c)}:c;
     }),
     maps:{...field.maps,[mapId]:{id:mapId,telegraph:frame.warning,monsters:frame.enemies.map(m=>({
       ...pick(m,take.enemy),id:m.key,towerId:m.key,towerMaxHp:m.maxHp,mapId
     }))}},
-    effects:frame.effects?.filter(e=>e.mapId===mapId)??[]
+    effects:frame.phase==='ready'||frame.phase==='countdown'?[]:frame.effects?.filter(e=>e.mapId===mapId)??[]
   }};
 }
 

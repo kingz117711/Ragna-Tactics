@@ -18,6 +18,7 @@ import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentatio
 import {expandCombatDamageVolleys} from './multi-hit-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
+import {drawTowerArrowStorm,isTowerArrowStorm} from './challenger-tower/tower-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
@@ -173,8 +174,11 @@ export class Renderer {
     this.camera={x:0,y:-45+12/zoom,zoom};
     this.fitZoomNow=zoom;this.followId=null;
   }
-  resize() {
-    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, this.fixedTowerCamera?1.25:2);
+  resize(measure=true) {
+    // On a scene switch only the backing pixel density changes. Reading a
+    // bounding rect after writing the room cover can force a whole-page layout.
+    const r=measure?this.canvas.getBoundingClientRect():this;
+    const dpr=Math.min(devicePixelRatio||1,this.fixedTowerCamera?1.25:2);
     // A hidden or not-yet-laid-out field must not zero its backing canvas.
     if(r.width<=0||r.height<=0)return;
     this.width = r.width; this.height = r.height; this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
@@ -200,7 +204,7 @@ export class Renderer {
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
     if(this.fixedTowerCamera)this.fitTowerCamera();
     const expectedDpr=Math.min(globalThis.devicePixelRatio||1,this.fixedTowerCamera?1.25:2);
-    if(this.initialized&&this.dpr!==expectedDpr)this.resize();
+    if(this.initialized&&this.dpr!==expectedDpr)this.resize(false);
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never
@@ -985,7 +989,7 @@ export class Renderer {
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
-      const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
+      const maxHp = hero ? (c.towerHeroMaxHp??stats(c).hp) : monsterMaxHp(c);
       if (hero || isLocked || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
         ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
@@ -1105,11 +1109,12 @@ export class Renderer {
   }
   drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
+    const tower=this.fixedTowerCamera;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    if(effects.some(e=>e.pronteraFxId&&!e.asuraImpact&&!replacesFieldArt(e)&&!replacesAssassinArt(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    if(effects.some(e=>e.pronteraFxId&&!(tower&&e.pronteraFxId==='arrow_storm')&&!e.asuraImpact&&!replacesFieldArt(e)&&!replacesAssassinArt(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
     const assassinActive=effects.some(e=>e.mapId===this.mapId&&isAssassinCast(e));
     drawClassField(this,effects,frameRemainder,false);
@@ -1152,7 +1157,7 @@ export class Renderer {
       const nativePoint=e.fieldNativeFx&&this.screen(e.fieldNativeFx);
       const nativeVisible=nativePoint&&nativePoint.x>=-margin&&nativePoint.x<=this.width+margin&&nativePoint.y>=-margin&&nativePoint.y<=this.height+margin;
       if(nativeVisible&&!this.approvedNativeFx)this.approvedNativeFx=new RoSkillVfx();
-      const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
+      const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&(tower&&isTowerArrowStorm(donor)?drawTowerArrowStorm(ctx,donor):this.pronteraField?.draw(ctx,donor,tower)))
         ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced))
         ||(nativeVisible&&drawApprovedFieldNativeFx(ctx,this.approvedNativeFx,e.fieldNativeFx,p=>this.screen(p),age,z,reduced,e.id));
       // Art is independent of damage-text budget/filter, including the cold

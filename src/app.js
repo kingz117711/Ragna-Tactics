@@ -1,9 +1,11 @@
 import {isTowerPilotPagesHost} from './account-config.js';
 import {towerPilotClient} from './tower-pilot-client.js';
 import {towerPilotFlow} from './tower-pilot-flow.js';
+import {createTowerSaveChecker} from './tower-save-checker.js';
 import {towerPilotView,towerPilotPresentation} from './tower-pilot-view.js';
 import {towerStairWalk} from './challenger-tower/stair-walk.js';
 import {towerEncounter} from './challenger-tower/encounter.js';
+import {warmTowerArrowStorm} from './challenger-tower/tower-fx.js';
 import {beginLiveTower,endLiveTower,advanceLiveTowerFloor,towerSaveProjection} from './challenger-tower/live-session.js';
 import {readyTowerFight,stepTowerFight} from './challenger-tower/fight.js';
 import {towerWeek,resumeFloor} from './challenger-tower/plan.js';
@@ -452,9 +454,11 @@ modal.addEventListener('change',event=>{
     if(first>1)floors.unshift(1);
     $('tower-start-floor').innerHTML=floors.map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
     $('tower-mode-progress').textContent=`${mode==='endless'?'Infinite best':'Regular best'}: ${best}`;
+    warmSelectedTowerFloor();
     return;
   }
 
+  if(event.target.id==='tower-start-floor'){warmSelectedTowerFloor();return;}
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
@@ -1532,7 +1536,7 @@ function setMapTransition(id) {
   cover.hidden = !id;
   document.body.classList.toggle('map-switching', Boolean(id));
 }
-function switchMap(id) {
+function switchMap(id,{refresh=true}={}) {
   if (!Object.hasOwn(MAPS, id)) return;
   if(towerPilotLive&&id!==towerPilotLive.mapId){toast('Leave the Tower before changing maps.');return;}
   if(towerLive && id!==towerLive.fight.mapId)finishLiveTower(false);
@@ -1545,7 +1549,8 @@ function switchMap(id) {
   }
   closeAutoBattle();
   activeMapRegion = null; mapRegionOpener = null; navSignature = '';
-  renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
+  renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null;
+  if(refresh)renderUI();
 }
 function selectedCharacters() { return state.characters.filter(c => selected.has(c.id)); }
 function setSelection(id, multiple = false) {
@@ -2297,6 +2302,10 @@ function towerPracticeParty(pilot=null) {
   <fieldset class="tower-lobby-party"><legend>Party <small>1–5 living adventurers</small></legend>${choices}</fieldset>
   <details><summary>Battle and recovery</summary><p>A living Priest can cast Resurrection on a fallen ally in range. If the party falls, leave the Tower and use Revive or Recover on the roster. Tower-only healing does not carry into the field. Damage and spent supplies do.</p></details>
   <p id="tower-practice-error" role="status"></p><footer><button data-tower-launch>Enter Tower</button></footer></section>`,pilot?'OWNER SANDBOX · CLOUD REWARDS':'CHALLENGER TOWER · PREVIEW');
+  if(pilot){
+    if(state.characters.some(c=>c.job==='ranger'))warmTowerArrowStorm();
+    warmSelectedTowerFloor();
+  }
 }
 async function openTowerEntry(){
   if(!isTowerPilotPagesHost(location.hostname)&&new URLSearchParams(location.search).get('tower-pilot')!=='1'){towerPracticeParty();return;}
@@ -2307,6 +2316,7 @@ async function openTowerEntry(){
   try{
     const session=currentSession,keys=currentKeys;
     const pilot={session,keys,owner:()=>session===currentSession&&keys===currentKeys};
+    pilot.saveChecker=createTowerSaveChecker(backgroundWorkerUrl());
     pilot.client=towerPilotClient({apiBase:getApiBase(),token:session.token,onFrame:f=>{
       if(f&&towerPilotLive===pilot)acceptOwnerTowerPilotFrame(pilot,f);
     }});
@@ -2319,7 +2329,10 @@ async function openTowerEntry(){
   finally{pilotEntryPending=false;}
 }
 async function adoptOwnerTowerPilotSave(pilot,cloud){
-  const {keys}=pilot,raw=JSON.stringify(cloud.envelope),verified=decodeSave(raw);
+  const {keys}=pilot,raw=JSON.stringify(cloud.envelope),now=Date.now();
+  const checked=await pilot.saveChecker?.check(raw,backgroundReaderFlags(),now);
+  if(!pilot.owner())throw Error('The Tower account changed.');
+  const verified=checked??decodeSave(raw,now);
   try{
     if(!pilot.owner())throw Error('Account changed');
     if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.put(keys.saveKey,raw,{held:false});
@@ -2367,7 +2380,7 @@ async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
       // A camp-only roster has no running field clock to fold into a copy.
       // The server still verifies the same confirmed checkpoint and bytes
       // on admission or payout. Active farms and unconfirmed saves still flush.
-      if((action==='start'||action==='settle')&&!state.characters.some(c=>c.mapId)&&!cloudSyncing&&cloudReady()&&
+      if(!state.characters.some(c=>c.mapId)&&!cloudSyncing&&cloudReady()&&
          cloudCheckpointIsCurrent()&&Number.isSafeInteger(cloudToken)&&cloudToken>0){
         if(action==='start')towerEntryStatus('Opening the Tower…',true,'admission');
         return cloudToken;
@@ -2401,6 +2414,9 @@ async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
 
     towerEntryStatus('',false);
     mountTowerControls();closeModal();renderTowerControls();
+    const warmSave=()=>{if(towerPilotLive===pilot&&pilot.owner())pilot.saveChecker?.warm();};
+    if(globalThis.requestIdleCallback)requestIdleCallback(warmSave,{timeout:2250});
+    else setTimeout(warmSave,1500);
   }catch(e){
     if(towerPilotLive===pilot){
       towerPilotLive=null;towerPilotLobby=pilot;
@@ -2431,7 +2447,8 @@ function tickTowerWalk(session,seconds){
 }
 function acceptOwnerTowerPilotFrame(pilot,f){
   const projected=towerPilotView(state,f);if(!projected)return;
-  const changed=projected.mapId!==pilot.mapId||f.floor!==pilot.frame?.floor;
+  const mapChanged=projected.mapId!==pilot.mapId;
+  const changed=mapChanged||f.floor!==pilot.frame?.floor;
   // Resume may return an existing attempt with a different crew than the
   // lobby selection. Always use the authoritative IDs for the active run.
   const authoritativeParty=new Set(f.characters.map(c=>c.id));
@@ -2450,8 +2467,12 @@ function acceptOwnerTowerPilotFrame(pilot,f){
   }else if(!pilot.previousView)pilot.motionSpan=undefined;
   pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;pilot.lastFrameAt=received;
   if(changed){
-    loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
-    switchMap(pilot.mapId);
+    if(mapChanged){
+      switchMap(pilot.mapId,{refresh:false});
+      pilot.refreshMapHud=true;
+    }
+    else {renderer.animations.clear();renderer.previousFrame=null;}
+    queueOwnerTowerSprites(pilot,towerEncounter(f.floor,f.mode,f.week),f.floor);
     if(f.phase==='ready')void startTowerWalk(pilot,f.characters,f.hall,'entry');
   }
   renderer.towerWarning=f.warning??null;
@@ -2486,10 +2507,10 @@ function renderOwnerTowerPilotControls(el){
 }
 function finishOwnerTowerPilot(p){
   if(towerPilotLive!==p)return;
-  towerPilotLive=null;stopTowerWalk(p);renderer.towerWarning=null;renderer.towerGate=false;
+  towerPilotLive=null;p.saveChecker?.close();stopTowerWalk(p);renderer.towerWarning=null;renderer.towerGate=false;
   document.body.classList.remove('tower-fullscreen');$('tower-live-controls')?.remove();
   if(towerOwnsFullscreen&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{towerOwnsFullscreen=false;});
-  switchMap(p.previousMap);renderUI();renderWorkspace();
+  switchMap(p.previousMap);renderWorkspace();
 }
 async function ownerTowerPilotAction(action){
   const p=towerPilotLive;if(!p||p.busy||!p.owner()||!p.frame||(p.stairWalk&&action!=='leave'))return;
@@ -2594,6 +2615,15 @@ function drawOwnerTowerPilot(now){
     }
   }
   revealTowerRoom(now);
+  if(p.refreshMapHud&&!mapTransition){
+    p.refreshMapHud=false;
+    // Allow the new room and controls to paint before laying out the entire
+    // field sidebar and rebuilding its cards. Skip callbacks for closed rooms.
+    const mapId=p.mapId;
+    requestAnimationFrame(()=>{
+      if(towerPilotLive===p&&p.mapId===mapId&&p.owner())renderUI();
+    });
+  }
 }
 function revealTowerRoom(now){
   if(!mapTransition||!MAPS[mapTransition]?.towerInstance)return;
@@ -2601,9 +2631,43 @@ function revealTowerRoom(now){
   if(now<towerArtDeadline&&(scene?.id!==mapTransition||scene.status==='loading'))return;
   setMapTransition(null);void mapMusic?.showMap(renderer.mapId);renderTowerControls();
 }
+function warmSelectedTowerFloor(){
+  const p=towerPilotLobby,floor=Number($('tower-start-floor')?.value),mode=$('tower-mode')?.value;
+  if(!p||!Number.isSafeInteger(floor)||floor<1)return;
+  queueOwnerTowerSprites(p,towerEncounter(floor,mode,towerWeek(Date.now())),floor);
+}
+function queueOwnerTowerSprites(pilot,encounter,floor){
+  // Keep one first-wave decode in flight, even if the lobby selection changes
+  // or the player enters before the warm-up finishes. Never block entry.
+  const kinds=[...new Set(encounter.waves[0].map(unit=>MONSTERS[unit.kind].sprite))];
+  pilot.spriteWarm={floor,mode:encounter.mode,kinds};
+  pumpOwnerTowerSprites(pilot);
+}
+function pumpOwnerTowerSprites(pilot){
+  if(pilot.spriteWarmInFlight||!pilot.spriteWarm?.kinds.length)return;
+  pilot.spriteWarmInFlight=true;
+  const relevant=plan=>(towerPilotLobby===pilot&&modal.open&&$('tower-mode')?.value===plan.mode&&
+    Number($('tower-start-floor')?.value)===plan.floor)||(towerPilotLive===pilot&&pilot.frame?.floor===plan.floor&&pilot.frame.phase!=='combat');
+  const loadNext=async()=>{
+    try{
+      const plan=pilot.spriteWarm;
+      if(!relevant(plan)||document.hidden)return;
+      const id=plan.kinds.shift();
+      if(!id)return;
+      const {atlas}=await sprites.loadTowerMonster(id);
+      if(typeof atlas.decode==='function')await atlas.decode();
+    }catch{/* Renderer retains its on-demand fallback. */}
+    finally{
+      pilot.spriteWarmInFlight=false;
+      if(!document.hidden&&relevant(pilot.spriteWarm))pumpOwnerTowerSprites(pilot);
+    }
+  };
+  if(globalThis.requestIdleCallback)requestIdleCallback(loadNext,{timeout:900});
+  else setTimeout(loadNext,90);
+}
 function loadTowerSprites(fight){
   const kinds=new Set(fight.run.encounter.waves.flat().map(unit=>MONSTERS[unit.kind].sprite));
-  for(const id of kinds)void sprites.loadMonster(id).catch(e=>console.error('Tower monster sprite',e));
+  for(const id of kinds)void sprites.loadTowerMonster(id).catch(e=>console.error('Tower monster sprite',e));
 }
 function mountTowerControls(){
   const bar=document.createElement('section');
@@ -5520,14 +5584,21 @@ const LOGIN_CATCHUP_STALL_MS = 180_000;
 // makes a one-minute replay cheap enough that it usually finishes first.
 const ACTIVE_RETURN_VEIL_DELAY_MS = 2500;
 const OFFLINE_WORKER_START_MS = 12_000;
+function backgroundWorkerUrl(){
+  const webkit=navigator.vendor==='Apple Computer, Inc.'&&navigator.userAgent.includes('AppleWebKit');
+  return webkit?'/src/farm-worker-compat/offline-worker.js':'/src/offline-worker.js';
+}
+function backgroundReaderFlags(){
+  return {soloMvpCatalog:soloSaveV2,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),
+    forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,
+    expandedSkillTraining:expandedSkillTraining(),jobCatchUpAdmission:jobCatchUpReady()};
+}
 function runCatchupWorker(payload,onProgress){
   let worker,deadline;
   const result = new Promise((resolve,reject) => {
     // Keep the same strict headers in WebKit: its Worker graph uses JS
     // mirrors of the same JSON data instead of JSON module imports.
-    const webkit=navigator.vendor==='Apple Computer, Inc.'&&navigator.userAgent.includes('AppleWebKit');
-    const workerUrl=webkit?'/src/farm-worker-compat/offline-worker.js':'/src/offline-worker.js';
-    worker = new Worker(workerUrl, {type:'module'});
+    worker = new Worker(backgroundWorkerUrl(), {type:'module'});
     const unavailable=()=>reject(new Error('Background replay was unavailable.'));
     const arm=(ms)=>{clearTimeout(deadline);deadline=setTimeout(unavailable,ms);};
     const stall=payload.mode==='active-tab'?ACTIVE_RETURN_STALL_MS:LOGIN_CATCHUP_STALL_MS;
@@ -5556,7 +5627,7 @@ async function settle(elapsed, { activeTab = false, onProgress, beforeApply } = 
   settling = true;
   const original=state, session=currentSession;
   try{
-    const payload={state:original,elapsed,soloMvpCatalog:soloSaveV2,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),jobCatchUpAdmission:jobCatchUpReady(),mode:activeTab?'active-tab':'offline'};
+    const payload={state:original,elapsed,...backgroundReaderFlags(),mode:activeTab?'active-tab':'offline'};
     let result;
     try{
       result=await runCatchupWorker(payload,onProgress);

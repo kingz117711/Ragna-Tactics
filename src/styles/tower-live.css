@@ -5,8 +5,9 @@
   box-sizing:border-box;inline-size:min(335px,calc(100% - 24px));
   display:grid;gap:0;pointer-events:auto;overflow:hidden;
   border:1px solid var(--border-strong);border-radius:var(--radius-md);
-  background:var(--surface-header-tint),var(--surface-glass-strong);
-  box-shadow:var(--shadow-pod);backdrop-filter:var(--glass-blur);color:var(--text);
+  /* Don’t re-blur the animated canvas behind the Tower HUD every frame. */
+  background:var(--surface-header-tint),color-mix(in srgb,var(--surface-glass-strong) 87%,var(--surface-raised,var(--surface-glass-strong)));
+  box-shadow:var(--shadow-pod);color:var(--text);
 }
 .tower-live-controls header {display:grid;gap:3px;padding:10px 12px;border-bottom:1px solid var(--border);}
 .tower-control-kicker {color:var(--text-secondary);font-size:9px;font-weight:700;letter-spacing:.13em;}

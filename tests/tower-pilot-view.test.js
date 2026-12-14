@@ -56,3 +56,13 @@ test('Tower actors stop stale walk poses and face the movement, not the last com
   assert.equal(towerPilotPresentation({...view,characters:[attacker]},old,mapId,{blend:.4}).characters[0].stance,'attack');
   assert.equal(unit.stance,'walk');
 });
+
+test('starting a new Tower floor does not redraw an effect from the previous fight',()=>{
+  const field=createGame(9), mapId=towerLayout('vesper').id;
+  const shot={hall:'vesper',time:10,warning:null,characters:[],enemies:[],
+    effects:[{kind:'skill',pronteraFxId:'arrow_storm',mapId,life:.4}]};
+  for(const phase of ['ready','countdown'])
+    assert.deepEqual(towerPilotView(field,{...shot,phase}).view.effects,[]);
+  assert.equal(towerPilotView(field,{...shot,phase:'combat'}).view.effects.length,1);
+  assert.equal(towerPilotView(field,{...shot,phase:'cleared'}).view.effects.length,1);
+});
