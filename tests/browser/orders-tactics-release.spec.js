@@ -41,7 +41,7 @@ for(const width of tested)test('native HUD revision '+width,async({page,browserN
  await expect(tavern).toBeVisible();await expect(deploy).toBeVisible();
  await expect(mobile?railTavern:topTavern).toBeHidden();
  expect(await atlas.evaluate(e=>e.nextElementSibling?.id)).toBe('map-list');
- expect(await railTavern.evaluate(e=>e.previousElementSibling?.id)).toBe('map-list');
+ expect(await railTavern.evaluate(e=>[e.previousElementSibling?.id,e.previousElementSibling?.previousElementSibling?.id])).toEqual(['tower-entry','map-list']);
  if(mobile){
   const m=await merchant.boundingBox(), t=await tavern.boundingBox();
   expect(Math.abs(t.y-m.y)).toBeLessThan(1);

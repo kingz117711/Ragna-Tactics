@@ -11,8 +11,11 @@ for(const width of [1440,920,390,320])test('Tower is a main-screen destination n
   const tavern=page.locator('[data-action="open-tavern"]:visible');
   await expect(entry).toHaveCount(1);
   await expect(tavern).toHaveCount(1);
-  expect(await entry.evaluate((e,mobile)=>e.nextElementSibling?.matches('[data-action="open-tavern"]') &&
-     (mobile ? !!e.closest('#field-hud-nav') : e.matches('#tower-entry.map-region.tavern-entry')),width<=680)).toBe(true);
+  expect(await entry.evaluate((e,mobile)=>mobile
+    ? !!e.closest('#field-hud-nav') && e.previousElementSibling?.matches('[data-action="open-tavern"]') &&
+      e.previousElementSibling?.previousElementSibling?.matches('[data-hub-tab="merchant"]')
+    : e.matches('#tower-entry.map-region.tavern-entry') && e.nextElementSibling?.matches('[data-action="open-tavern"]') &&
+      e.previousElementSibling?.matches('#map-list'),width<=680)).toBe(true);
   if(width>920){
     const a=await entry.boundingBox(),b=await tavern.boundingBox();
     expect(a.y+a.height).toBeLessThanOrEqual(b.y);
