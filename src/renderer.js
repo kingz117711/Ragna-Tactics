@@ -1,3 +1,4 @@
+import {towerStairPose} from './challenger-tower/stair-walk.js';
 import {bossWarningPaths} from './challenger-tower/boss-patterns.js';
 import {manualVolleyPaintEffects} from './manual-volley-beats.js';
 import {reviewNativeCursor,reviewGroundArt} from './manual-field-review.js';
@@ -97,7 +98,7 @@ const EFFECT_EXTRA = {
 // top tip would otherwise sit just outside the rectangle the sim accepts.
 export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
 export function fitZoom(mapId, width, height) {
-  if (MAPS[mapId]?.towerInstance) return clamp(Math.min((width-16)/1480,(height-20)/846),ZOOM_MIN,ZOOM_MAX);
+  if (MAPS[mapId]?.towerInstance) return clamp(Math.min((width-18)/1580,(height-18)/910),ZOOM_MIN,ZOOM_MAX);
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
   const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
@@ -188,7 +189,7 @@ export class Renderer {
     this.propOpacity = new WeakMap();
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
-    if (MAPS[this.mapId]?.towerInstance) this.camera.y=-90+20/this.camera.zoom;
+    if (MAPS[this.mapId]?.towerInstance) this.camera.y=-45+12/this.camera.zoom;
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never
@@ -566,7 +567,11 @@ export class Renderer {
     const previous = snapshot?.state === s && snapshot.map === this.mapId && Math.abs(s.time - snapshot.time - STEP) < 1e-6
       ? snapshot.positions : null;
     const alpha = clamp(frameRemainder / STEP, 0, 1);
-    const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
+    const entities = this.fieldEntities(s).map(entry => {
+      const pose=entry.hero&&MAPS[this.mapId]?.towerInstance?towerStairPose(this.towerWalk,entry.unit):null;
+      return pose?{...entry,unit:{...entry.unit,stance:pose.stance,direction:pose.direction},position:pose}
+        :{...entry,position:this.entityPosition(entry.unit,previous,alpha)};
+    });
     this.shake = 0;
     if (this.cameraShake && !this.reducedMotion.matches) {
       const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && e.kind !== 'skill-hit');
@@ -866,7 +871,12 @@ export class Renderer {
       present.add(c.id);
       const asura=hero ? asuraFieldPose(c,asuraCues.get(c.id),frameRemainder,this.reducedMotion.matches) : null;
       const drawPosition=asura&&!this.reducedMotion.matches?asura:position;
-      const p = this.surface(drawPosition.x, drawPosition.y), screen = this.screen(drawPosition), isSelected = hero && selected.has(c.id);
+      const p = this.surface(drawPosition.x, drawPosition.y), screen = this.screen(drawPosition);
+      if(drawPosition.height&&pickedTowerView){
+        const dy=pickedTowerView.project(drawPosition,drawPosition.height).y-pickedTowerView.project(drawPosition).y;
+        p.y+=dy;screen.y+=dy*z;
+      }
+      const isSelected = hero && selected.has(c.id);
       const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
       const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
       const isEliteUnit = !hero && Boolean(c.isElite);
@@ -906,7 +916,7 @@ export class Renderer {
       const last = this.animations.get(c.id);
       // Use native action delays. Finish a swing while the unit is stationary,
       // but never draw it over actual movement or a manual movement order.
-      const nowTime = s.time + frameRemainder;
+      const nowTime = drawPosition.height!==undefined&&this.towerWalk?this.towerWalk.time:s.time+frameRemainder;
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);

@@ -11,3 +11,9 @@ This is a hosted test for verified reward behavior. It is not the production rel
 5. Verify the game still serves the existing production app unmodified. Share only the exact owner sandbox link and explain that credits remain in test storage.
 
 An interrupted sandbox combat may restart without a payout. Its already committed receipts remain. Do not reuse this recovery behavior for the production roster. Production launch still requires durable in-run recovery, supported save reader handoff, and balanced Dust.
+
+### Playtest acceptance
+
+- Open the exact pilot alias and sign in. The alias is exempt from generic Pages demo authentication; every other branch preview remains a local demo.
+- Check the widened front camera in a full desktop viewport and at 390px. The south stairs, fighting floor and north gate must all be visible. Inspect the walk-up at entry and the walk to the opened gate after Collect & continue. Reduced-motion keeps the same ready/settlement behavior without the animation.
+- Hiding and returning to the same tab pauses the current room rather than leaving it. Reloading a practice preview still restores the safe outside-Tower projection. A living member can cast Resurrection during combat; full wipes require leaving first. Fallen guild members can then use Revive on the field or Recover in Town. Supplies spent in battle are not restored.

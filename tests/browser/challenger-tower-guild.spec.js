@@ -126,19 +126,51 @@ test('native Tower animates its 3D chamber and survives graphics context loss',a
   expect(errors).toEqual([]);
 });
 
-test('leaving the browser tab exits Tower before stamping the field checkpoint',async({page})=>{
+test('hiding and returning to the tab pauses the same Tower instance without saving a Tower map',async({page})=>{
   test.setTimeout(65000);
   await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
   await page.locator('[data-tower-practice]:visible').click();
   await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
   await expect(page.locator('#tower-live-controls')).toBeVisible();
+  await page.waitForFunction(()=>window.__ragnaDebug.renderer.previousFrame?.state);
   await page.evaluate(()=>{
     Object.defineProperty(document,'hidden',{value:true,configurable:true});
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect(page.locator('#tower-live-controls')).toHaveCount(0);
+  const controls=page.locator('#tower-live-controls');
+  await expect(controls).toContainText('Floor 1');
+  const hiddenTime=await page.evaluate(()=>window.__ragnaDebug.renderer.previousFrame.state.time);
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(()=>window.__ragnaDebug.renderer.previousFrame.state.time)).toBe(hiddenTime);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:false,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(controls).toContainText('Floor 1');
+  await controls.getByRole('button',{name:'Leave Tower'}).click();
+  await expect(controls).toHaveCount(0);
   const key=saveKeysFor('interface-workshop-demo',1).saveKey;
   const snapshot=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
-  expect(snapshot.state.characters.every(c=>!String(c.mapId).startsWith('tower'))).toBeTruthy();
+  expect(snapshot.state.characters.every(c=>!String(c.mapId).startsWith('challenger-'))).toBeTruthy();
+});
+
+test('fallen Tower adventurers can recover at camp after leaving',async({page})=>{
+  const s=createGame(351), key=saveKeysFor('interface-workshop-demo',1).saveKey;
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key,raw:encodeSave(s)});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden({timeout:60000});
+  await page.locator('[data-tower-practice]:visible').click();
+  await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
+  const bar=page.locator('#tower-live-controls');
+  await expect(bar).toBeVisible();
+  await page.waitForFunction(()=>window.__ragnaDebug.renderer.previousFrame?.state);
+  await page.evaluate(()=>{const c=window.__ragnaDebug.renderer.previousFrame.state.characters[0];c.hp=0;c.status='down';});
+  await bar.getByRole('button',{name:'Leave Tower'}).click();
+  const recover=page.locator('#roster [data-roster-revive="c1"]');
+  await expect(recover).toHaveText('Recover at camp');
+  await recover.click();
+  await expect(recover).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>window.__ragnaDebug.renderer.previousFrame?.state?.characters[0].hp??0)).toBeGreaterThan(0);
 });

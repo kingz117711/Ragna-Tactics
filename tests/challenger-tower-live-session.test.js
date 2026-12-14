@@ -209,3 +209,23 @@ test('a new weekly encounter rotation keeps Regular checkpoints without unlockin
   endLiveTower(session);
   assert.deepEqual(restored.milestones.towerWeekly,{week:17,best:25});
 });
+
+
+test('stair presentation follows both chamber stairs without changing battle positions',async()=>{
+  const {towerStairWalk,towerStairPose}=await import('../src/challenger-tower/stair-walk.js');
+  const {towerLayout,toPlan}=await import('../src/challenger-tower/layout.js');
+  const c={id:'hero',hp:10,...towerLayout('forge').anchors.party[0]}, dead={...c,id:'dead',hp:0};
+  const entry=towerStairWalk([c,dead],'forge','entry');
+  const at=t=>{entry.time=t;return towerStairPose(entry,c);};
+  const foot=at(0),walk=at(.6);
+  assert.ok(toPlan(foot)[1]>toPlan(walk)[1]);
+  assert.ok(foot.height<0&&walk.height<=0);
+  assert.equal(walk.stance,'walk');
+  assert.equal(towerStairPose(entry,dead),null);
+  assert.equal(at(entry.duration),null);
+  const ascent=towerStairWalk([c],'forge','ascent');
+  ascent.time=ascent.duration;
+  const gate=towerStairPose(ascent,c);
+  assert.ok(toPlan(gate)[1]<-ascent.lip&&gate.height>0);
+  assert.deepEqual({x:c.x,y:c.y},towerLayout('forge').anchors.party[0]);
+});

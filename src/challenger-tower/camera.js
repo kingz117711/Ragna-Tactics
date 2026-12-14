@@ -2,10 +2,10 @@ import {toPlan,toWorld} from './layout.js';
 
 // Coordinates in the masonry model are unforeshortened plan pixels with Z up.
 // The same basis feeds the GPU, sprite foot points and inverse ground picking.
-export function towerCamera({yaw=-16,pitch=36,zoom=1,distance=2650}={}){
+export function towerCamera({yaw=-16,pitch=36,zoom=1,distance=2650,centerY=470+90/zoom}={}){
   const a=yaw*Math.PI/180,b=pitch*Math.PI/180;
   const c=Math.cos(a),s=Math.sin(a),f=Math.sin(b),g=Math.cos(b);
-  const basis=[c,s,f,g],scale=.84*zoom,cy=470+90/zoom;
+  const basis=[c,s,f,g],scale=.84*zoom,cy=centerY;
   function point(x,y,z=0){
     const right=c*x-s*y,forward=s*x+c*y;
     const depth=g*forward+f*z,k=scale/(1-depth/distance);
@@ -21,4 +21,4 @@ export function towerCamera({yaw=-16,pitch=36,zoom=1,distance=2650}={}){
 
 // A near-frontal, slightly lower view for the live battle. The #269 tour
 // retains its original angle and optional orbit.
-export const towerBattleCamera = () => towerCamera({yaw:-6,pitch:31});
+export const towerBattleCamera = () => towerCamera({yaw:-6,pitch:31,zoom:.82,centerY:530});

@@ -2,6 +2,7 @@ import {isTowerPilotPagesHost} from './account-config.js';
 import {towerPilotClient} from './tower-pilot-client.js';
 import {towerPilotFlow} from './tower-pilot-flow.js';
 import {towerPilotView} from './tower-pilot-view.js';
+import {towerStairWalk} from './challenger-tower/stair-walk.js';
 import {towerEncounter} from './challenger-tower/encounter.js';
 import {beginLiveTower,endLiveTower,advanceLiveTowerFloor,towerSaveProjection} from './challenger-tower/live-session.js';
 import {readyTowerFight,stepTowerFight} from './challenger-tower/fight.js';
@@ -694,13 +695,13 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   }
   const sourceMap=cmd.mapId||renderer.mapId;
   if(towerPilotLive){
-    if(sourceMap!==towerPilotLive.mapId||!['move','focus','hold','resume','manual-skill','manual-skill-cancel'].includes(cmd.type)||
+    if(towerPilotLive.stairWalk||sourceMap!==towerPilotLive.mapId||!['move','focus','hold','resume','manual-skill','manual-skill-cancel'].includes(cmd.type)||
        !ids.length||!ids.every(id=>towerPilotLive.party.has(id)))return false;
     return towerPilotLive.client.order({type:cmd.type,ids,point:cmd.point,targetTowerId:cmd.targetId,skillId:cmd.skillId,allyId:cmd.allyId,individual:cmd.individual??ids.length===1});
   }
   if(towerLive){
     const allowed=['move','focus','hold','resume','manual-skill','manual-skill-cancel','manual-hotbar-slot','tactic','tactic-config','auto-battle','supply-use'];
-    if(!allowed.includes(cmd.type)||sourceMap!==towerLive.fight.mapId||!ids.length||!ids.every(id=>towerLive.fight.run.party.includes(id))){
+    if(towerLive.stairWalk||!allowed.includes(cmd.type)||sourceMap!==towerLive.fight.mapId||!ids.length||!ids.every(id=>towerLive.fight.run.party.includes(id))){
       error('Finish your Tower run before changing other guild settings.');return false;
     }
   }
@@ -1685,13 +1686,15 @@ function renderUI() {
   const cards = view.characters.map(c => {
     const st = stats(c), mapName = c.mapId ? MAPS[c.mapId].name : 'Town';
     const expPct = Math.max(0, Math.min(100, c.exp / baseNeed(c.level) * 100));
-    const revive = towerPilotLive?.party.has(c.id)?null:fieldReviveStatus(state,c);
+    const towerMember=Boolean(MAPS[c.mapId]?.towerInstance);
+    const atCamp=!c.mapId&&c.hp<=0;
+    const revive = towerMember?null:atCamp?{camp:true}:fieldReviveStatus(state,c);
     const seconds = revive?.autoSeconds ?? 0;
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
     const buffIcons=fieldBuffIcons(c);
     const spPotions=carriedCount(c,'sp');
     const canPromptSpRestock=!soloActive&&!towerPilotLive&&spPotions===0&&lowFieldSp(c,st.sp);
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}" ${buffIcons?`aria-describedby="field-buffs-${c.id}"`:''}><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div>${buffIcons}</div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Current SP ${Math.floor(c.sp)}/${st.sp} · No SP potions carried"${canPromptSpRestock?'':' hidden'}>Low SP</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}" ${buffIcons?`aria-describedby="field-buffs-${c.id}"`:''}><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div>${buffIcons}</div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Current SP ${Math.floor(c.sp)}/${st.sp} · No SP potions carried"${canPromptSpRestock?'':' hidden'}>Low SP</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="${revive?.camp?'Recover at camp':'Revive at the map entrance'}"${revive?.manualSeconds ? ' disabled' : ''}>${revive?.camp?'Recover at camp':'Revive now'}</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${revive?.camp?'Ready to recover':countdown}</small></div></div>`;
   }).join('');
   // Keep the portrait, button and labels stable through HP/EXP updates.
   if (!pointer?.down) {
@@ -1709,7 +1712,10 @@ function renderUI() {
           const reviveButton = recovery.querySelector('[data-roster-revive]');
           const focusedRevive = document.activeElement === reviveButton;
           recovery.hidden = desiredRecovery.hidden;
-          reviveButton.disabled = desiredRecovery.querySelector('[data-roster-revive]').disabled;
+          const desiredRevive=desiredRecovery.querySelector('[data-roster-revive]');
+          reviveButton.disabled=desiredRevive.disabled;
+          reviveButton.title=desiredRevive.title;
+          if(reviveButton.textContent!==desiredRevive.textContent)reviveButton.textContent=desiredRevive.textContent;
           reviveButton.setAttribute('aria-label',desiredRecovery.querySelector('[data-roster-revive]').getAttribute('aria-label'));
           const timer = recovery.querySelector('[data-roster-revive-timer]');
           const timeText = desiredRecovery.querySelector('[data-roster-revive-timer]').textContent;
@@ -2276,10 +2282,16 @@ function towerPracticeParty(pilot=null) {
   const checkpoint=best===100?96:resumeFloor(best);
   const choices=state.characters.map(c=>{
     const available=c.hp>0&&c.status!=='down'&&c.order!=='retreat';
-    return `<label style="display:block;margin:.5em 0"><input type="checkbox" data-tower-character value="${esc(c.id)}" ${available?'checked':'disabled'}> ${esc(c.name)} · ${esc(JOBS[c.job]?.name||c.job)} · Lv.${c.level}${available?'':' · unavailable'}</label>`;
+    return `<label class="tower-party-option"><input type="checkbox" data-tower-character value="${esc(c.id)}" ${available?'checked':'disabled'}><img src="${esc(sprites.portrait(c))}" alt=""><span><b>${esc(c.name)}</b><small>${esc(JOBS[c.job]?.name||c.job)} · Lv. ${c.level}</small></span><small>${available?'Ready':c.hp<=0?'Fallen':'Unavailable'}</small></label>`;
   }).join('');
   const floors=Array.from({length:Math.floor((checkpoint-1)/5)+1},(_,i)=>1+i*5).map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
-  showModal('Challenger Tower',`<section class="camp-panel"><p>Regular best: ${best}/100. Checkpoints carry over when the weekly encounters rotate. Choose one to five living adventurers and an unlocked checkpoint. Your selected adventurers leave their fields during the run; damage and used supplies carry over; recovery in the Tower does not. Other fields continue.</p><p>${pilot?'<strong>Owner live test:</strong> Weekly MVPs use their normal field drops. Infinite awards Enchanting Dust only. This separate test save does not change your live roster.':'<strong>Preview only:</strong> rewards are disabled. Weekly MVPs will use their normal field drops. Infinite Tower will drop Enchanting Dust only.'}</p><label>Mode <select id="tower-mode"><option value="regular">Weekly</option><option value="endless">Infinite</option></select></label> <label>Start at <select id="tower-start-floor">${floors}</select></label> <span id="tower-mode-progress"></span>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter Tower</button></section>`,pilot?'OWNER SANDBOX · CLOUD REWARDS':'WEEKLY · NO REWARDS');
+  showModal('Challenger Tower',`<section class="tower-lobby">
+  <header class="tower-lobby-hero"><span>EXPLORATION / CHALLENGER TOWER</span><strong>Choose your ascent</strong><p>${pilot?'<b>Owner live test:</b> Rewards save to this test roster only.':'<b>Preview only:</b> No loot is awarded.'}</p></header>
+  <div class="tower-lobby-path"><label>Mode<select id="tower-mode"><option value="regular">Weekly</option><option value="endless">Infinite</option></select></label><label>Start at<select id="tower-start-floor">${floors}</select></label></div>
+  <div class="tower-lobby-brief"><b id="tower-mode-progress">Regular best: ${best}/100</b><p>Weekly MVPs use their normal field drops. Infinite rewards Enchanting Dust only.</p></div>
+  <fieldset class="tower-lobby-party"><legend>Party <small>1–5 living adventurers</small></legend>${choices}</fieldset>
+  <details><summary>Battle and recovery</summary><p>A living Priest can cast Resurrection on a fallen ally in range. If the party falls, leave the Tower and use Revive or Recover on the roster. Tower-only healing does not carry into the field. Damage and spent supplies do.</p></details>
+  <p id="tower-practice-error" role="status"></p><footer><button data-tower-launch>Enter Tower</button></footer></section>`,pilot?'OWNER SANDBOX · CLOUD REWARDS':'CHALLENGER TOWER · PREVIEW');
 }
 async function openTowerEntry(){
   if(!isTowerPilotPagesHost(location.hostname)&&new URLSearchParams(location.search).get('tower-pilot')!=='1'){towerPracticeParty();return;}
@@ -2342,6 +2354,27 @@ async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
     if(towerPilotLive===pilot){towerPilotLive=null;towerPilotLobby=pilot;const out=$('tower-practice-error');if(out)out.textContent=e.message;}
   }finally{pilot.busy=false;if(towerPilotLive===pilot)renderTowerControls();}
 }
+function startTowerWalk(session,characters,hall,kind){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
+  return new Promise(resolve=>{
+    const walk=towerStairWalk(characters,hall,kind);
+    session.stairWalk={walk,resolve};
+    renderer.towerWalk=walk;
+    renderTowerControls();
+  });
+}
+function stopTowerWalk(session){
+  if(!session.stairWalk)return false;
+  const {resolve}=session.stairWalk;
+  session.stairWalk=null;renderer.towerWalk=null;resolve();
+  return true;
+}
+function tickTowerWalk(session,seconds){
+  const walk=session.stairWalk?.walk;
+  if(!walk||mapTransition)return;
+  walk.time=Math.min(walk.duration,walk.time+seconds);
+  if(walk.time>=walk.duration){stopTowerWalk(session);renderTowerControls();}
+}
 function acceptOwnerTowerPilotFrame(pilot,f){
   const projected=towerPilotView(state,f);if(!projected)return;
   const changed=projected.mapId!==pilot.mapId||f.floor!==pilot.frame?.floor;
@@ -2349,6 +2382,7 @@ function acceptOwnerTowerPilotFrame(pilot,f){
   if(changed){
     loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
     switchMap(pilot.mapId);
+    if(f.phase==='ready')void startTowerWalk(pilot,f.characters,f.hall,'entry');
   }
   renderer.towerWarning=f.warning??null;
   renderer.towerGate=['cleared','complete'].includes(f.phase);
@@ -2357,27 +2391,28 @@ function acceptOwnerTowerPilotFrame(pilot,f){
 function renderOwnerTowerPilotControls(el){
   const p=towerPilotLive,f=p?.frame;if(!f)return;
   el.dataset.phase=f.phase;
+  el.dataset.walk=p.stairWalk?.walk.kind??'';
   el.querySelector('[data-tower-title]').textContent=(f.mode==='endless'?'Infinite Tower':'Challenger Tower')+' · Floor '+f.floor;
   el.querySelector('[data-tower-progress]').textContent='Wave '+(f.wave+1)+' / '+f.waves+(f.phase==='combat'?' · '+f.remaining+' left':'');
-  const message=p.status??(f.warning?.label?f.warning.label+' · '+Math.ceil(f.warning.remaining)+'s':
+  const message=(p.stairWalk?.walk.kind==='entry'?'Your party is entering the chamber.':p.stairWalk?'The gate is open. Ascending to the next floor.':p.status)??(f.warning?.label?f.warning.label+' · '+Math.ceil(f.warning.remaining)+'s':
     ({ready:'Ready when your party is.',countdown:'Starting in '+Math.ceil(f.timer)+'s',warning:'Next wave in '+Math.ceil(f.timer)+'s',
-      cleared:'Floor cleared. Confirm the cloud reward before continuing.',wipe:'Crew defeated. Leave to confirm the field outcome.'}[f.phase]??''));
+      cleared:'Floor cleared. Confirm the cloud reward before continuing.',wipe:'Party defeated. Leave the Tower, then use Revive or Recover on the roster.'}[f.phase]??''));
   const alert=el.querySelector('[data-tower-alert]');
   if(alert.textContent!==message)alert.textContent=message;
   alert.hidden=!message;
   const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
   ready.hidden=f.phase!=='ready';next.hidden=f.phase!=='cleared';next.textContent='Collect & continue';
-  ready.disabled=next.disabled=leave.disabled=Boolean(p.busy);
+  ready.disabled=next.disabled=Boolean(p.busy||p.stairWalk);leave.disabled=Boolean(p.busy);
 }
 function finishOwnerTowerPilot(p){
   if(towerPilotLive!==p)return;
-  towerPilotLive=null;renderer.towerWarning=null;renderer.towerGate=false;
+  towerPilotLive=null;stopTowerWalk(p);renderer.towerWarning=null;renderer.towerGate=false;
   document.body.classList.remove('tower-fullscreen');$('tower-live-controls')?.remove();
   if(towerOwnsFullscreen&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{towerOwnsFullscreen=false;});
   switchMap(p.previousMap);renderUI();renderWorkspace();
 }
 async function ownerTowerPilotAction(action){
-  const p=towerPilotLive;if(!p||p.busy||!p.owner()||!p.frame)return;
+  const p=towerPilotLive;if(!p||p.busy||!p.owner()||!p.frame||(p.stairWalk&&action!=='leave'))return;
   p.busy=true;p.status='Confirming with the Tower server…';renderTowerControls();
   try{
     if(action==='ready'){
@@ -2386,6 +2421,8 @@ async function ownerTowerPilotAction(action){
       const receipt=await p.flow.settle();
       const paid=receipt.delivered?.length??0;
       toast(paid?'Tower reward saved to your cloud save.':'Tower floor saved.');
+      await startTowerWalk(p,p.frame.characters,p.frame.hall,'ascent');
+      if(towerPilotLive!==p||!p.owner())return;
       const f=await p.flow.next();if(f?.phase==='complete'){finishOwnerTowerPilot(p);return;}
     }else if(action==='leave'){
       if(p.frame.phase==='cleared')await p.flow.settle();
@@ -2398,6 +2435,7 @@ async function ownerTowerPilotAction(action){
 function drawOwnerTowerPilot(now){
   const p=towerPilotLive,elapsed=Math.max(0,Math.min((now-lastTime)/1000,.25));lastTime=now;
   if((!p.frame||!p.view)||!p.owner()){accumulator=0;return;}
+  tickTowerWalk(p,elapsed);
   accumulator+=elapsed;
   // Only unrelated field actors are advanced locally during the rewarded run.
   if(!p.busy&&state.characters.some(c=>c.mapId&&!p.party.has(c.id))){
@@ -2428,13 +2466,11 @@ function mountTowerControls(){
   bar.id='tower-live-controls';
   bar.className='tower-live-controls';
   bar.setAttribute('aria-label','Tower controls');
-  bar.innerHTML=`<strong data-tower-title></strong>
-    <p data-tower-progress></p><p data-tower-alert role="status" aria-atomic="true"></p>
+  bar.innerHTML=`<header><span class="tower-control-kicker">CHALLENGER TRIAL</span><strong data-tower-title></strong></header>
+    <div class="tower-control-status"><p data-tower-progress></p><p data-tower-alert role="status" aria-atomic="true"></p></div>
     <div class="tower-live-actions">
-      <button data-tower-ready>Ready</button>
-      <button data-tower-next hidden>Next floor</button>
-      <button data-tower-fullscreen aria-pressed="false">Full screen</button>
-      <button data-tower-exit>Leave Tower</button>
+      <div class="tower-primary-actions"><button data-tower-ready>Ready</button><button data-tower-next hidden>Next floor</button></div>
+      <div class="tower-secondary-actions"><button data-tower-fullscreen aria-pressed="false">Full screen</button><button data-tower-exit>Leave Tower</button></div>
     </div>`;
   $('battlefield').closest('.battlefield').append(bar);
 }
@@ -2444,22 +2480,25 @@ function renderTowerControls(){
   const run=towerLive.fight.run,warning=towerLive.fight.bossPattern?.warning;
   const marked=warning&&['stack','pursuit'].includes(warning.type)?state.characters.find(c=>c.id===warning.targetId)?.name:null;
   const remaining=run.remaining.length,waves=run.encounter.waves.length;
-  const sig=[run.floor,run.phase,run.wave,remaining,Math.ceil(run.timer),warning?.type,marked,Math.ceil(warning?.remaining??0)].join('|');
+  const sig=[run.floor,run.phase,run.wave,remaining,Math.ceil(run.timer),warning?.type,marked,Math.ceil(warning?.remaining??0),towerLive.stairWalk?.walk.kind].join('|');
   if(el.dataset.signature===sig)return;el.dataset.signature=sig;
   el.dataset.phase=run.phase;
+  el.dataset.walk=towerLive.stairWalk?.walk.kind??'';
   el.querySelector('[data-tower-title]').textContent=`${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}`;
   const progress=run.phase==='combat'
     ? `In combat · Wave ${run.wave+1}/${waves} · ${remaining} ${remaining===1?'enemy':'enemies'} left`
     : `Wave ${run.wave+1}/${waves} · ${run.encounter.rank==='mvp'?'MVP floor':run.encounter.rank==='mini'?'Miniboss floor':'Regular floor'}`;
   el.querySelector('[data-tower-progress]').textContent=progress;
-  const phaseText={ready:'Ready when your party is.',countdown:`Starting in ${Math.ceil(run.timer)}s`,warning:`Next wave in ${Math.ceil(run.timer)}s`,combat:'',cleared:'Floor cleared. The way is open.',complete:'Tower complete. Return to the field when ready.',wipe:'Party defeated. Leave to return to the field.',leave:''};
+  const phaseText={ready:'Ready when your party is.',countdown:`Starting in ${Math.ceil(run.timer)}s`,warning:`Next wave in ${Math.ceil(run.timer)}s`,combat:'',cleared:'Floor cleared. The way is open.',complete:'Tower complete. Return to the field when ready.',wipe:'Party defeated. Leave the Tower, then use Revive or Recover on the roster.',leave:''};
   const alert=el.querySelector('[data-tower-alert]');
-  const message=warning?`${warning.label}${marked?` · ${marked}`:''} · ${Math.ceil(warning.remaining)}s`:(phaseText[run.phase]??'');
+  const walk=towerLive.stairWalk?.walk.kind;
+  const message=walk?(walk==='entry'?'Your party is entering the chamber.':'The gate is open. Ascending to the next floor.'):warning?`${warning.label}${marked?` · ${marked}`:''} · ${Math.ceil(warning.remaining)}s`:(phaseText[run.phase]??'');
   if(alert.textContent!==message)alert.textContent=message;
   alert.hidden=!message;
   const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
   const active=document.activeElement;
   ready.hidden=run.phase!=='ready';next.hidden=run.phase!=='cleared';
+  ready.disabled=next.disabled=Boolean(walk);
   if((active===ready&&ready.hidden)||(active===next&&next.hidden))leave.focus({preventScroll:true});
 }
 function syncTowerFullscreen(){
@@ -2488,7 +2527,7 @@ async function toggleTowerFullscreen(){
 }
 function finishLiveTower(returnToPrevious=true){
   if(!towerLive)return;
-  const session=towerLive; towerLive=null;renderer.towerWarning=null;renderer.towerGate=false;
+  const session=towerLive; towerLive=null;stopTowerWalk(session);renderer.towerWarning=null;renderer.towerGate=false;
   document.body.classList.remove('tower-fullscreen');
   if(towerOwnsFullscreen&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{towerOwnsFullscreen=false;});
 
@@ -2506,7 +2545,7 @@ function launchTowerPractice() {
     const previousMap=renderer.mapId,week=towerWeek(Date.now()),floor=Number($('tower-start-floor').value),mode=$('tower-mode').value;
     const session=beginLiveTower(state,{party:ids,floor,week,mode,bossHpMultiplier:'template',floorTemplate:true});
     session.previousMap=previousMap;towerLive=session;selected=new Set(ids);
-    mountTowerControls();closeModal();loadTowerSprites(session.fight);switchMap(session.fight.mapId);renderTowerControls();persist();
+    mountTowerControls();closeModal();loadTowerSprites(session.fight);switchMap(session.fight.mapId);void startTowerWalk(session,chosen,session.fight.run.encounter.hall,'entry');renderTowerControls();persist();
   } catch(e){$('tower-practice-error').textContent=e.message;}
 }
 // Shared visual frame for the Camp stations. The active redesign keeps the bag,
@@ -5414,9 +5453,11 @@ function markBackgroundCheckpoint(now) {
   if (tabAway.hide(now) && !resumeJob && !releaseSaving) persist();
 }
 function reconcileTabVisibility() {
-  if (!ready || !state || !writable || soloActive || towerPilotLive) return;
+  if(!ready||!state||!writable)return;
+  if(towerPilotLive||towerLive){lastTime=performance.now();accumulator=0;return;}
+  if(soloActive)return;
   // Capture edges even if character state is locked by a cloud mutation.
-  if (document.hidden) { if(towerLive)finishLiveTower(); markBackgroundCheckpoint(Date.now()); return; }
+  if (document.hidden) { markBackgroundCheckpoint(Date.now()); return; }
   tabAway.show(Date.now());
   if (cardCommitPending || cardCommitNeedsReload || releaseSaving || fieldAwardFreeze) return;
   if (resumeRetry) {
@@ -5857,7 +5898,11 @@ document.addEventListener('click', event => {
   const map = event.target.closest('[data-map]'); if (map) { switchMap(map.dataset.map); return; }
   const rosterRevive = event.target.closest('[data-roster-revive]');
   if (rosterRevive) {
-    if (issue({type:'revive',ids:[rosterRevive.dataset.rosterRevive]},{quiet:true})) toast('Revived at the map entrance.');
+    const unit=state.characters.find(c=>c.id===rosterRevive.dataset.rosterRevive);
+    if(unit&&unit.hp<=0&&!MAPS[unit.mapId]?.towerInstance){
+      const type=unit.mapId?'revive':'recover';
+      if(issue({type,ids:[unit.id],individual:true},{quiet:true}))toast(unit.mapId?'Revived at the map entrance.':'Recovered at camp.');
+    }
     return;
   }
   const restockPortrait=event.target.closest('[data-roster-restock]');
@@ -6164,11 +6209,21 @@ document.addEventListener('click', event => {
   if(event.target.closest('[data-tower-ready]')&&towerPilotLive){void ownerTowerPilotAction('ready');return;}
   if(event.target.closest('[data-tower-next]')&&towerPilotLive){void ownerTowerPilotAction('next');return;}
   if(event.target.closest('[data-tower-exit]')&&towerPilotLive){void ownerTowerPilotAction('leave');return;}
-  if(event.target.closest('[data-tower-ready]')&&towerLive){readyTowerFight(towerLive.fight);renderTowerControls();return;}
+  if(event.target.closest('[data-tower-ready]')&&towerLive){if(towerLive.stairWalk)return;readyTowerFight(towerLive.fight);renderTowerControls();return;}
   if(event.target.closest('[data-tower-next]')&&towerLive){
-    advanceLiveTowerFloor(towerLive);
-    if(towerLive.fight.run.phase==='complete'){renderTowerControls();persist();return;}
-    loadTowerSprites(towerLive.fight);switchMap(towerLive.fight.mapId);renderTowerControls();persist();return;
+    const session=towerLive;
+    if(session.stairWalk||session.fight.run.phase!=='cleared')return;
+    const crew=()=>state.characters.filter(c=>session.fight.run.party.includes(c.id));
+    void startTowerWalk(session,crew(),session.fight.run.encounter.hall,'ascent').then(()=>{
+      if(towerLive!==session)return;
+      advanceLiveTowerFloor(session);
+      if(session.fight.run.phase!=='complete'){
+        loadTowerSprites(session.fight);switchMap(session.fight.mapId);
+        void startTowerWalk(session,crew(),session.fight.run.encounter.hall,'entry');
+      }
+      renderTowerControls();persist();
+    });
+    return;
   }
   if(event.target.closest('[data-tower-fullscreen]')&&(towerLive||towerPilotLive)){void toggleTowerFullscreen();return;}
   if(event.target.closest('[data-tower-exit]')&&towerLive){finishLiveTower();return;}
@@ -7095,6 +7150,7 @@ function frame(now) {
     return;
   }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
+  if(towerLive)tickTowerWalk(towerLive,elapsed);
   accumulator += elapsed; lastTime = now;
   const advanced = accumulator >= STEP;
   while (accumulator >= STEP) {
@@ -7397,7 +7453,7 @@ function testLoginHost() {
   return ['localhost','127.0.0.1','[::1]'].includes(host);
 }
 const loginParams = new URLSearchParams(location.search);
-const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
+const previewHost = !isTowerPilotPagesHost(location.hostname)&&['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
   .some(suffix=>location.hostname.endsWith(suffix));
 const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
 // Pages preview entry uses a local test profile by design. Don't require a

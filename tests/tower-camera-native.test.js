@@ -11,7 +11,7 @@ test('Tower field perspective matches the authored floor and inverse picks acros
   for(const [width,height] of [[310,500],[980,650]]){
    const zoom=fitZoom(mapId,width,height);
    const r=Object.assign(Object.create(Renderer.prototype),{mapId,width,height,
-    camera:{x:0,y:-90+20/zoom,zoom},shake:0,fieldArt:{current:{id:mapId,towerCamera:tower,towerModel:{}}}});
+    camera:{x:0,y:-45+12/zoom,zoom},shake:0,fieldArt:{current:{id:mapId,towerCamera:tower,towerModel:{}}}});
    for(const point of Object.values(layout.anchors).flat()){
     const p=tower.project(point), q=r.surface(point.x,point.y), screen=r.screen(point), back=r.world(screen.x,screen.y);
     assert.deepEqual(q,{x:p.x-800,y:p.y-tower.cy});
@@ -30,6 +30,16 @@ test('Tower field perspective matches the authored floor and inverse picks acros
    assert.deepEqual(r.surface(pt.x,pt.y),q);
    const floor=r.surfaceInverse(q.x,q.y);
    assert.ok(Math.hypot(floor.x-pt.x,floor.y-pt.y)<1e-8);
+  }
+ }
+});
+
+test('default battle camera includes the full entry walk and visible ascent in every hall',()=>{
+ for(const hall of Object.keys(halls)){
+  const lip=Math.max(...halls[hall].outline.map(([,y])=>y)),camera=towerBattleCamera();
+  for(const [y,z] of [[lip+218,-96],[-lip-221,104]]){
+   const p=camera.point(0,y,z);
+   assert.ok(p.y>0&&p.y<940,`${hall} stair is inside the rendered chamber: ${p.y}`);
   }
  }
 });
