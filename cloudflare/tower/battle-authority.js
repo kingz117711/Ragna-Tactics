@@ -30,10 +30,19 @@ export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,s
     if(!nowValid(t)||t<cursor)throw RangeError('Invalid server clock');
     return t;
   };
-  const view=()=>({attemptId,revision,sequence,week,floor:fight.run.floor,mode,phase:fight.run.phase,
-    wave:fight.run.wave,step:fight.steps,remaining:fight.run.remaining.length,warning:structuredClone(fight.bossPattern?.warning??null),
-    characters:fight.s.characters.map(c=>({id:c.id,hp:c.hp,sp:c.sp,x:c.x,y:c.y,order:c.order})),
-    enemies:(fight.s.maps[fight.mapId]?.monsters??[]).map(m=>({key:m.towerId,kind:m.kind,hp:m.hp,x:m.x,y:m.y}))});
+  const view=()=>{
+    const {run}=fight, room=fight.s.maps[fight.mapId];
+    const enemyKeys=new Map((room?.monsters??[]).map(m=>[m.id,m.towerId]));
+    return {attemptId,revision,sequence,week,floor:run.floor,mode,phase:run.phase,
+      wave:run.wave,waves:run.encounter.waves.length,rank:run.encounter.rank,hall:run.encounter.hall,timer:run.timer,
+      time:fight.s.time,step:fight.steps,remaining:run.remaining.length,warning:structuredClone(fight.bossPattern?.warning??null),
+      characters:fight.s.characters.map(c=>({id:c.id,hp:c.hp,sp:c.sp,x:c.x,y:c.y,order:c.order,status:c.status,
+        stance:c.stance,direction:c.direction,cast:structuredClone(c.cast??null),targetId:enemyKeys.get(c.targetId)??null,
+        attackFlash:c.attackFlash??0,moveGlow:c.moveGlow??0})),
+      enemies:(room?.monsters??[]).map(m=>({key:m.towerId,kind:m.kind,hp:m.hp,x:m.x,y:m.y,
+        maxHp:m.towerMaxHp,stance:m.stance,direction:m.direction,statuses:structuredClone(m.statuses??{}),attackFlash:m.attackFlash??0})),
+      effects:fight.s.effects.filter(e=>e.mapId===fight.mapId).slice(-48).map(e=>structuredClone(e))};
+  };
   function apply(o){
     if(!o||!ORDER_TYPES.has(o.type)||!Array.isArray(o.ids)||o.ids.length<1||o.ids.length>5||
        new Set(o.ids).size!==o.ids.length||o.ids.some(id=>!partyIds.has(id)))return 'Invalid Tower order.';
@@ -103,6 +112,12 @@ export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,s
     // Internal server evidence only. The router must not accept this object
     // from a client. Uncommitted clears cannot advance the battle.
     clearProof(){return proof&&structuredClone(proof);},
+    exitProof(at){
+      getClock(at);
+      if(proof||!['countdown','warning','combat','wipe'].includes(fight.run.phase))return null;
+      return {ownerId,attemptId,mode,exitFloor:fight.run.floor,exitPhase:fight.run.phase,
+        crew:fight.s.characters.map(c=>({before:structuredClone(floorStartCrew.get(c.id)),after:crewSnapshot(c),loadout:loadouts.get(c.id)}))};
+    },
     nextAfterSettlement({floor:paidFloor},at){
       getClock(at);
       if(!proof||paidFloor!==proof.clearFloor)throw Error('Current Tower floor is not settled');

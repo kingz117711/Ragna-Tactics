@@ -39,10 +39,12 @@ export function stageSoloWorker(root=defaultRoot){
   stageSources(src,join(stage,'src'));
   mkdirSync(join(stage,'cloudflare'));
   for(const file of readdirSync(cloud).filter(n=>n.endsWith('.js')))copyFileSync(new URL(file,cloud),join(stage,'cloudflare',file));
-  const mvpDest=join(stage,'cloudflare','solo-mvp');
-  mkdirSync(mvpDest);
-  for(const file of readdirSync(new URL('solo-mvp/',cloud)).filter(n=>n.endsWith('.js')))
-   copyFileSync(new URL('solo-mvp/'+file,cloud),join(mvpDest,file));
+  for(const sub of ['solo-mvp','tower']){
+   const dest=join(stage,'cloudflare',sub);
+   mkdirSync(dest);
+   for(const file of readdirSync(new URL(sub+'/',cloud)).filter(n=>n.endsWith('.js')))
+    copyFileSync(new URL(sub+'/'+file,cloud),join(dest,file));
+  }
   const opts={compatibilityDate:'2026-01-01',modules:true,
    scriptPath:join(stage,'cloudflare','entry.js'),
    modulesRoot:stage,modulesRules:[{type:'ESModule',include:['**/*.js','**/*.mjs'],fallthrough:true}],
