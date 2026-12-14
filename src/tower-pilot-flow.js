@@ -1,7 +1,7 @@
 // Coordinates verified account checkpoint handoff independently from the
 // renderer. Plug in the same local readback + lineage check used by Solo MVP.
 export function towerPilotFlow({client,flushField,readCloud,adoptSnapshot,ownerStillCurrent}){
-  let pending=null,confirmedCheckpoint=null,tail=Promise.resolve();
+  let pending=null,confirmedCheckpoint=null,confirmedReceipt=null,settleRequest=null,tail=Promise.resolve();
   const serialize=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};
   function checkOwner(){if(!ownerStillCurrent())throw Error('The Tower account changed.');}
   async function adopt(receipt){
@@ -12,7 +12,7 @@ export function towerPilotFlow({client,flushField,readCloud,adoptSnapshot,ownerS
       throw Error('The Tower receipt is recorded. Reload the cloud save before continuing.');
     await adoptSnapshot(cloud);
     checkOwner();
-    confirmedCheckpoint=cloud.checkpoint;
+    confirmedCheckpoint=cloud.checkpoint;confirmedReceipt=receipt;
     pending=null;
     return receipt;
   }
@@ -21,17 +21,27 @@ export function towerPilotFlow({client,flushField,readCloud,adoptSnapshot,ownerS
       checkOwner();const expectedCheckpoint=await flushField('start');checkOwner();
       const out=await client.start({mode,floor,party,expectedCheckpoint});
       if(!out.ok)throw Error(out.reason??'Tower entry failed.');
-      confirmedCheckpoint=null;pending=null;
+      confirmedCheckpoint=null;confirmedReceipt=null;settleRequest=null;pending=null;
       return out.frame;
     });},
     settle(){return serialize(async()=>{
       checkOwner();
       if(pending?.type==='settle')return adopt(pending.receipt);
       if(pending)throw Error('Finish restoring the previous Tower save first.');
-      const expectedCheckpoint=await flushField();
-      checkOwner();
-      const out=await client.settle(expectedCheckpoint);
-      if(!out.ok||!out.receipt)throw Error(out.reason??'The Tower receipt was not confirmed.');
+      if(confirmedReceipt)return confirmedReceipt; // Advance may be retried; never rewrite the settled save.
+      const restored=client.getReceipt?.();
+      if(restored){pending={type:'settle',receipt:restored};return adopt(restored);}
+      if(settleRequest===null){
+        settleRequest=await flushField('settle');
+        checkOwner();
+      }
+      // Keep the previously confirmed revision if the response was lost.
+      // A second field PUT could move past a receipt we have not read back.
+      const out=await client.settle(settleRequest);
+      if(!out.ok||!out.receipt){
+        if(out.reason==='save-changed')settleRequest=null;
+        throw Error(out.reason??'The Tower receipt was not confirmed.');
+      }
       pending={type:'settle',receipt:out.receipt};return adopt(out.receipt);
     });},
     next(){return serialize(async()=>{
@@ -39,7 +49,7 @@ export function towerPilotFlow({client,flushField,readCloud,adoptSnapshot,ownerS
       if(pending||confirmedCheckpoint===null)throw Error('Confirm the Tower cloud save before continuing.');
       const out=await client.next(confirmedCheckpoint);
       if(!out.ok)throw Error(out.reason??'Could not open the next Tower floor.');
-      confirmedCheckpoint=null;return out.frame;
+      confirmedCheckpoint=null;confirmedReceipt=null;settleRequest=null;return out.frame;
     });},
     leave(){return serialize(async()=>{
       checkOwner();

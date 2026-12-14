@@ -12,10 +12,22 @@ const conflict=(reason,status=409)=>({ok:false,status,reason});
 const publicError=reason=>conflict(reason,400);
 const checkpointOk=n=>Number.isSafeInteger(n)&&n>=1&&n<Number.MAX_SAFE_INTEGER;
 
-export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock=Date.now,persistExit=settleTowerExit}){
+export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock=Date.now,persistExit=settleTowerExit,restored=null,writeCheckpoint=null}){
   if(!Number.isSafeInteger(owner)||owner<=0||typeof clock!=='function'||
      !saveAdapter?.readCompatibleSave||!saveAdapter?.buildCompatibleSave)throw TypeError('Invalid Tower owner runtime');
-  let active=null,tail=Promise.resolve();
+  let active=null,tail=Promise.resolve(),dirty=false;
+  if(restored){
+    const {attemptId,mode,admittedRevision,receipt,settledFloor,begun,lastFloorCheckpoint,battle:checkpoint}=restored;
+    const battle=createTowerBattleAuthority({ownerId:owner,attemptId,mode,admittedRevision,now:clock(),checkpoint});
+    active={battle,attemptId,mode,admittedRevision,receipt,settledFloor,begun,lastFloorCheckpoint};
+  }
+  async function persist(){
+    if(!writeCheckpoint||!dirty)return;
+    const record=active&&{version:1,owner,attemptId:active.attemptId,mode:active.mode,admittedRevision:active.admittedRevision,
+      receipt:active.receipt,lastFloorCheckpoint:active.lastFloorCheckpoint,settledFloor:active.settledFloor,begun:active.begun,battle:active.battle.durableCheckpoint()};
+    await writeCheckpoint(record);
+    dirty=false;
+  }
   const sequential=fn=>{const next=tail.then(fn);tail=next.catch(()=>{});return next;};
   async function start(payload,at){
     if(active)return {ok:true,clockProtocol:1,alreadyActive:true,frame:active.battle.snapshot()};
@@ -38,12 +50,17 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
     const admission=await admitTowerReceiptAttempt(db,{owner,attemptId,mode,runWeek:towerWeek(at),
       startFloor:floor,expectedCheckpoint},row);
     if(!admission.ok)return admission;
-    active={battle,attemptId,receipt:null,settledFloor:0,begun:false};
+    active={battle,attemptId,mode,admittedRevision:row.updated_at,receipt:null,settledFloor:0,begun:false};
+    dirty=true;
     return {ok:true,clockProtocol:1,frame:battle.snapshot()};
   }
   async function handle(action,payload){
     const at=clock();
-    if(action==='progress')return {ok:true,clockProtocol:1,progress:await getTowerReceiptProgress(db,owner),frame:active?.battle.snapshot()??null};
+    if(action==='progress'){
+      const frame=active?.battle.snapshot()??null;
+      const receipt=frame?.phase==='cleared'&&active.settledFloor===frame.floor?active.receipt:null;
+      return {ok:true,clockProtocol:1,progress:await getTowerReceiptProgress(db,owner),frame,...(receipt?{receipt}:{})};
+    }
     if(action==='start')return start(payload,at);
     if(!active||active.attemptId!==payload.attemptId)return conflict('no-active-tower');
     const {battle}=active,now=battle.snapshot();
@@ -57,6 +74,7 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
     if(action==='frame'){
       try{
         const result=battle.frame({previousRev:payload.previousRev,orders:payload.orders,clockMode:payload.clockMode},at);
+        if(!result.conflict&&result.frame.phase==='cleared'&&now.phase!=='cleared')dirty=true;
         return {ok:!result.conflict,...result};
       }catch{return publicError('bad-frame');}
     }
@@ -64,14 +82,17 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
       if(!checkpointOk(payload.expectedCheckpoint)||payload.floor!==now.floor)return publicError('bad-settlement');
       const result=await settleProvenTowerFloor(db,{battle,authenticatedOwner:owner,
         expectedCheckpoint:payload.expectedCheckpoint,rewardSecret,...saveAdapter});
-      if(result.ok){active.receipt=result.receipt;active.settledFloor=now.floor;}
+      if(result.ok){active.receipt=result.receipt;active.settledFloor=now.floor;dirty=true;}
       return result;
     }
     if(action==='next'){
+      if(now.phase==='ready'&&active.lastFloorCheckpoint===payload.settledCheckpoint)
+        return {ok:true,replayed:true,frame:now};
       if(!active.receipt||active.settledFloor!==now.floor||active.receipt.checkpoint!==payload.settledCheckpoint)
         return conflict('floor-not-settled');
       const frame=battle.nextAfterSettlement({floor:active.receipt.floor},at);
-      active.receipt=null;active.begun=false;
+      active.lastFloorCheckpoint=payload.settledCheckpoint;
+      active.receipt=null;active.begun=false;dirty=true;
       if(frame.phase==='complete')active=null;
       return {ok:true,frame};
     }
@@ -80,16 +101,21 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
       if((active.begun&&active.settledFloor!==now.floor)||now.phase==='wipe'){
         const result=await persistExit(db,{owner,attemptId:active.attemptId,battle,expectedCheckpoint:payload.expectedCheckpoint,at,saveAdapter});
         if(!result.ok)return result;
-        active=null;return result;
+        active=null;dirty=true;return result;
       }
       const result=await closeTowerReceiptAttempt(db,{owner,attemptId:active.attemptId});
-      if(result.ok){battle.leave(at);active=null;}
+      if(result.ok){battle.leave(at);active=null;dirty=true;}
       return result;
     }
     return publicError('unknown-action');
   }
   return Object.freeze({call(action,payload={}){
     if(!payload||typeof payload!=='object'||Array.isArray(payload))return Promise.resolve(publicError('bad-input'));
-    return sequential(()=>handle(action,payload));
+    return sequential(async()=>{
+      await persist(); // A transient storage failure must retry before another mutation.
+      const out=await handle(action,payload);
+      await persist(); // Never acknowledge a clear which only exists in actor memory.
+      return out;
+    });
   }});
 }

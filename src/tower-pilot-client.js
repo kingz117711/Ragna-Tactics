@@ -38,7 +38,12 @@ export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},v
       const r=await call('progress');
       if(r.ok){
         clockProtocol=r.clockProtocol===1;
-        if(r.frame)apply(r.frame);else if(frame)reset();
+        if(r.frame){
+          apply(r.frame);
+          const recovered=r.receipt;
+          if(r.frame.phase==='cleared'&&recovered?.attemptId===r.frame.attemptId&&recovered.floor===r.frame.floor&&
+             Number.isSafeInteger(recovered.checkpoint)&&recovered.checkpoint>0)receipt=recovered;
+        }else if(frame)reset();
       }
       return r;
     });},

@@ -17,15 +17,15 @@ const crewSnapshot=c=>({id:c.id,hp:c.hp,sp:c.sp,
   supplies:Object.fromEntries(supplyIds.map(id=>[id,carriedSupply(c,id)])),
   supplyBuffs:structuredClone(c.supplyBuffs??null)});
 
-export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,source,mode='regular',floor=1,best,party,seed,now}){
+export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,source,mode='regular',floor=1,best,party,seed,now,checkpoint}){
   if(!Number.isSafeInteger(ownerId)||ownerId<1||!boundedId(attemptId)||!Number.isSafeInteger(admittedRevision)||admittedRevision<1||
-     !Number.isSafeInteger(seed)||!nowValid(now)||!Number.isSafeInteger(best))throw RangeError('Invalid pinned Tower admission');
-  const week=towerWeek(now);
-  const fight=startTowerFight(source,{party,mode,floor,best,seed,week,bossHpMultiplier:'template',floorTemplate:true});
-  let floorStartCrew=new Map(fight.s.characters.map(c=>[c.id,crewSnapshot(c)]));
+     (!checkpoint&&(!Number.isSafeInteger(seed)||!Number.isSafeInteger(best)))||!nowValid(now))throw RangeError('Invalid pinned Tower admission');
+  const week=checkpoint?.week??towerWeek(now);
+  const fight=checkpoint?.fight??startTowerFight(source,{party,mode,floor,best,seed,week,bossHpMultiplier:'template',floorTemplate:true});
+  let floorStartCrew=checkpoint?.floorStartCrew??new Map(fight.s.characters.map(c=>[c.id,crewSnapshot(c)]));
   const partyIds=new Set(fight.run.party);
-  const loadouts=new Map(source.characters.filter(c=>partyIds.has(c.id)).map(c=>[c.id,towerLoadoutKey(c)]));
-  let cursor=now,sequence=0,revision=0,proof=null;
+  const loadouts=checkpoint?.loadouts??new Map(source.characters.filter(c=>partyIds.has(c.id)).map(c=>[c.id,towerLoadoutKey(c)]));
+  let cursor=now,sequence=checkpoint?.sequence??0,revision=checkpoint?.revision??0,proof=checkpoint?.proof??null;
   const getClock=t=>{
     if(!nowValid(t)||t<cursor)throw RangeError('Invalid server clock');
     return t;
@@ -71,6 +71,8 @@ export function createTowerBattleAuthority({ownerId,attemptId,admittedRevision,s
   }
   return Object.freeze({
     snapshot:view,
+    // Internal DO storage only. Never accepted from account requests.
+    durableCheckpoint(){return structuredClone({week,fight,floorStartCrew,loadouts,sequence,revision,proof});},
     ready(at){getClock(at);readyTowerFight(fight);cursor=at;revision++;return view();},
     // Validate transport and cursor before doing any game work. Orders take
     // effect at arrival, never backdated into unseen simulation ticks.
