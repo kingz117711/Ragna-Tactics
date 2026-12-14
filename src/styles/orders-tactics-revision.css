@@ -4,7 +4,7 @@
 :root #field-hud-nav .hud-shop-cluster [data-action="open-tavern"] {display:none;}
 @media (max-width:680px) {
   :root #field-hud-nav .hud-shop-cluster [data-action="open-tavern"]:not([hidden]) {display:inline-flex;}
-  :root #tavern-button {display:none;}
+  :root #expedition-sidebar #tavern-button {display:none;}
 }
 .field-command-deck {--party-tray-height:min(350px, 50dvh);--orders-edge:14px;--party-inset:8px;--party-animation:205ms;justify-content:flex-start;padding-inline:var(--orders-edge);}
 .field-command-deck #pane-orders .hub-cluster {

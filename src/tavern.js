@@ -227,7 +227,16 @@ export function createTavern(view,getCharacters,{onWardrobe,getResting,getManage
     document.body.classList.remove('tavern-map-open');
     controls.hidden=true;resetPicker();guestOptions='';sentManage=null;manage.hidden=true;manage.open=false;slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
     opener?.removeAttribute('aria-current');
-    if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
+    if(restoreFocus){
+      const available=button=>{
+        if(!button?.isConnected||button.hidden||button.disabled||getComputedStyle(button).visibility!=='visible')return false;
+        const {left,right,top,bottom,width,height}=button.getBoundingClientRect();
+        return width>0&&height>0&&right>0&&bottom>0&&left<innerWidth&&top<innerHeight;
+      };
+      // Rotating a phone or resizing the browser can switch Tavern entry points.
+      const target=available(opener)?opener:[...document.querySelectorAll('[data-action="open-tavern"],#sidebar-toggle')].find(available);
+      target?.focus({preventScroll:true});
+    }
     opener=null;
   }
   window.addEventListener('message',ev=>{
