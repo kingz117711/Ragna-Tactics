@@ -34,10 +34,16 @@ test('owner runtime starts from saved crew, hands off one clear, and saves inter
     assert.equal((await rt.call('start',{...info,party:['none'],expectedCheckpoint:1})).reason,'crew-unavailable-or-checkpoint-locked');
     const begun=await rt.call('start',{...info,expectedCheckpoint:1});
     assert.equal(begun.ok,true);
+    assert.equal(begun.clockProtocol,1);
+    assert.equal((await rt.call('progress')).clockProtocol,1);
     const attemptId=begun.frame.attemptId;
     assert.equal((await rt.call('ready',{attemptId:'foreign'})).reason,'no-active-tower');
     assert.equal((await rt.call('settle',{attemptId,floor:1,expectedCheckpoint:1})).reason,'no-owned-server-clear');
     let {frame}=await rt.call('ready',{attemptId});
+    const recoveredReady=await rt.call('ready',{attemptId});
+    assert.equal(recoveredReady.ok,true);
+    assert.equal(recoveredReady.replayed,true);
+    assert.deepEqual(recoveredReady.frame,frame);
     for(let i=0;i<160&&!['wipe','cleared'].includes(frame.phase);i++){
       now+=500;
       ({frame}=await rt.call('frame',{attemptId,previousRev:frame.revision}));

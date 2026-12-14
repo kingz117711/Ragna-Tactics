@@ -25,10 +25,12 @@ test('Tower field perspective matches the authored floor and inverse picks acros
    const mark=r.minimapCharacterAt({width:220,height:180},offX+q.x*scale,offY+q.y*scale,
      {characters:[{...pt,mapId,id:'athlete'}]});
    assert.equal(mark?.id,'athlete');
-   // If WebGL is unavailable there is only the 2D floor texture; keep its picks.
+   // A delayed or missing plate uses the same camera as the final art, so
+   // players can target immediately without an aiming jump as it loads.
+   const beforePlate=r.surface(pt.x,pt.y);
    r.fieldArt.current.towerModel=null;
-   assert.deepEqual(r.surface(pt.x,pt.y),q);
-   const floor=r.surfaceInverse(q.x,q.y);
+   assert.deepEqual(r.surface(pt.x,pt.y),beforePlate);
+   const floor=r.surfaceInverse(beforePlate.x,beforePlate.y);
    assert.ok(Math.hypot(floor.x-pt.x,floor.y-pt.y)<1e-8);
   }
  }

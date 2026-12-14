@@ -3,7 +3,7 @@ import {before,after,test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {Miniflare} from 'miniflare';
 import {towerWeek} from '../src/challenger-tower/plan.js';
-import {admitTowerReceiptAttempt,closeTowerReceiptAttempt,getTowerReceiptProgress,settleTowerClear} from '../cloudflare/tower/receipt.js';
+import {admitTowerReceiptAttempt,closeTowerReceiptAttempt,getTowerReceiptProgress,readTowerAdmissionSnapshot,settleTowerClear} from '../cloudflare/tower/receipt.js';
 
 let mf,db;
 before(async()=>{
@@ -295,4 +295,19 @@ test('Weekly battle through floor 10 pays the native repeat MVP trophy once and 
     }
   }
   assert.equal(last.receipt.progress.regularBest,10);
+});
+
+test('batched Tower admission reads a single snapshot but refuses stale bytes with the same checkpoint',async()=>{
+  const owner=432;
+  await ownerSave(owner,{label:'before'});
+  const answer=await readTowerAdmissionSnapshot(db,owner);
+  assert.equal(answer.save.updated_at,checkpoint);
+  assert.equal(answer.progress.regularBest,0);
+  await db.prepare('UPDATE saves SET envelope=? WHERE user_id=? AND slot=1').bind('{"label":"after"}',owner).run();
+  const opts={owner,attemptId:'snapshot-admission',mode:'endless',runWeek,startFloor:1,expectedCheckpoint:checkpoint};
+  assert.equal((await admitTowerReceiptAttempt(db,opts,answer.save)).reason,'save-changed');
+  assert.equal(await db.prepare('SELECT id FROM tower_payout_attempts WHERE owner=?').bind(owner).first(),null);
+  const current=await readTowerAdmissionSnapshot(db,owner);
+  assert.equal((await admitTowerReceiptAttempt(db,opts,current.save)).ok,true);
+  assert.equal((await saveRow(owner)).envelope,'{"label":"after"}');
 });

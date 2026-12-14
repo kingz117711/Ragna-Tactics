@@ -1,7 +1,7 @@
 /* Tower controls belong to the field viewport, never over the global toolbar. */
 
 .tower-live-controls {
-  position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:4;
+  position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:6;
   box-sizing:border-box;inline-size:min(335px,calc(100% - 24px));
   display:grid;gap:0;pointer-events:auto;overflow:hidden;
   border:1px solid var(--border-strong);border-radius:var(--radius-md);

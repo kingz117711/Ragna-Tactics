@@ -59,11 +59,17 @@ function target(gl,w,h,shadow=false){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Tower framebuffer unavailable');
   return {frame,depth};
 }
-async function loadSurfaces(gl,images){
+async function loadSurfaces(gl,images,play){
   const tiles=await Promise.all(['stone','brick','plank','metal','moss','lava'].map(async name=>{
     if(images[name])return images[name];
-    const image=new Image();image.src='/assets/world-art/materials/'+name+'.webp';await image.decode();
-    return image;
+    const image=new Image();image.src='/assets/world-art/materials/'+name+'.webp';
+    const decoded=image.decode().then(()=>image);
+    if(!play)return decoded;
+    let deadline;
+    try{
+      return await Promise.race([decoded,new Promise(r=>{deadline=setTimeout(()=>r(images.stone),2400);})]);
+    }catch{return images.stone;}
+    finally{clearTimeout(deadline);}
   }));
   // A transparent spray of leaves for the crossed canopy facets.
   if(images.foliage){
@@ -88,19 +94,23 @@ async function loadSurfaces(gl,images){
   });
   gl.generateMipmap(target);
 }
-export async function towerGL(id,layout,floor,images){
+export async function towerGL(id,layout,floor,images,{play=false}={}){
   const canvas=document.createElement('canvas');
-  canvas.width=window.innerWidth<850?960:1600;canvas.height=canvas.width*940/1600;
+  canvas.width=play?(window.innerWidth<850?800:1024):(window.innerWidth<850?960:1600);
+  canvas.height=Math.round(canvas.width*940/1600);
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
   if(!gl)return null;
-  const dispose=()=>gl.getExtension('WEBGL_lose_context')?.loseContext();
+  let lost=false;
+  canvas.addEventListener('webglcontextlost',()=>{lost=true;},{once:true});
+  const dispose=()=>{lost=true;gl.getExtension('WEBGL_lose_context')?.loseContext();};
   try{
     const p=palettes[id],sky=rgb(parseInt(p.sky.slice(1),16));
     const shaders=compile(gl,vertex,fragment),u=shaders.uniform;
-    await loadSurfaces(gl,{...images,foliage:id==='garden'});
+    await loadSurfaces(gl,{...images,foliage:id==='garden'},play);
     const model=buildChamber(id),lights=model.lights;
     const deck=geometry(gl,floor.mesh,true),structure=geometry(gl,model,false);
-    const shadow=target(gl,2048,2048,true);
+    const shadowSize=play?1024:2048;
+    const shadow=target(gl,shadowSize,shadowSize,true);
     const visible=target(gl,canvas.width,canvas.height);
     texture(gl,1);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,floor.texture);
@@ -117,7 +127,7 @@ export async function towerGL(id,layout,floor,images){
     gl.clearColor(...sky,1);
     function pass(frame,isShadow){
       gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
-      gl.viewport(0,0,isShadow?2048:canvas.width,isShadow?2048:canvas.height);
+      gl.viewport(0,0,isShadow?shadowSize:canvas.width,isShadow?shadowSize:canvas.height);
       gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
       gl.uniform1i(u.shadowPass,isShadow);
       gl.uniform1i(u.ground,true);deck();
@@ -143,7 +153,7 @@ export async function towerGL(id,layout,floor,images){
       ctx.drawImage(canvas,0,0,1600,940);
       atmosphere(ctx,camera,lights,t,id,open);
     }
-    return {render,dispose,canvas};
+    return {render,dispose,canvas,isLost:()=>lost};
   }catch(error){dispose();throw error;}
 }
 

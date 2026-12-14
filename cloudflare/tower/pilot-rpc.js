@@ -5,7 +5,7 @@ const actions=new Set(['progress','start','ready','frame','settle','next','leave
 const hasFields=(o,keys)=>Object.keys(o).every(k=>keys.includes(k));
 const allowed={
   progress:[],start:['mode','floor','party','expectedCheckpoint'],ready:['attemptId'],
-  frame:['attemptId','previousRev','orders'],settle:['attemptId','floor','expectedCheckpoint'],
+  frame:['attemptId','previousRev','orders','clockMode'],settle:['attemptId','floor','expectedCheckpoint'],
   next:['attemptId','settledCheckpoint'],leave:['attemptId','expectedCheckpoint'],
   claim:['attemptId','floor','itemIndex','expectedCheckpoint']
 };
@@ -37,6 +37,8 @@ export async function towerPilotRpc(request,env,authenticate){
   const action=found[1];
   if(!payload||typeof payload!=='object'||Array.isArray(payload)||!hasFields(payload,allowed[action]))
     return json({ok:false,reason:'bad-input'},400);
+  if(action==='frame'&&payload.clockMode!==undefined&&payload.clockMode!=='visible'&&payload.clockMode!=='resume')
+    return json({ok:false,reason:'bad-clock-mode'},400);
   if(action==='frame'&&payload.orders!==undefined&&
      (!Array.isArray(payload.orders)||payload.orders.length>8||payload.orders.some(order=>
        !order||typeof order!=='object'||Array.isArray(order)||

@@ -53,3 +53,21 @@ test('a hidden gap cannot fast-forward, stale revision or illegal order cannot c
   assert.equal(a.clearProof(),null);
   assert.throws(()=>setup({floor:6,best:0}),/Locked/);
 });
+
+test('slow visible Tower polls make capped progress; explicit resume consumes no hidden time',()=>{
+  const {a}=setup();
+  a.ready(year0);
+  let at=year0;
+  const frame=(clockMode)=>a.frame({previousRev:a.snapshot().revision,clockMode},at).frame;
+  for(let i=1;i<=4;i++){
+    at+=2200;
+    assert.equal(frame('visible').step,i*10);
+  }
+  at+=60_000;
+  assert.equal(frame('resume').step,40);
+  at+=300;
+  assert.equal(frame('visible').step,43);
+  at+=2200;
+  assert.equal(frame().step,43);
+  assert.throws(()=>frame('unsupported'),/clock mode/);
+});

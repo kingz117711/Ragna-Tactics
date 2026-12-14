@@ -4,14 +4,13 @@
 // reconcile an interrupted account lock before making this route available.
 import {towerWeek} from '../../src/challenger-tower/plan.js';
 import {createTowerBattleAuthority} from './battle-authority.js';
-import {admitTowerReceiptAttempt,closeTowerReceiptAttempt,getTowerReceiptProgress} from './receipt.js';
+import {admitTowerReceiptAttempt,closeTowerReceiptAttempt,getTowerReceiptProgress,readTowerAdmissionSnapshot} from './receipt.js';
 import {settleTowerExit} from './exit.js';
 import {settleProvenTowerFloor} from './settle-authority.js';
 
 const conflict=(reason,status=409)=>({ok:false,status,reason});
 const publicError=reason=>conflict(reason,400);
 const checkpointOk=n=>Number.isSafeInteger(n)&&n>=1&&n<Number.MAX_SAFE_INTEGER;
-const getSave=(db,owner)=>db.prepare('SELECT envelope,saved_at,updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
 
 export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock=Date.now,persistExit=settleTowerExit}){
   if(!Number.isSafeInteger(owner)||owner<=0||typeof clock!=='function'||
@@ -19,17 +18,17 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
   let active=null,tail=Promise.resolve();
   const sequential=fn=>{const next=tail.then(fn);tail=next.catch(()=>{});return next;};
   async function start(payload,at){
-    if(active)return {ok:true,alreadyActive:true,frame:active.battle.snapshot()};
+    if(active)return {ok:true,clockProtocol:1,alreadyActive:true,frame:active.battle.snapshot()};
     const {mode,floor,party,expectedCheckpoint}=payload;
     if(!['regular','endless'].includes(mode)||!Number.isSafeInteger(floor)||floor<1||
        !Array.isArray(party)||!party.length||party.length>5||
        party.some(id=>typeof id!=='string'||!id||id.length>120)||new Set(party).size!==party.length||
        !checkpointOk(expectedCheckpoint))return publicError('bad-admission');
-    const row=await getSave(db,owner);
+    const {save:row,progress}=await readTowerAdmissionSnapshot(db,owner);
     if(!row||row.updated_at!==expectedCheckpoint)return conflict('save-changed');
     const decoded=await saveAdapter.readCompatibleSave({envelope:row.envelope,savedAt:row.saved_at,checkpoint:row.updated_at});
     if(!decoded)return conflict('save-incompatible',428);
-    const progress=await getTowerReceiptProgress(db,owner),best=mode==='regular'?progress.regularBest:progress.endlessBest;
+    const best=mode==='regular'?progress.regularBest:progress.endlessBest;
     const attemptId=crypto.randomUUID(),seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
     let battle;
     try{
@@ -37,25 +36,27 @@ export function createOwnerTowerRuntime({db,owner,saveAdapter,rewardSecret,clock
         source:decoded.state,mode,floor,best,party,seed,now:at});
     }catch{return conflict('crew-unavailable-or-checkpoint-locked');}
     const admission=await admitTowerReceiptAttempt(db,{owner,attemptId,mode,runWeek:towerWeek(at),
-      startFloor:floor,expectedCheckpoint});
+      startFloor:floor,expectedCheckpoint},row);
     if(!admission.ok)return admission;
     active={battle,attemptId,receipt:null,settledFloor:0,begun:false};
-    return {ok:true,frame:battle.snapshot()};
+    return {ok:true,clockProtocol:1,frame:battle.snapshot()};
   }
   async function handle(action,payload){
     const at=clock();
-    if(action==='progress')return {ok:true,progress:await getTowerReceiptProgress(db,owner),frame:active?.battle.snapshot()??null};
+    if(action==='progress')return {ok:true,clockProtocol:1,progress:await getTowerReceiptProgress(db,owner),frame:active?.battle.snapshot()??null};
     if(action==='start')return start(payload,at);
     if(!active||active.attemptId!==payload.attemptId)return conflict('no-active-tower');
     const {battle}=active,now=battle.snapshot();
     if(action==='ready'){
+      if(active.begun&&['countdown','warning','combat'].includes(now.phase))
+        return {ok:true,replayed:true,frame:now};
       if(now.phase!=='ready')return conflict('not-ready');
       active.begun=true;
       return {ok:true,frame:battle.ready(at)};
     }
     if(action==='frame'){
       try{
-        const result=battle.frame({previousRev:payload.previousRev,orders:payload.orders},at);
+        const result=battle.frame({previousRev:payload.previousRev,orders:payload.orders,clockMode:payload.clockMode},at);
         return {ok:!result.conflict,...result};
       }catch{return publicError('bad-frame');}
     }

@@ -12,6 +12,7 @@ import {towerCloudSaveAdapter} from '../../cloudflare/tower/save-adapter.js';
 test('Tower owner test uses the real browser battle and adopts its signed-in Dust receipt',async({page})=>{
  test.setTimeout(140000);
  const width=Number(process.env.TOWER_PILOT_WIDTH||1080);
+ const serverGap=Number(process.env.TOWER_TEST_FRAME_MS||1000);
  await page.setViewportSize({width,height:width<681?844:720});
  await page.emulateMedia({reducedMotion:'reduce'});
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("synthetic pilot")}}',d1Databases:{DB:'tower-browser-pilot'}});
@@ -43,7 +44,7 @@ test('Tower owner test uses the real browser battle and adopts its signed-in Dus
     const msg=JSON.parse(request.body);
     runtime??=createOwnerTowerRuntime({db,owner,rewardSecret:'synthetic component only',clock:()=>now,
       saveAdapter:towerCloudSaveAdapter({readEnvelope:readStoredEnvelope,capabilities:msg.readers})});
-    if(msg.action==='frame'){pulses++;now+=1000;} else console.log('pilot RPC',msg.action);
+    if(msg.action==='frame'){pulses++;now+=serverGap;} else console.log('pilot RPC',msg.action);
     const out=await runtime.call(msg.action,msg.payload);
     if(msg.action==='frame'&&pulses%5===0)console.log('pilot pulse',pulses,out.frame?.phase,out.frame?.step,out.frame?.remaining);
     if(msg.action==='settle'&&out.ok&&!out.replayed)clearReceipts++;

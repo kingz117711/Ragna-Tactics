@@ -1,3 +1,4 @@
+import {toPlan} from './challenger-tower/layout.js';
 import {towerStairPose} from './challenger-tower/stair-walk.js';
 import {bossWarningPaths} from './challenger-tower/boss-patterns.js';
 import {manualVolleyPaintEffects} from './manual-volley-beats.js';
@@ -165,6 +166,12 @@ export class Renderer {
     this.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
     this.resizeObserver?.observe(canvas);
   }
+  get fixedTowerCamera(){return Boolean(MAPS[this.mapId]?.towerInstance);}
+  fitTowerCamera(){
+    const zoom=fitZoom(this.mapId,this.width,this.height);
+    this.camera={x:0,y:-45+12/zoom,zoom};
+    this.fitZoomNow=zoom;this.followId=null;
+  }
   resize() {
     const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
     // A hidden or not-yet-laid-out field must not zero its backing canvas.
@@ -180,6 +187,7 @@ export class Renderer {
     // Fit exactly once, on the first non-zero measurement. Every later resize
     // preserves whatever camera the player positioned themselves.
     if (!this.initialized && r.width > 0) { this.fit(); this.initialized = true; }
+    else if(this.fixedTowerCamera)this.fitTowerCamera();
   }
   fit() {
     this.fieldArt.select(this.mapId);
@@ -189,7 +197,7 @@ export class Renderer {
     this.propOpacity = new WeakMap();
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
-    if (MAPS[this.mapId]?.towerInstance) this.camera.y=-45+12/this.camera.zoom;
+    if(this.fixedTowerCamera)this.fitTowerCamera();
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never
@@ -202,6 +210,7 @@ export class Renderer {
     this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11, (b.x + b.y) * 11);
   }
   centerOn(point) {
+    if(this.fixedTowerCamera)return;
     const b = mapBounds(this.mapId);
     const p = this.surface(clamp(point.x, -b.x, b.x), clamp(point.y, -b.y, b.y));
     this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
@@ -214,7 +223,7 @@ export class Renderer {
   get towerView() {
     if(!MAPS[this.mapId]?.towerInstance)return null;
     const scene=this.fieldArt.current;
-    return scene?.id===this.mapId && scene.towerModel ? scene.towerCamera : null;
+    return scene?.id===this.mapId ? scene.towerCamera??null : null;
   }
   surface(x, y) {
     const tower=this.towerView;
@@ -245,6 +254,7 @@ export class Renderer {
   // The clamp uses the same ZOOM_MIN/ZOOM_MAX range as fitZoom, so a manual
   // zoom can never push the camera back in after a Fit near the minimum.
   zoom(delta, x = this.width / 2, y = this.height / 2) {
+    if(this.fixedTowerCamera)return;
     // Zooming is an explicit camera move: stop following a unit, otherwise the
     // camera keeps blending toward it on the next frame and the map appears
     // to follow the last clicked point instead of staying where zoom put it.
@@ -255,6 +265,7 @@ export class Renderer {
     this.clampCamera();
   }
   pan(dx, dy) {
+    if(this.fixedTowerCamera)return;
     this.followId = null;
     this.camera.x -= dx / this.camera.zoom; this.camera.y -= dy / this.camera.zoom;
     this.clampCamera();
@@ -556,6 +567,23 @@ export class Renderer {
     return { x: point.x + (unit.x - point.x) * alpha, y: point.y + (unit.y - point.y) * alpha };
   }
 
+  drawTowerPlaceholder(ctx,scene){
+    const cam=scene.towerCamera,layout=scene.towerLayout;
+    const point=(x,y,z=0)=>{const at=cam.point(x,y,z);return [at.x-800,at.y-cam.cy];};
+    const outline=layout.outline.map(toPlan);
+    const trace=(scale)=>{ctx.beginPath();for(const [x,y] of outline)ctx.lineTo(...point(x*scale,y*scale));ctx.closePath();};
+    ctx.save();
+    trace(1);ctx.fillStyle='#665c55';ctx.fill();ctx.strokeStyle='#a18a68';ctx.lineWidth=6;ctx.stroke();
+    trace(.87);ctx.strokeStyle='#baa27b';ctx.lineWidth=2;ctx.stroke();
+    const lip=Math.max(...outline.map(([,y])=>y));
+    ctx.strokeStyle='#a68a72';ctx.lineWidth=5;
+    for(let step=0;step<13;step++)for(const side of [-1,1]){
+      const y=side*(lip+9+step*18),z=(side<0?step+1:-step)*8;
+      ctx.beginPath();ctx.moveTo(...point(-135,y,z));ctx.lineTo(...point(135,y,z));ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* ---------- main draw ---------- */
   draw(s, selected, hovered, frameRemainder = 0, huntPreview = null, elapsed = 0) {
     // The first field frame can precede ResizeObserver delivery, especially
@@ -586,7 +614,7 @@ export class Renderer {
         }
       }
     }
-    if (this.followId) {
+    if (this.followId&&!this.fixedTowerCamera) {
       const followed = entities.find(entry => entry.hero && entry.unit.id === this.followId);
       if (followed) {
         const p = this.surface(followed.position.x, followed.position.y);
@@ -607,20 +635,14 @@ export class Renderer {
     ctx.scale(z, z);
     if(!meshVisible){
       const tower=this.fieldArt.current?.id===this.mapId ? this.fieldArt.current : null;
-      if(tower?.towerModel){
-        // Keep effects animated without letting software WebGL monopolize the
-        // main thread. Reduced-motion users retain the still chamber.
-        if(tower.towerGL && !this.reducedMotion.matches && now>=tower.towerNextFrame){
-          const started=performance.now();
-          try {tower.towerGL.render(tower.towerModelContext,tower.towerCamera,s.time+frameRemainder,this.towerGate?1:0,false);}
-          catch(error){tower.towerGL.dispose();tower.towerGL=null;tower.towerModelError=String(error);}
-          tower.towerNextFrame=performance.now()+Math.min(3000,Math.max(250,(performance.now()-started)*8));
+      if(tower?.towerCamera){
+        const chamber=(this.towerGate&&tower.towerOpenModel)||tower.towerModel;
+        if(chamber)ctx.drawImage(chamber,-800,-tower.towerModelY,1600,940);
+        else this.drawTowerPlaceholder(ctx,tower);
+        if(this.towerGate&&!tower.towerOpenModel){
+          const gate=tower.towerCamera.point(0,-680,127);
+          ellipse(ctx,gate.x-800,gate.y-tower.towerModelY,55,17,'#6ed6ba55','#8be9cf');
         }
-        ctx.drawImage(tower.towerModel,-800,-tower.towerModelY);
-      }
-      else if(tower?.towerFloor){
-        if(tower.towerBack)ctx.drawImage(tower.towerBack,-1030,-625);
-        ctx.save();ctx.scale(1,.5);ctx.drawImage(tower.towerFloor,-704,-704,1408,1408);ctx.restore();
       }
       else if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
       else this.drawLegacyGround(ctx,z);
@@ -989,8 +1011,7 @@ export class Renderer {
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
-    const towerFront=this.fieldArt.current?.id===this.mapId?this.fieldArt.current.towerFront:null;
-    if(towerFront&&!this.fieldArt.current.towerModel)ctx.drawImage(towerFront,-1030,-625);
+
     this.drawZoneLabels(ctx, s.maps[this.mapId]);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();

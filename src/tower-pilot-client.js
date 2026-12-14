@@ -2,13 +2,14 @@
 // and clear results come from the Worker, never a browser frame.
 const READER_QUERY='checkpoint=1&gearEnchantProtocol=1&cardSaveProtocol=2&tavernProtocol=1&armoryReader=1&fieldCardSaveProtocol=1&mixedEnchantReader=1&jobCatchUpReader=1';
 const ORDER_FIELDS=['type','ids','point','targetTowerId','skillId','allyId','individual'];
-export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},visible=()=>!globalThis.document?.hidden}){
+export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},visible=()=>!globalThis.document?.hidden,requestTimeoutMs=8000}){
   if(typeof apiBase!=='string'||!apiBase||typeof token!=='string'||!token)throw TypeError('Missing Tower session');
   let frame=null,receipt=null,queue=[],lastOrder=0,tail=Promise.resolve();
+  let clockProtocol=false,visibilityEpoch=1,confirmedVisibility=0;
   const serialize=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};
   async function call(action,body={}){
     const response=await fetchImpl(apiBase.replace(/\/+$/,'')+'/tower-pilot/v1/'+action+'?'+READER_QUERY,{
-      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)
+      method:'POST',signal:AbortSignal.timeout(requestTimeoutMs),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)
     });
     let data;
     try{data=await response.json();}catch{return {ok:false,status:response.status,reason:'invalid-pilot-response'};}
@@ -32,12 +33,28 @@ export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},v
   return Object.freeze({
     getFrame:()=>frame&&structuredClone(frame),
     getReceipt:()=>receipt&&structuredClone(receipt),
-    async progress(){return serialize(async()=>{const r=await call('progress');if(r.ok){if(r.frame)apply(r.frame);else if(frame)reset();}return r;});},
+    markVisibilityChange(){visibilityEpoch++;},
+    async progress(){return serialize(async()=>{
+      const r=await call('progress');
+      if(r.ok){
+        clockProtocol=r.clockProtocol===1;
+        if(r.frame)apply(r.frame);else if(frame)reset();
+      }
+      return r;
+    });},
     async start({mode,floor,party,expectedCheckpoint}){return serialize(async()=>{
       const r=await call('start',{mode,floor,party:[...party],expectedCheckpoint});
-      if(r.ok)apply(r.frame);return r;
+      if(r.ok){if(r.clockProtocol===1)clockProtocol=true;apply(r.frame);}return r;
     });},
-    ready(){return serialize(()=>active(async f=>{const r=await call('ready',{attemptId:f.attemptId});if(r.ok)apply(r.frame);return r;}));},
+    ready(){return serialize(()=>active(async f=>{
+      const epoch=visibilityEpoch;
+      const r=await call('ready',{attemptId:f.attemptId});
+      if(r.ok){
+        apply(r.frame);
+        if(!r.replayed&&visible()&&epoch===visibilityEpoch)confirmedVisibility=epoch;
+      }
+      return r;
+    }));},
     order(order){
       if(frame?.phase!=='combat'||!order||typeof order!=='object'||queue.length>=24)return false;
       const clean=Object.fromEntries(ORDER_FIELDS.filter(key=>Object.hasOwn(order,key)).map(key=>[key,structuredClone(order[key])]));
@@ -45,7 +62,12 @@ export function towerPilotClient({apiBase,token,fetchImpl=fetch,onFrame=()=>{},v
     },
     pulse(){return serialize(()=>active(async f=>{
       if(!visible())return {ok:true,paused:true};
-      const r=await call('frame',{attemptId:f.attemptId,previousRev:f.revision,orders:queue.slice(0,8)});
+      const epoch=visibilityEpoch,rebasing=epoch!==confirmedVisibility;
+      const r=await call('frame',{attemptId:f.attemptId,previousRev:f.revision,orders:queue.slice(0,8),
+        ...(clockProtocol?{clockMode:rebasing?'resume':'visible'}:{})});
+      // A conflict did not execute the clock change. Keep the resume marker
+      // until an accepted pulse, including on a dropped HTTP response.
+      if(r.ok&&visible()&&epoch===visibilityEpoch)confirmedVisibility=epoch;
       // A retry after a lost response will be a revision conflict with an
       // authoritative ack cursor; remove precisely the consumed prefix.
       if(r.ok||r.conflict)apply(r.frame);

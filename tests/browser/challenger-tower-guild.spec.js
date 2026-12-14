@@ -108,20 +108,24 @@ test('restoring a save during Tower ends the old instance before replacing game 
   expect(errors).toEqual([]);
 });
 
-test('native Tower animates its 3D chamber and survives graphics context loss',async({page})=>{
-  test.setTimeout(180000);
+test('Tower loads authored 3D plates without creating a WebGL context for the room',async({page})=>{
+  test.setTimeout(65000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('#loading')).toBeHidden({timeout:60000});
+  await expect(page.locator('#loading')).toBeHidden({timeout:40000});
   await page.locator('[data-tower-practice]:visible').click();
   await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
-  await page.waitForFunction(()=>window.__ragnaDebug.renderer.fieldArt.current?.towerModel,null,{timeout:90000});
-  await page.waitForFunction(()=>window.__ragnaDebug.renderer.fieldArt.current?.towerNextFrame>0,null,{timeout:90000});
-  await page.evaluate(()=>{
+  await page.waitForFunction(()=>{
     const scene=window.__ragnaDebug.renderer.fieldArt.current;
-    scene.towerGL.dispose();scene.towerNextFrame=0;
+    return scene?.towerModel?.complete&&scene.towerOpenModel?.complete;
+  },null,{timeout:20000});
+  const art=await page.evaluate(()=>{
+    const scene=window.__ragnaDebug.renderer.fieldArt.current;
+    return {closed:scene.towerModel.src,open:scene.towerOpenModel.src,hasContext:!!scene.towerGL};
   });
-  await page.waitForFunction(()=>Boolean(window.__ragnaDebug.renderer.fieldArt.current?.towerModelError),null,{timeout:30000});
+  expect(art.closed).toContain('vesper-closed.webp');
+  expect(art.open).toContain('vesper-open.webp');
+  expect(art.hasContext).toBe(false);
   await expect(page.locator('#tower-live-controls')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -173,4 +177,40 @@ test('fallen Tower adventurers can recover at camp after leaving',async({page})=
   await recover.click();
   await expect(recover).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>window.__ragnaDebug.renderer.previousFrame?.state?.characters[0].hp??0)).toBeGreaterThan(0);
+});
+
+test('Tower opens and can be left even while room textures are stalled; the camera stays fitted',async({page})=>{
+  test.setTimeout(75000);
+  await page.setViewportSize({width:1280,height:800});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('https://**',r=>r.abort());
+  await page.goto('/?hud-demo=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden({timeout:40000});
+  let release;
+  const hold=new Promise(r=>{release=r;});
+  try{
+    await page.route('**/src/challenger-tower/baked/*.webp',async r=>{
+      await hold;
+      await r.abort().catch(()=>{});
+    });
+    await page.locator('[data-tower-practice]:visible').click();
+    await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
+    const controls=page.getByRole('region',{name:'Tower controls'});
+    await expect(controls.getByRole('button',{name:'Ready',exact:true})).toBeEnabled({timeout:12000});
+    await expect(page.locator('#map-transition')).toBeHidden();
+    await expect(page.locator('#zoom-label')).toHaveText('Locked view');
+    await expect(page.locator('#zoom-in, #zoom-out')).toHaveCount(2);
+    await expect(page.locator('#zoom-in')).toBeDisabled();
+    await expect(page.locator('#zoom-out')).toBeDisabled();
+    const camera=()=>page.evaluate(()=>({...window.__ragnaDebug.renderer.camera}));
+    const before=await camera();
+    await page.locator('#battlefield').hover();
+    await page.mouse.wheel(0,900);
+    await page.keyboard.press('-');
+    expect(await camera()).toEqual(before);
+    await controls.getByRole('button',{name:'Leave Tower',exact:true}).click();
+    await expect(controls).toHaveCount(0);
+    await expect(page.locator('#zoom-in')).toBeEnabled();
+    expect(errors).toEqual([]);
+  }finally{release();}
 });

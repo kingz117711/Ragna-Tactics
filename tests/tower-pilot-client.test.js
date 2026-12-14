@@ -41,3 +41,43 @@ test('client serializes orders, recovers an acknowledged lost frame, and require
   settleReady=true;assert.equal((await client.next(8)).frame.floor,2);
   assert.equal(requests[1][1].orders[0].damage,undefined);
 });
+
+test('a stalled Tower request times out without jamming the serialized retry queue',async()=>{
+  let calls=0;
+  const client=towerPilotClient({apiBase:'https://tower.test',token:'test-token',requestTimeoutMs:25,fetchImpl:async(_url,init)=>{
+    if(++calls===1)return new Promise((_,reject)=>{
+      init.signal.addEventListener('abort',()=>reject(init.signal.reason),{once:true});
+    });
+    return Response.json({ok:true,progress:{regularBest:9},frame:null});
+  }});
+  const keepAlive=setTimeout(()=>{},80);
+  try{
+    await assert.rejects(client.progress(),e=>e.name==='TimeoutError');
+    assert.equal((await client.progress()).progress.regularBest,9);
+    assert.equal(calls,2);
+  }finally{clearTimeout(keepAlive);}
+});
+
+test('negotiated clock preserves the resume marker across a lost response and hides active pulses',async()=>{
+  let visible=true,failResume=false,frames=[];
+  let frame={attemptId:'tower-a',sequence:0,revision:1,floor:1,phase:'countdown'};
+  const client=towerPilotClient({apiBase:'https://tower.test',token:'test-token',visible:()=>visible,fetchImpl:async(url,init)=>{
+    if(new URL(url).pathname.endsWith('progress'))return Response.json({ok:true,frame,clockProtocol:1});
+    const body=JSON.parse(init.body);
+    frames.push(body.clockMode);
+    if(failResume){failResume=false;throw Error('dropped resume');}
+    frame={...frame,revision:frame.revision+1};
+    return Response.json({ok:true,frame});
+  }});
+  await client.progress();
+  await client.pulse();
+  await client.pulse();
+  visible=false;client.markVisibilityChange();
+  assert.equal((await client.pulse()).paused,true);
+  visible=true;client.markVisibilityChange();
+  failResume=true;
+  await assert.rejects(client.pulse(),/dropped resume/);
+  await client.pulse();
+  await client.pulse();
+  assert.deepEqual(frames,['resume','visible','resume','resume','visible']);
+});
