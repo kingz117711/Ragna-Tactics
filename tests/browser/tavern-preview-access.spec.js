@@ -29,7 +29,7 @@ for (const width of [320,390,844,1440]) test('Ordinary Pages preview can open an
     await page.locator('input[name="password"]').fill('preview-only-not-a-real-password');
     await page.locator('.login-submit').click();
     await expect(page.locator('.character-card').first()).toBeVisible({timeout:40000});
-    const open=page.locator('#field-hud-nav').getByRole('button',{name:'Tavern',exact:true});
+    const open=page.locator('[data-action="open-tavern"]:visible');
     const exit=page.locator('#tavern-map').getByRole('button',{name:'Back to field'});
     const room=page.frameLocator('#tavern-map iframe');
     const action=locator=>width<1000?locator.tap():locator.click();

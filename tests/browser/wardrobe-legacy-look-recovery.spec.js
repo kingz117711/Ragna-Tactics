@@ -12,7 +12,7 @@ for(const width of [1440,390])test('an invalid old hairstyle no longer erases th
  await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:encodeSave(state)});
  await page.goto('/?skip-login=1&tavern-preview=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:30_000});
- await page.locator('#field-hud-nav [data-action="open-tavern"]').click();
+ await page.locator('[data-action="open-tavern"]:visible').click();
  await page.locator('[data-tavern-wardrobe]').click();
  const m=page.getByRole('dialog',{name:'Wardrobe'});
  await expect(m.locator('[data-look-name]')).toContainText('Guillotine Cross');

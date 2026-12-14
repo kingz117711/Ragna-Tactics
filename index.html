@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="/src/styles/account-social.css">
   <link rel="stylesheet" href="/src/styles/field-hud.css">
   <link rel="stylesheet" href="/src/styles/map-buff-hud.css">
+  <link rel="stylesheet" href="/src/styles/orders-tactics-revision.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -151,7 +152,7 @@
     <main class="main-area">
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
-        <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
+        <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Click the ground to move one adventurer; right-click or press M to move a group."></canvas>
         <section id="active-buff-hud" class="active-buff-hud" aria-label="Active field buffs" hidden></section>
         <div id="tavern-map" class="private-tavern" hidden></div>
         <div id="map-transition" class="map-transition" hidden>
@@ -312,7 +313,7 @@
         </div>
       </section>
 
-      <section class="command-deck" aria-label="Character commands">
+      <section class="command-deck field-command-deck" aria-label="Character commands" data-party-open="false">
         <section id="manual-hotbar" class="manual-hotbar" aria-label="Quick Skill" data-mode="compact" hidden>
           <p id="manual-hint" class="manual-hint" role="status" hidden></p>
           <div id="manual-extra-shell" class="manual-extra-shell" inert aria-hidden="true">
@@ -327,14 +328,14 @@
           </div>
         </section>
         <div class="command-top-row">
-          <nav class="command-tabs" role="tablist" aria-label="Command views">
-            <button role="tab" id="tab-orders" type="button" data-command-tab="orders" aria-controls="pane-orders" aria-selected="true">Orders</button>
-            <button role="tab" id="tab-party" type="button" data-command-tab="party" aria-controls="pane-party" aria-selected="false" tabindex="-1">Party &amp; Tactics</button>
+          <nav class="command-tabs" aria-label="Party controls">
+            <button id="tab-party" type="button" data-command-tab="party" aria-controls="pane-party" aria-expanded="false">Party &amp; Tactics</button>
           </nav>
           <div class="command-selection">
             <strong id="selection-title">2 adventurers selected</strong>
             <span id="selection-description">Ready for their first adventure</span>
           </div>
+          <button class="text-button" type="button" id="chat-mobile-toggle" aria-controls="chat" aria-expanded="false">Chat</button>
           <div class="journal-ticker" aria-label="Latest field log">
             <div id="journal" class="journal"></div>
           </div>
@@ -345,24 +346,22 @@
           <div id="individual-orders" class="individual-orders"></div>
         </section>
 
-        <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
-          <div class="auto-row">
-            <button type="button" id="auto-battle" data-action="auto" aria-expanded="false" aria-controls="auto-popover" title="Configure auto-battle targets and range (O)"><span aria-hidden="true">◎</span> Auto-battle <kbd>O</kbd></button>
-            <div id="field-hotbar" class="field-hotbar" hidden><button type="button" data-action="auto-skills">✦ Auto skills <span>Configure ↗</span></button><button type="button" id="orders-supplies" aria-haspopup="dialog" data-action="orders-supplies">Supplies</button></div>
+        <div id="pane-orders" class="command-pane command-orders" role="region" aria-label="Field commands">
+          <div class="auto-row activity-actions hub-cluster" role="group" aria-label="Automatic combat and supplies">
+            <button class="text-button" type="button" id="auto-battle" data-action="auto" aria-expanded="false" aria-controls="auto-popover" title="Configure auto-battle targets and range (O)">Auto Battle</button>
+            <div id="field-hotbar" class="field-hotbar"><button class="text-button" type="button" data-action="auto-skills" disabled>Auto Skills</button><button class="text-button" type="button" id="orders-supplies" aria-haspopup="dialog" data-action="orders-supplies" disabled>Supplies</button></div>
             <section id="auto-popover" class="auto-popover" aria-label="Auto-battle settings" hidden></section>
             <span class="auto-row-hint">Choose monsters and hunting range</span>
           </div>
-          <div class="battle-row">
-            <div class="command-buttons">
-              <button type="button" data-action="move" title="Move the party to a point (M)"><span>➤</span>Move<kbd>M</kbd></button>
-              <button type="button" data-action="retreat" class="retreat" title="Base cast: 2 seconds to return to camp (T); movement cancels"><span>↩</span>Retreat<kbd>T</kbd></button>
-            </div>
-            <button class="deploy-button" type="button" data-action="deploy">Deploy</button>
+          <div class="battle-row activity-actions hub-cluster" role="group" aria-label="Retreat and deploy">
+            <button type="button" data-action="retreat" class="retreat text-button" title="Return to camp after 2 seconds; movement cancels">Retreat</button>
+            <button class="deploy-button text-button" type="button" data-action="deploy">Deploy</button>
           </div>
-          <div class="orders-footnote">Steering one member carries the whole party · click an enemy to focus it</div>
         </div>
 
-        <div id="pane-party" class="command-pane command-party" role="tabpanel" aria-labelledby="tab-party" hidden>
+        <div id="pane-party" class="command-pane command-party" role="region" aria-labelledby="party-tray-title" aria-hidden="true" inert>
+          <div class="party-tray-header"><strong id="party-tray-title">Party &amp; Tactics</strong><button type="button" data-close-party-tray aria-label="Close Party &amp; Tactics">Close</button></div>
+          <div class="party-tray-content">
           <div class="party-monitor-stack">
             <div class="party-management">
               <section id="party-overview" class="party-overview" aria-label="Party management"></section>
@@ -373,10 +372,10 @@
               <div class="field-assignments">
                 <span class="eyebrow">FIELD ASSIGNMENTS</span>
                 <div class="assignment-buttons">
-                  <button type="button" data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button>
-                  <button type="button" data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button>
-                  <button type="button" data-action="revive" title="Revive selected fallen adventurers in place. Free; MVP fights have a cooldown."><span>✚</span>Revive</button>
-                  <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button>
+                  
+                  
+                  <button type="button" data-action="revive" title="Revive selected fallen adventurers in place. Free; MVP fights have a cooldown.">Revive</button>
+                  <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free.">Recover at camp</button>
                 </div>
               </div>
             </div>
@@ -386,6 +385,7 @@
             <div class="inspector-heading"><span class="eyebrow">TACTICS &amp; DETAILS</span></div>
             <div id="inspector"></div>
           </section>
+          </div>
         </div>
       </section>
     </div>

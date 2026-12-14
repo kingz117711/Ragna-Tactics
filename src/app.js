@@ -1591,8 +1591,7 @@ function renderUI() {
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
   const tavernAvailable=canEnterTavern();
   $('tavern-button').hidden=!tavernAvailable;
-  const tavernShortcut=$('field-hud-nav').querySelector('[data-action="open-tavern"]');
-  if(tavernShortcut)tavernShortcut.hidden=!tavernAvailable;
+  for(const shortcut of $('field-hud-nav').querySelectorAll('[data-action="open-tavern"]'))shortcut.hidden=!tavernAvailable;
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
@@ -1768,7 +1767,7 @@ function renderInspector(units) {
       + `<div class="detail-row"><span>Potions</span><strong>${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
       + tacticsMarkup(c)
-      + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
+      + `<div class="detail-actions"><button data-action="sheet">Character sheet</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
       + `<p class="tiny muted">${st.skill} · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? `${c.cooldown.toFixed(1)}s cooldown` : 'ready'}</p>`;
 
   }
@@ -1800,13 +1799,26 @@ function partyMonitor(units) {
     }).join('')}</div>`;
 }
 // Orders and the party monitor share the command deck; the deck remembers which is open.
+const partyTray=$('pane-party');
+if(typeof ResizeObserver==='function') {
+  new ResizeObserver(()=>{
+    partyTray.closest('.command-deck').style.setProperty('--party-tray-measured',partyTray.offsetHeight+'px');
+  }).observe(partyTray);
+}
 function renderCommandDeck() {
-  for (const tab of document.querySelectorAll('[data-command-tab]')) {
-    const on = tab.dataset.commandTab === commandTab;
-    tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
-  }
-  $('pane-orders').hidden = commandTab !== 'orders';
-  $('pane-party').hidden = commandTab !== 'party';
+  const open=commandTab==='party', trigger=$('tab-party'), tray=$('pane-party');
+  trigger.closest('.command-deck').dataset.partyOpen=String(open);
+  trigger.setAttribute('aria-expanded',String(open));
+  tray.inert=!open;
+  tray.setAttribute('aria-hidden',String(!open));
+  const onMap=Boolean(ready&&renderer&&selectedCharacters().some(c=>c.mapId===renderer.mapId&&c.hp>0&&c.status!=='down'&&c.order!=='retreat'));
+  $('auto-battle').disabled=!onMap;
+  $('pane-orders').querySelector('[data-action="retreat"]').disabled=!onMap;
+}
+function closePartyTray({restoreFocus=false}={}) {
+  if(commandTab!=='party')return;
+  if(restoreFocus||$('pane-party').contains(document.activeElement))$('tab-party').focus({preventScroll:true});
+  commandTab='orders';renderCommandDeck();
 }
 // A new party takes its name and members in one step. The first checked adventurer leads.
 function partyCreate() {
@@ -1815,7 +1827,7 @@ function partyCreate() {
   if (free.length < 2) return toast('Two adventurers who are not in a party yet are needed.');
   showModal('Name your party.', `<p>Choose the members who travel together. A party stays on your roster, with its name and members, until you disband it.</p>`
     + `<form id="party-form"><label class="form-label" for="party-name">Party name</label><input id="party-name" name="name" type="text" maxlength="20" placeholder="Morning hunt"><fieldset class="party-picker"><legend>Members · first checked leads</legend>${free.map(c => `<label class="party-pick"><input type="checkbox" name="member" value="${c.id}" ${selected.has(c.id) ? 'checked' : ''}><span><strong>${esc(c.name)}</strong> · ${JOBS[c.job].name} · ${c.mapId ? esc(MAPS[c.mapId].name) : 'Town'}</span></label>`).join('')}</fieldset>${modalError}`
-    + `<div class="modal-footer"><span>Party members deploy together from the Party section.</span><button class="primary" type="submit">Form party <span>↗</span></button></div></form>`, 'PARTY');
+    + `<div class="modal-footer"><span>Party members deploy together from the Party section.</span><button class="primary" type="submit">Form party</button></div></form>`, 'PARTY');
   $('party-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), ids = data.getAll('member');
@@ -3224,7 +3236,11 @@ function renderFieldConsole(c) {
   const deployed = Boolean(c?.mapId && c.hp > 0);
   const onField = deployed && c.mapId === renderer.mapId;
   $('field-console').hidden = !deployed;
-  $('field-hotbar').hidden = !onField;
+  for(const button of $('field-hotbar').querySelectorAll('button')){
+    button.disabled=!onField;
+    if(!onField)button.title='Select one living adventurer on the current map.';
+    else button.removeAttribute('title');
+  }
   if (!deployed) return;
   if (!onField) {
     html('individual-orders',`<span><strong>${esc(c.name)}</strong><small>${worldActivity(c)}</small></span><button data-world-character="${c.id}">Locate in ${MAPS[c.mapId].name} ↗</button>`);
@@ -3883,12 +3899,19 @@ const EXPEDITION_GOALS = [
 ];
 function renderExpeditionGoals() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
+  const goals=$('expedition-goals');
+  const toggle=$('detail-toggle');
+  goals.hidden=toggle.hidden=step===6;
+  if(goals.hidden){
+    document.body.classList.remove('detail-open');
+    toggle.setAttribute('aria-expanded','false');
+    html('expedition-goals','');
+    return;
+  }
   const pips = EXPEDITION_GOALS.map((_, idx) => `<i class="${idx < step ? 'complete' : idx === step ? 'current' : ''}"></i>`).join('');
   const rows = EXPEDITION_GOALS.map((label, index) => `<li class="${index < step ? 'complete' : index === step ? 'current' : ''}"><span>${index < step ? '✓' : index + 1}</span>${label}</li>`).join('');
   const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Hunt in Payon Forest', 'Recruit a Novice'][step];
-  const activeGoal = step < 6
-    ? `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`
-    : '<p class="goals-complete">Your first expedition is complete.</p>';
+  const activeGoal = `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`;
   // Attribute must serialize exactly as innerHTML reads it back, otherwise the
   // 500ms re-render detaches the button under a pending click.
   html('expedition-goals', `<div class="goals-heading"><span class="eyebrow">EXPEDITION GOALS</span><span>${step}/6</span></div><div class="goals-pips" aria-hidden="true">${pips}</div>${activeGoal}<details class="goals-drawer"${goalsExpanded ? ' open=""' : ''}><summary>All 6 expedition steps</summary><ol>${rows}</ol></details>`);
@@ -5238,10 +5261,7 @@ document.addEventListener('click', event => {
     && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);
   if (activeMapRegion && !event.target.closest('#map-destinations, [data-map-region]') && !clickedWorldGate) closeMapRegion();
   if (!$('auto-popover').hidden && !event.target.closest('#auto-popover, #auto-battle')) closeAutoBattle();
-  if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) {
-    commandTab = 'orders';
-    renderCommandDeck();
-  }
+  if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) closePartyTray();
   if (!state || !ready) return;
   // Skill training, combo slots, and auto-buff slots are reachable from both the Character panel and the Skills modal.
   const slotSelectEl = event.target.closest('[data-select-combo-slot], [data-select-buff-slot]');
@@ -5594,14 +5614,11 @@ document.addEventListener('click', event => {
     if (issue({ type: 'disband', partyId: partyDisband.dataset.partyDisband }, { quiet: true })) toast(`${name} disbanded.`);
     return;
   }
-  const commandTabButton = event.target.closest('[data-command-tab]');
-  if (commandTabButton) {
-    const nextTab = commandTabButton.dataset.commandTab;
-    const resolvedNext = nextTab === 'party' && commandTab === 'party' ? 'orders' : nextTab;
-    const changed = resolvedNext !== commandTab;
-    commandTab = resolvedNext;
-    renderUI();
-    if (changed) animateTabChange($(commandTab === 'party' ? 'pane-party' : 'pane-orders'), commandTab === 'party' ? 1 : -1);
+  const commandTabButton=event.target.closest('[data-command-tab]');
+  if(event.target.closest('[data-close-party-tray]')){closePartyTray({restoreFocus:true});return;}
+  if(commandTabButton){
+    if(commandTab==='party')closePartyTray();
+    else {closeAutoBattle();commandTab='party';renderCommandDeck();}
     return;
   }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
@@ -6533,7 +6550,7 @@ $('hunt-here').onclick = () => {
   if (!unit) return toast('Select an adventurer on this field.');
   if (issue({ type: 'rally', mapId: renderer.mapId, ids: selectedCharacters().filter(c => c.mapId === renderer.mapId).map(c => c.id),
     radius: Number(radiusControl.value), point: { x: unit.x, y: unit.y } })) {
-    orderMode = null; renderUI(); document.querySelector('[data-action="rally"]').focus();
+    orderMode = null; renderUI(); document.querySelector('[data-action="rally"]')?.focus();
   }
 };
 // Minimap: click or drag to jump the camera to a world point.
@@ -6713,6 +6730,9 @@ function autoRangePreview() {
   }));
 }
 document.addEventListener('keydown', event => {
+  if(event.key==='Escape' && commandTab==='party' && !modal.open && $('auto-popover').hidden){
+    closePartyTray({restoreFocus:true});event.preventDefault();return;
+  }
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
   if (!ready || modal.open || tavern?.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
       event.target?.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
@@ -7500,6 +7520,7 @@ function renderChat() {
   if (!box || !state) return;
   box.dataset.size = chatUi.size;
   box.classList.toggle('minimized', chatUi.minimized);
+  $('chat-mobile-toggle').setAttribute('aria-expanded', String(!chatUi.minimized));
   const restore = $('chat-restore');
   if (restore) restore.hidden = !chatUi.minimized;
   $('chat-size').textContent = 'Size ' + chatUi.size.toUpperCase();
@@ -7568,6 +7589,11 @@ function renderChat() {
   }).join('') : '<p class="tiny muted">Nothing here yet. Drops, whispers and news show up as they happen.</p>');
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
+function toggleDockChat(minimized) {
+  chatUi.minimized = minimized; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
+  if (!minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+}
+$('chat-mobile-toggle').onclick = () => toggleDockChat(!chatUi.minimized);
 $('chat').addEventListener('click', event => {
   if (event.target.closest('[data-open-account-friends]') && accountChatOffered('friends')) {showAccountFriends(); return;}
   if (event.target.closest('[data-open-account-guild]') && accountChatOffered('guild')) {showAccountGuild(); return;}
@@ -7597,13 +7623,12 @@ $('chat').addEventListener('click', event => {
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
   if (event.target.closest('#chat-restore')) {
-    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
-    animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    toggleDockChat(false);
     return;
   }
   if (event.target.closest('#chat-min')) {
-    chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
-    if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    toggleDockChat(!chatUi.minimized);
+    if (chatUi.minimized && matchMedia('(max-width:680px)').matches) $('chat-mobile-toggle').focus();
   }
 });
 $('chat').addEventListener('change', event => {

@@ -19,7 +19,7 @@ for(const width of [390,1440]) test(`rest, reload and rejoin from the real Taver
  await page.goto('/?skip-login=1&tavern-preview=1');
  const open=async()=>{
    await expect(page.locator('#loading')).toBeHidden({timeout:30000});
-   await page.getByRole('group',{name:'Main tabs'}).getByRole('button',{name:'Tavern',exact:true}).click();
+   await page.locator('[data-action="open-tavern"]:visible').click();
    await page.getByText('Manage roster',{exact:true}).click();
  };
  await open();

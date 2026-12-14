@@ -19,7 +19,7 @@ const nodeTests = [
 ].map(name => `tests/${name}.test.js`);
 const browserTests = [
   'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',
-  'mobile-tavern-map-dock', 'wardrobe-legacy-look-recovery',
+  'mobile-tavern-map-dock', 'orders-tactics-release', 'wardrobe-legacy-look-recovery',
   'tavern-preview-access', 'tavern-hearth', 'tavern-viewport', 'tavern-selected-idle',
   'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
   'accessory-variety', 'gear-stat-deltas', 'login-on-demand-art', 'ninja-targeting',

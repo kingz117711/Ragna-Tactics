@@ -38,7 +38,7 @@ for (const width of [1440, 390]) {
     await close();
 
     const wardrobe = async () => {
-      await nav.getByRole('button', {name: 'Tavern', exact: true}).click();
+      await page.locator('[data-action="open-tavern"]:visible').click();
       await page.getByRole('button', {name: 'Wardrobe', exact: true}).click();
       await expect(modal.getByRole('heading', {name: 'Wardrobe', exact: true})).toBeVisible();
       await expect(modal.locator('[data-look-name]')).toContainText('Priest');
