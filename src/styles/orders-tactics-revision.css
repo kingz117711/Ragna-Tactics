@@ -1,0 +1,150 @@
+/* Scoped review: game theme and HUD stay native. */
+#expedition-goals[hidden],#detail-toggle[hidden] {display:none!important;}
+/* Desktop uses the original Atlas and Tavern rail. Only phones use the menu shortcut. */
+:root #field-hud-nav .hud-shop-cluster [data-action="open-tavern"] {display:none;}
+@media (max-width:680px) {
+  :root #field-hud-nav .hud-shop-cluster [data-action="open-tavern"]:not([hidden]) {display:inline-flex;}
+  :root #tavern-button {display:none;}
+}
+.field-command-deck {--party-tray-height:min(350px, 50dvh);--orders-edge:14px;--party-inset:8px;--party-animation:205ms;justify-content:flex-start;padding-inline:var(--orders-edge);}
+.field-command-deck #pane-orders .hub-cluster {
+  display:grid;min-width:0;box-sizing:border-box;overflow:visible;gap:2px;
+}
+.field-command-deck .auto-row {grid-template-columns:repeat(3,minmax(0,1fr));}
+.field-command-deck .battle-row {grid-template-columns:repeat(2,minmax(0,1fr));}
+.field-command-deck #field-hotbar {display:contents;}
+.field-command-deck .auto-row > .auto-row-hint {display:none;}
+/* Same groups and text-button style as the top menu. Explicit dimensions only
+   keep the field actions larger and neutralize legacy command-button overrides. */
+.field-command-deck #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button) {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-width:0;max-width:none;width:100%;margin:0;
+  padding:0 10px;border-radius:6px;border:1px solid transparent;background:transparent;
+  color:var(--text-secondary);font-size:11px;font-weight:600;white-space:nowrap;
+}
+.field-command-deck #pane-orders .auto-row :is(#auto-battle,#field-hotbar button) {
+  height:26px;min-height:26px;max-height:26px;
+}
+.field-command-deck #pane-orders .battle-row > button {
+  height:32px;min-height:32px;max-height:32px;
+}
+.field-command-deck #pane-orders :is(.deploy-button,#auto-battle[data-active="true"]) {
+  background:var(--surface-card-active);color:var(--text);border-color:var(--border-accent);
+}
+.field-command-deck #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button):is(:hover,:active):not(:disabled) {
+  background:var(--surface-card-hover);color:var(--text);
+}
+.field-command-deck #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button):focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;
+}
+.field-command-deck #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button):disabled {opacity:.48;}
+@media(max-width:680px) {
+  .field-command-deck #pane-orders .hub-cluster {gap:1px;}
+  .field-command-deck #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button) {padding-inline:7px;font-size:10px;}
+  .field-command-deck #pane-orders .auto-row :is(#auto-battle,#field-hotbar button) {height:24px;min-height:24px;max-height:24px;}
+}
+.field-command-deck #tab-party[aria-expanded="true"] {color:var(--accent);background:var(--surface-elevated);}
+/* The drawer grows upward from the command bar. Don't replace or move the bar. */
+.field-command-deck:has(#pane-party:not([hidden])) .command-top-row {
+  position:static;inset:auto;background:none;z-index:auto;
+}
+.field-command-deck #pane-party {
+  position:absolute;left:var(--orders-edge);right:var(--orders-edge);top:auto;bottom:calc(100% - 1px);
+  height:auto;max-height:var(--party-tray-height);
+  z-index:30;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  gap:0;padding:0;overflow:hidden;border:1px solid var(--border-strong);border-bottom:0;
+  border-radius:var(--radius-md) var(--radius-md) 0 0;
+  background:color-mix(in srgb,var(--bg) 80%,transparent);
+  box-shadow:var(--shadow-modal);backdrop-filter:blur(8px);
+  clip-path:inset(100% 0 0 0);opacity:0;pointer-events:none;visibility:hidden;
+  transition:clip-path var(--party-animation) cubic-bezier(.18,.85,.25,1), opacity 140ms ease, visibility 0s linear var(--party-animation);
+}
+.field-command-deck[data-party-open="true"] #pane-party{
+  clip-path:inset(0);opacity:1;pointer-events:auto;visibility:visible;transition-delay:0s;
+}
+.field-command-deck .party-tray-header {
+  min-height:33px;display:flex;align-items:center;justify-content:space-between;padding:4px var(--party-inset);
+  background:var(--surface-card);border-bottom:1px solid var(--border-subtle);font-size:12px;
+}
+.field-command-deck .party-tray-header button {min-height:25px;padding:2px 7px;}
+.field-command-deck .party-tray-content {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:8px;overflow:auto;overscroll-behavior:contain;padding:var(--party-inset);align-content:start;grid-auto-rows:max-content;}
+.field-command-deck .party-tray-content :is(.party-monitor-stack,.inspector){overflow:visible;padding:0;}
+.field-command-deck .party-tray-content h3 {margin:0 0 5px;font-size:12px;}
+.field-command-deck .party-management {margin-top:9px;}
+.field-command-deck #manual-hotbar {transition:bottom var(--party-animation) cubic-bezier(.18,.85,.25,1);}
+.field-command-deck[data-party-open="true"] #manual-hotbar {bottom:calc(100% + var(--party-tray-measured, var(--party-tray-height)) + 2px);}
+@media(max-width:1100px) {
+  .field-command-deck {--orders-edge:8px;--party-tray-height:min(320px, max(150px, calc(100dvh - 340px)));}
+}
+@media(max-width:680px) {
+  .field-command-deck {--orders-edge:8px;--party-inset:7px;}
+  .field-command-deck .party-tray-content {grid-template-columns:minmax(0,1fr);gap:7px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .field-command-deck {--party-animation:0ms;}
+  .field-command-deck #pane-party {transition:none;}
+}
+/* Phone chat uses a dedicated row in the dock, never a floating pill or sheet. */
+#chat-mobile-toggle {display:none;}
+@media (max-width:680px) {
+  :root {--mobile-orders-h:142px;--mobile-chat-h:0px;--bottom-dock-h:calc(var(--mobile-orders-h) + var(--mobile-chat-h));}
+  :root:has(body:not(.tavern-map-open) #chat:not(.minimized)) {
+    --mobile-chat-h:min(190px,max(116px,calc(100dvh - 430px)));
+  }
+  :root:has(body:not(.tavern-map-open) #chat[data-size="s"]:not(.minimized)) {
+    --mobile-chat-h:min(148px,max(116px,calc(100dvh - 430px)));
+  }
+  :root:has(body:not(.tavern-map-open) #chat[data-size="l"]:not(.minimized)) {
+    --mobile-chat-h:min(228px,max(116px,calc(100dvh - 430px)));
+  }
+  :root #field-hud-nav {column-gap:5px;}
+  .bottom-dock {display:flex;flex-direction:column;height:var(--bottom-dock-h);}
+  :root .battlefield {bottom:calc(92px + var(--bottom-dock-h));min-height:0;}
+  .bottom-dock .field-command-deck {order:0;flex:0 0 var(--mobile-orders-h);height:var(--mobile-orders-h);box-sizing:border-box;}
+  .bottom-dock #chat.minimized {display:none;}
+  .bottom-dock #chat:not(.minimized) {
+    order:1;position:static;inset:auto;width:100%;height:var(--mobile-chat-h);margin:0;
+    box-sizing:border-box;flex:0 0 var(--mobile-chat-h);min-height:0;border:0;border-top:1px solid var(--border-strong);
+    border-radius:0;box-shadow:none;transition:none;
+  }
+  .bottom-dock #chat .chat-head {padding:4px 7px;gap:3px;}
+  .bottom-dock #chat .chat-tabs button {padding-inline:5px;}
+  .bottom-dock #chat .chat-body {min-height:0;overflow:auto;}
+  #chat-mobile-toggle {display:inline-flex;align-items:center;justify-content:center;min-height:26px;margin-inline-start:auto;flex:none;padding:2px 9px;}
+  #chat-mobile-toggle[aria-expanded="true"] {color:var(--accent);border-color:var(--border-accent);}
+}
+
+@media (max-width:680px) {
+  .field-command-deck {--party-tray-height:min(365px,max(120px,calc(100dvh - var(--bottom-dock-h) - 230px)));}
+}
+.field-command-deck .party-tray-content .party-monitor-row {
+  grid-template-columns:22px minmax(0,1fr) minmax(26px,19%);gap:1px 5px;padding:3px 5px;
+}
+.field-command-deck .party-tray-content .party-monitor-row img {width:20px;height:23px;grid-row:span 2;}
+.field-command-deck .party-tray-content .party-monitor-row .status {grid-column:2/-1;white-space:normal;line-height:1.1;}
+.field-command-deck .party-tray-content .party-monitor-row .hp-track {margin:0;min-width:0;}
+.field-command-deck .party-tray-content .party-management {margin-top:0;}
+.field-command-deck .party-tray-content .party-monitor-list {gap:3px;}
+/* Keep disclosures recognizable without the browser's triangle glyph. */
+.field-command-deck .party-tray-content :is(.sc-manage,.tactics-details) > summary {list-style:none;cursor:pointer;}
+.field-command-deck .party-tray-content :is(.sc-manage,.tactics-details) > summary::-webkit-details-marker {display:none;}
+.field-command-deck .party-tray-content :is(.sc-manage,.tactics-details) > summary:hover {text-decoration:underline;}
+/* Desktop charcoal theme uses the same native frame tokens as the top menu. */
+@media (min-width:921px) {
+  :root[data-theme="dark"] .bottom-dock #pane-orders .hub-cluster {
+    background:var(--frame-tray);
+    border-color:var(--frame-rim);
+    box-shadow:inset 0 1px #e5eff522,inset 0 -1px #12182055;
+  }
+  :root[data-theme="dark"] .bottom-dock #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button) {
+    box-shadow:none;
+  }
+  :root[data-theme="dark"] .bottom-dock #pane-orders :is(.deploy-button,#auto-battle[data-active="true"]) {
+    background:var(--frame-tab);
+  }
+  :root[data-theme="dark"] .bottom-dock #pane-orders :is(#auto-battle,#field-hotbar button,.battle-row > button):is(:hover,[aria-expanded="true"]):not(:disabled) {
+    color:#f9fbfc;
+    background:var(--frame-tab);
+    box-shadow:inset 0 1px #eef5fa66,inset 0 -1px #c8dce360;
+  }
+}
