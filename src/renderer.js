@@ -173,7 +173,7 @@ export class Renderer {
     this.fitZoomNow=zoom;this.followId=null;
   }
   resize() {
-    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, this.fixedTowerCamera?1.25:2);
     // A hidden or not-yet-laid-out field must not zero its backing canvas.
     if(r.width<=0||r.height<=0)return;
     this.width = r.width; this.height = r.height; this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
@@ -198,6 +198,8 @@ export class Renderer {
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
     if(this.fixedTowerCamera)this.fitTowerCamera();
+    const expectedDpr=Math.min(globalThis.devicePixelRatio||1,this.fixedTowerCamera?1.25:2);
+    if(this.initialized&&this.dpr!==expectedDpr)this.resize();
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never

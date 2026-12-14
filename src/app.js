@@ -1091,11 +1091,12 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
     if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;reconcileTabVisibility();}
   }
 }
-async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
+async function syncCloudSave(force = false, verifiedMemorySnapshot = null, {fetchImpl,waitForCurrent}={}) {
   if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
-    await cloudSyncing;
+    if(waitForCurrent&&!await waitForCurrent(cloudSyncing))return false;
+    if(!waitForCurrent)await cloudSyncing;
   }
   if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!jobCatchUpReaderReady&&hasJobCatchUp(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (!tavernV1&&hasTavernState(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
@@ -1110,7 +1111,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
       if(!options||(!isProtectedCardSave(keys)&&hasProtectedCardProgress(envelope.state)))return false;
       if(fieldCardPilot&&pendingStagedFieldKills(envelope.state)>0)
         return syncStagedFieldAward({session,keys,envelope,options,sentRevision,verifiedMemorySnapshot});
-      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, ...options });
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, fetchImpl, { codec: negotiatedSaveCodec, ...options });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
       if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;cardSlotEmptyConfirmed=false;await rememberCheckpoint(keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
@@ -2334,28 +2335,75 @@ async function adoptOwnerTowerPilotSave(pilot,cloud){
   checkpointProgress=cloudSaveGuard.revision;cloudCheckpointRevision=checkpointRevision;cloudSaveGuard.confirm(checkpointProgress);
   clearUnconfirmedExit(savedDevice,keys);lastSave=performance.now();$('save-status').textContent='Cloud save confirmed';
 }
+// The account-save deadline applies only to the Tower; other saves retain
+// their normal protocol. Do not start another write while an older one is
+// uncertain. A timeout leaves the account's confirmed checkpoint intact.
+function awaitTowerCheckpoint(work,signal){
+  if(signal.aborted)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const ended=()=>resolve(false);
+    signal.addEventListener('abort',ended,{once:true});
+    Promise.resolve(work).then(result=>resolve(Boolean(result)),()=>resolve(false))
+      .finally(()=>signal.removeEventListener('abort',ended));
+  });
+}
+function towerEntryStatus(message,busy,status=''){
+  const body=$('tower-practice-error'),button=modal.querySelector('[data-tower-launch]');
+  if(body){body.textContent=message;body.dataset.stage=status;}
+  if(!button)return;
+  button.disabled=busy;
+  button.textContent=busy?'Entering…':'Enter Tower';
+  const lobby=modal.querySelector('.tower-lobby');
+  if(lobby){lobby.setAttribute('aria-busy',String(busy));lobby.toggleAttribute('data-entry-pending',busy);}
+}
 async function launchOwnerTowerPilot(pilot,ids,existingFrame=null){
   if(towerPilotLive||!pilot.owner())return;
   towerPilotLobby=null;
   pilot.party=new Set(ids);pilot.previousMap=renderer.mapId;pilot.mapId=renderer.mapId;pilot.nextPulse=0;
   pilot.flow=towerPilotFlow({client:pilot.client,ownerStillCurrent:pilot.owner,
-    flushField:async()=>{
-      if(!pilot.owner()||!persist(undefined,{pilotFinish:true})||!await syncCloudSave(true)||!Number.isSafeInteger(cloudToken))
-        throw Error('The cloud could not confirm your current field save.');
+    flushField:async(action)=>{
+      if(!pilot.owner())throw Error('The Tower account changed.');
+      noteCloudProgress();
+      // A camp-only roster has no running field clock to fold into an entry
+      // snapshot. The server still verifies the confirmed checkpoint.
+      if(action==='start'&&!state.characters.some(c=>c.mapId)&&!cloudSyncing&&cloudReady()&&
+         cloudCheckpointIsCurrent()&&Number.isSafeInteger(cloudToken)&&cloudToken>0){
+        towerEntryStatus('Opening the Tower…',true,'admission');return cloudToken;
+      }
+      const signal=AbortSignal.timeout(8000);
+      const synced=persist(undefined,{pilotFinish:true})&&await syncCloudSave(true,null,{
+        fetchImpl:(input,options)=>fetch(input,{...options,signal}),waitForCurrent:work=>awaitTowerCheckpoint(work,signal)});
+      if(!synced||!Number.isSafeInteger(cloudToken))
+        throw Error('The cloud save could not be confirmed. Retry from this lobby.');
+      if(action==='start')towerEntryStatus('Opening the Tower…',true,'admission');
       return cloudToken;
     },
-    readCloud:()=>cloudGetSave(getApiBase(),pilot.session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
+    readCloud:()=>{
+      const signal=AbortSignal.timeout(8000);
+      return cloudGetSave(getApiBase(),pilot.session.token,1,(input,options)=>fetch(input,{...options,signal}),
+        {checkpoint:true,cardSaveProtocol:2,...carryWire()});
+    },
     adoptSnapshot:cloud=>adoptOwnerTowerPilotSave(pilot,cloud)});
   towerPilotLive=pilot;pilot.busy=true;
   const mode=existingFrame?.mode??$('tower-mode')?.value,floor=existingFrame?.floor??Number($('tower-start-floor')?.value);
   try{
     selected=new Set(ids);
     if(existingFrame)acceptOwnerTowerPilotFrame(pilot,existingFrame);
-    else await pilot.flow.start({mode,floor,party:ids});
+    else{
+      towerEntryStatus('Checking your cloud save…',true,'save');
+      // Paint the acknowledgement before serializing a large save.
+      await new Promise(resolve=>setTimeout(resolve,40));
+      await pilot.flow.start({mode,floor,party:ids});
+    }
     if(towerPilotLive!==pilot)return;
+
+    towerEntryStatus('',false);
     mountTowerControls();closeModal();renderTowerControls();
   }catch(e){
-    if(towerPilotLive===pilot){towerPilotLive=null;towerPilotLobby=pilot;const out=$('tower-practice-error');if(out)out.textContent=e.message;}
+    if(towerPilotLive===pilot){
+      towerPilotLive=null;towerPilotLobby=pilot;
+      towerEntryStatus(e.name==='TimeoutError'?'Tower entry took too long. Retry from this lobby.':e.message,false,'retry');
+    }
   }finally{pilot.busy=false;if(towerPilotLive===pilot)renderTowerControls();}
 }
 function startTowerWalk(session,characters,hall,kind){
@@ -2388,7 +2436,10 @@ function acceptOwnerTowerPilotFrame(pilot,f){
   if([...authoritativeParty].some(id=>!pilot.party.has(id))||authoritativeParty.size!==pilot.party.size)
     selected=new Set(authoritativeParty);
   pilot.party=authoritativeParty;
-  pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;
+  const previous=pilot.frame,received=performance.now();
+  if(!previous||f.attemptId!==previous.attemptId||f.floor!==previous.floor||f.phase!==previous.phase||f.step!==previous.step)
+    pilot.lastStepAt=received;
+  pilot.frame=f;pilot.view=projected.view;pilot.mapId=projected.mapId;pilot.lastFrameAt=received;
   if(changed){
     loadTowerSprites({run:{encounter:towerEncounter(f.floor,f.mode,f.week)}});
     switchMap(pilot.mapId);
@@ -2406,13 +2457,16 @@ function renderOwnerTowerPilotControls(el){
   el.querySelector('[data-tower-progress]').textContent='Wave '+(f.wave+1)+' / '+f.waves+(f.phase==='combat'?' · '+f.remaining+' left':'');
   const message=(p.stairWalk?.walk.kind==='entry'?'Your party is entering the chamber.':p.stairWalk?'The gate is open. Ascending to the next floor.':p.status)??(f.warning?.label?f.warning.label+' · '+Math.ceil(f.warning.remaining)+'s':
     ({ready:'Ready when your party is.',countdown:'Starting in '+Math.ceil(f.timer)+'s',warning:'Next wave in '+Math.ceil(f.timer)+'s',
-      cleared:'Floor cleared. Confirm the cloud reward before continuing.',wipe:'Party defeated. Leave the Tower, then use Revive or Recover on the roster.'}[f.phase]??''));
+      cleared:'Floor cleared. Choose Collect & continue to save the reward and climb.',wipe:'Party defeated. Leave the Tower, then use Revive or Recover on the roster.'}[f.phase]??''));
   const alert=el.querySelector('[data-tower-alert]');
   if(alert.textContent!==message)alert.textContent=message;
   alert.hidden=!message;
   const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
   ready.hidden=f.phase!=='ready';next.hidden=f.phase!=='cleared';next.textContent='Collect & continue';
   ready.disabled=next.disabled=Boolean(p.busy||p.stairWalk||mapTransition||p.restartNeeded);
+  const reconnect=el.querySelector('[data-tower-reconnect]');
+  reconnect.hidden=!p.reconnectNeeded||Boolean(p.restartNeeded);
+  reconnect.disabled=Boolean(p.busy);
   leave.textContent=p.restartNeeded?'Reload Tower':'Leave Tower';
   leave.disabled=Boolean(p.busy);
 }
@@ -2428,7 +2482,12 @@ async function ownerTowerPilotAction(action){
   if(p.restartNeeded){if(action==='leave')location.reload();return;}
   p.busy=true;p.status='Confirming with the Tower server…';renderTowerControls();
   try{
-    if(action==='ready'){
+    if(action==='reconnect'){
+      const r=await p.client.progress();
+      if(!r.ok)throw Error('The Tower server is still unavailable. Try reconnecting again.');
+      if(!r.frame){p.restartNeeded=true;p.status='The fight is no longer active. Reload to restore your confirmed save.';return;}
+      p.client.markVisibilityChange();p.drawStopped=false;p.reconnectNeeded=false;p.failedFrames=0;p.nextPulse=0;p.lastStepAt=performance.now();
+    }else if(action==='ready'){
       const r=await p.client.ready();if(!r.ok)throw Error(r.reason??'Could not ready the party.');
     }else if(action==='next'){
       const receipt=await p.flow.settle();
@@ -2450,9 +2509,9 @@ async function ownerTowerPilotAction(action){
   finally{p.busy=false;if(towerPilotLive===p)renderTowerControls();}
 }
 function drawOwnerTowerPilot(now){
-  const p=towerPilotLive,elapsed=Math.max(0,Math.min((now-lastTime)/1000,.25));lastTime=now;
+  const p=towerPilotLive,wall=Math.max(0,(now-lastTime)/1000),elapsed=Math.min(wall,.25);lastTime=now;
   if((!p.frame||!p.view)||!p.owner()){accumulator=0;return;}
-  tickTowerWalk(p,elapsed);
+  tickTowerWalk(p,Math.min(wall,2.5));
   accumulator+=elapsed;
   // Only unrelated field actors are advanced locally during the rewarded run.
   if(!p.busy&&state.characters.some(c=>c.mapId&&!p.party.has(c.id))){
@@ -2460,26 +2519,52 @@ function drawOwnerTowerPilot(now){
     while(accumulator>=STEP){tick(state,STEP,{isolatedMap:p.mapId,isolatedIds:p.party});accumulator-=STEP;}
     if(farmProgressKey(state)!==before)noteCloudProgress();
   }else accumulator=0;
+  const activeFrame=['countdown','warning','combat'].includes(p.frame.phase);
+  if(activeFrame&&!p.busy&&!p.reconnectNeeded&&!p.restartNeeded&&now-(p.lastStepAt??now)>6500){
+    p.reconnectNeeded=true;p.status='Battle progress stopped. Reconnect to resume the current floor.';
+    renderTowerControls();
+  }
   if(p.pulsing&&!p.busy&&now-p.pulseBegan>=1800&&!p.status){
     p.status='Waiting for the Tower connection…';renderTowerControls();
   }
-  if(!p.busy&&!p.pulsing&&!p.restartNeeded&&now>=p.nextPulse&&['countdown','warning','combat'].includes(p.frame.phase)){
+  if(!p.busy&&!p.pulsing&&!p.restartNeeded&&!p.reconnectNeeded&&now>=p.nextPulse&&activeFrame){
     p.pulsing=true;p.pulseBegan=now;p.nextPulse=now+350;
     void p.client.pulse().then(r=>{
       if(towerPilotLive!==p||r?.paused)return;
-      if(r?.ok||r?.conflict)p.status=null;
+      if(r?.ok||r?.conflict){if(!p.reconnectNeeded)p.status=null;p.failedFrames=0;}
       else if(r?.reason==='no-active-tower'){
         p.restartNeeded=true;p.status='The Tower session ended. Reopen the last confirmed save to continue.';
-      }else p.status='Reconnecting to the Tower server…';
+      }else{
+        p.failedFrames=(p.failedFrames??0)+1;
+        if(p.failedFrames>=3)p.reconnectNeeded=true;
+        if(p.reconnectNeeded)p.status='The battle stopped responding. Reconnect to resume from the server.';
+        else p.status='Waiting for the Tower server…';
+      }
       renderTowerControls();
     }).catch(()=>{
-      if(towerPilotLive===p){p.status='Reconnecting to the Tower server…';renderTowerControls();}
+      if(towerPilotLive===p){
+        p.failedFrames=(p.failedFrames??0)+1;
+        if(p.failedFrames>=3)p.reconnectNeeded=true;
+        p.status=p.reconnectNeeded?'The battle stopped responding. Reconnect to resume from the server.':'Waiting for the Tower server…';
+        renderTowerControls();
+      }
     }).finally(()=>{p.pulsing=false;});
   }
-  renderer.capturePositions(p.view);
-  renderer.draw(p.view,selected,hovered,Math.min(.1,accumulator),null,elapsed);
-  if(!mapTransition)combatAudio.observe(p.view,renderer.mapId);
-  if(now-lastMinimap>=100){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
+  if(!p.drawStopped&&(p.drawAt===undefined||now>=p.drawAt)){
+    p.drawAt=now+32;
+    try{
+      renderer.capturePositions(p.view);
+      const age=Math.max(0,Math.min(.12,(now-(p.lastFrameAt??now))/1000));
+      renderer.draw(p.view,selected,hovered,age,null,elapsed);
+      if(!mapTransition&&p.audioView!==p.view){p.audioView=p.view;combatAudio.observe(p.view,renderer.mapId);}
+      if(now-lastMinimap>=220){renderer.drawMinimap($('minimap'),p.view,selected);lastMinimap=now;}
+    }catch(error){
+      console.error('Tower presentation stopped',error);
+      p.drawStopped=true;p.reconnectNeeded=true;
+      p.status='Tower display stopped. Reconnect to recover the battle.';
+      renderTowerControls();
+    }
+  }
   revealTowerRoom(now);
 }
 function revealTowerRoom(now){
@@ -2500,7 +2585,7 @@ function mountTowerControls(){
   bar.innerHTML=`<header><span class="tower-control-kicker">CHALLENGER TRIAL</span><strong data-tower-title></strong></header>
     <div class="tower-control-status"><p data-tower-progress></p><p data-tower-alert role="status" aria-atomic="true"></p></div>
     <div class="tower-live-actions">
-      <div class="tower-primary-actions"><button data-tower-ready>Ready</button><button data-tower-next hidden>Next floor</button></div>
+      <div class="tower-primary-actions"><button data-tower-ready>Ready</button><button data-tower-next hidden>Next floor</button><button data-tower-reconnect hidden>Reconnect</button></div>
       <div class="tower-secondary-actions"><button data-tower-fullscreen aria-pressed="false">Full screen</button><button data-tower-exit>Leave Tower</button></div>
     </div>`;
   $('battlefield').closest('.battlefield').append(bar);
@@ -5486,7 +5571,7 @@ function markBackgroundCheckpoint(now) {
 function reconcileTabVisibility() {
   if(!ready||!state||!writable)return;
   if(towerPilotLive||towerLive){
-    towerPilotLive?.client.markVisibilityChange();
+    if(towerPilotLive){towerPilotLive.client.markVisibilityChange();towerPilotLive.lastStepAt=performance.now();}
     lastTime=performance.now();accumulator=0;return;
   }
   if(soloActive)return;
@@ -6240,6 +6325,7 @@ document.addEventListener('click', event => {
   if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  if(event.target.closest('[data-tower-reconnect]')&&towerPilotLive){void ownerTowerPilotAction('reconnect');return;}
   if(event.target.closest('[data-tower-ready]')&&towerPilotLive){void ownerTowerPilotAction('ready');return;}
   if(event.target.closest('[data-tower-next]')&&towerPilotLive){void ownerTowerPilotAction('next');return;}
   if(event.target.closest('[data-tower-exit]')&&towerPilotLive){void ownerTowerPilotAction('leave');return;}

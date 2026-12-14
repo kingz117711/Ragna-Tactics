@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {Miniflare} from 'miniflare';
-import {addGearToBag,autoAllocationPlan,command,createGame,stats} from '../../src/sim.js';
+import {addGearToBag,autoAllocationPlan,character,command,createGame,stats} from '../../src/sim.js';
 import {defaultSkills} from '../../src/data.js';
 import {encodeSave} from '../../src/persistence.js';
 import {ENCHANT_MATERIAL} from '../../src/gear-enchant-rules.js';
@@ -9,12 +9,14 @@ import worker,{readStoredEnvelope} from '../../cloudflare/worker.js';
 import {createOwnerTowerRuntime} from '../../cloudflare/tower/owner-runtime.js';
 import {towerCloudSaveAdapter} from '../../cloudflare/tower/save-adapter.js';
 
-test('Tower owner test uses the real browser battle and adopts its signed-in Dust receipt',async({page})=>{
+for(const stalled of [false,true])test(stalled
+ ? 'five Tower adventurers reconnect after transient battle failures and still receive one Dust receipt'
+ : 'Tower owner test uses the real browser battle and adopts its signed-in Dust receipt',async({page})=>{
  test.setTimeout(140000);
  const width=Number(process.env.TOWER_PILOT_WIDTH||1080);
- const serverGap=Number(process.env.TOWER_TEST_FRAME_MS||1000);
+ const serverGap=Number(process.env.TOWER_TEST_FRAME_MS||(stalled?2400:1000));
  await page.setViewportSize({width,height:width<681?844:720});
- await page.emulateMedia({reducedMotion:'reduce'});
+ await page.emulateMedia({reducedMotion:stalled?'no-preference':'reduce'});
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("synthetic pilot")}}',d1Databases:{DB:'tower-browser-pilot'}});
  const errors=[]; page.on('pageerror',e=>{if(errors.length<8)console.log('pilot pageerror:',e.stack);if(errors.length<20)errors.push(e.message);});
  try{
@@ -35,16 +37,34 @@ test('Tower owner test uses the real browser battle and adopts its signed-in Dus
   const bow=addGearToBag(game,'glorious_hunter_bow_1743');bow.refine=20;
   expect(command(game,{type:'gear-equip',slot:'weapon',item:bow.itemId,uid:bow.uid,ids:[c.id]})).toBeNull();
   c.tactics.autoSkill=true;c.hp=stats(c).hp;c.sp=stats(c).sp;
+  if(stalled){
+    const jobs=['runeKnight','ranger','archBishop','warlock','royalGuard'];
+    game.characters=jobs.map((job,i)=>{
+      if(i===1){c.id='c2';return c;}
+      const characterId='c'+(i+1), unit=character(characterId,'Test '+characterId,'m');
+      unit.job=job;unit.level=150;unit.jobLevel=50;Object.assign(unit,defaultSkills(job));unit.attributes=autoAllocationPlan(unit);
+      unit.tactics.autoSkill=true;unit.hp=stats(unit).hp;unit.sp=stats(unit).sp;return unit;
+    });
+    // The recruited Ranger was formerly c1. Equipment instances are carried
+    // by the character itself, and the new shared group owns no external ID.
+    game.milestones.legacyRosterLimit=5;game.milestones.expeditionStep=6;
+    expect(command(game,{type:'party',ids:game.characters.map(u=>u.id),name:'Test group'})).toBeNull();
+  }
   const at=Date.now();
   await db.prepare('INSERT INTO saves(user_id,slot,envelope,saved_at,updated_at) VALUES(?,1,?,?,1)')
    .bind(owner,'rt-card-v7:'+encodeSave(game,at),at).run();
-  let runtime,now=at,pulses=0,clearReceipts=0;
+  let runtime,now=at,pulses=0,clearReceipts=0,failed=0;
   env.TOWER_OWNER={idFromName:key=>key,get:id=>({async fetch(_url,request){
     expect(id).toBe('tower-v1-owner:'+owner);
     const msg=JSON.parse(request.body);
     runtime??=createOwnerTowerRuntime({db,owner,rewardSecret:'synthetic component only',clock:()=>now,
       saveAdapter:towerCloudSaveAdapter({readEnvelope:readStoredEnvelope,capabilities:msg.readers})});
-    if(msg.action==='frame'){pulses++;now+=serverGap;} else console.log('pilot RPC',msg.action);
+    if(msg.action==='frame'){
+      pulses++;now+=serverGap;
+      if(stalled&&pulses>=4&&failed<3){
+        failed++;return Response.json({ok:false,reason:'simulated interruption'},{status:503});
+      }
+    }else console.log('pilot RPC',msg.action);
     const out=await runtime.call(msg.action,msg.payload);
     if(msg.action==='frame'&&pulses%5===0)console.log('pilot pulse',pulses,out.frame?.phase,out.frame?.step,out.frame?.remaining);
     if(msg.action==='settle'&&out.ok&&!out.replayed)clearReceipts++;
@@ -66,11 +86,19 @@ test('Tower owner test uses the real browser battle and adopts its signed-in Dus
   await page.locator('[data-tower-practice]:visible').click();
   await expect(page.locator('#modal')).toContainText('Owner live test');console.log('owner lobby opened');
   await page.locator('#tower-mode').selectOption('endless');
-  await page.locator('[data-tower-character][value="c2"]').uncheck();
+  if(stalled)await expect(page.locator('[data-tower-character]:checked')).toHaveCount(5);
+  else await page.locator('[data-tower-character][value="c2"]').uncheck();
   await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
   const controls=page.locator('#tower-live-controls');
   await expect(controls).toContainText('Infinite Tower · Floor 1',{timeout:15000});console.log('tower floor rendered');
   await controls.getByRole('button',{name:'Ready'}).click();
+  if(stalled){
+    const reconnect=controls.getByRole('button',{name:'Reconnect',exact:true});
+    await expect(reconnect).toBeEnabled({timeout:30000});
+    await expect(controls.getByRole('button',{name:'Leave Tower',exact:true})).toBeEnabled();
+    await reconnect.click();
+    await expect(reconnect).toBeHidden();
+  }
   await expect(controls.getByRole('button',{name:'Collect & continue'})).toBeEnabled({timeout:70000});console.log('tower floor cleared');
   await controls.getByRole('button',{name:'Collect & continue'}).click();
   await expect(controls).toContainText('Infinite Tower · Floor 2',{timeout:15000});
