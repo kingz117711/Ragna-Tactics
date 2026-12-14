@@ -1,0 +1,35 @@
+import '../src/challenger-tower/fight.js';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Renderer,fitZoom,project} from '../src/renderer.js';
+import {towerBattleCamera} from '../src/challenger-tower/camera.js';
+import {halls,towerLayout} from '../src/challenger-tower/layout.js';
+
+test('Tower field perspective matches the authored floor and inverse picks across chambers',()=>{
+ for(const hall of Object.keys(halls)){
+  const mapId='challenger-'+hall, layout=towerLayout(hall), tower=towerBattleCamera();
+  for(const [width,height] of [[310,500],[980,650]]){
+   const zoom=fitZoom(mapId,width,height);
+   const r=Object.assign(Object.create(Renderer.prototype),{mapId,width,height,
+    camera:{x:0,y:-90+20/zoom,zoom},shake:0,fieldArt:{current:{id:mapId,towerCamera:tower,towerModel:{}}}});
+   for(const point of Object.values(layout.anchors).flat()){
+    const p=tower.project(point), q=r.surface(point.x,point.y), screen=r.screen(point), back=r.world(screen.x,screen.y);
+    assert.deepEqual(q,{x:p.x-800,y:p.y-tower.cy});
+    assert.ok(Math.hypot(point.x-back.x,point.y-back.y)<1e-8);
+    assert.ok(screen.x>=0&&screen.x<=width&&screen.y>=0&&screen.y<=height);
+   }
+   const pt=layout.anchors.party[0];
+   const {scale,offX,offY}=r.minimapTransform({width:220,height:180}), q=project(pt.x,pt.y);
+   const back=r.minimapToWorld({width:220,height:180},offX+q.x*scale,offY+q.y*scale);
+   assert.ok(Math.hypot(back.x-pt.x,back.y-pt.y)<1e-8);
+   const mark=r.minimapCharacterAt({width:220,height:180},offX+q.x*scale,offY+q.y*scale,
+     {characters:[{...pt,mapId,id:'athlete'}]});
+   assert.equal(mark?.id,'athlete');
+   // If WebGL is unavailable there is only the 2D floor texture; keep its picks.
+   r.fieldArt.current.towerModel=null;
+   assert.deepEqual(r.surface(pt.x,pt.y),q);
+   const floor=r.surfaceInverse(q.x,q.y);
+   assert.ok(Math.hypot(floor.x-pt.x,floor.y-pt.y)<1e-8);
+  }
+ }
+});

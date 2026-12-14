@@ -7,18 +7,24 @@ for (const width of [320,390,430,680,920,1440]) test('Map Data and the Tavern st
  await page.route('https://**',r=>r.abort());
  await page.goto('/?skip-login=1&tavern-preview=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:35000});
- const tavern=page.locator('#tavern-button'),map=page.locator('#current-map-intel');
+ const mobile=width<=680;
+ const tavern=page.locator(mobile?'#field-hud-nav [data-action="open-tavern"]':'#tavern-button'),map=page.locator('#current-map-intel');
+ await expect(page.locator(mobile?'#tavern-button':'#field-hud-nav [data-action="open-tavern"]')).toBeHidden();
  await expect(tavern).toBeVisible();
  await expect(map).toBeVisible();
- const boxes=await page.evaluate(()=>{
+ const boxes=await page.evaluate(mobile=>{
   const bounds=q=>JSON.parse(JSON.stringify(document.querySelector(q).getBoundingClientRect()));
   const nav=bounds('.navigator-panel'),bar=bounds('#expedition-sidebar');
-  const top=bounds('.topbar'), tavern=bounds('#tavern-button'), map=bounds('#current-map-intel');
+  const target=mobile?'#field-hud-nav [data-action="open-tavern"]':'#tavern-button';
+  const top=bounds('.topbar'), tavern=bounds(target), map=bounds('#current-map-intel');
+  const atTavern=document.elementFromPoint(tavern.x+tavern.width/2,tavern.y+tavern.height/2);
+  const nextToMerchant=!mobile||document.querySelector('#field-hud-nav [data-hub-tab="merchant"]').nextElementSibling===document.querySelector(target);
   const hit=r=>document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')?.id;
-  return {nav,bar,top,tavern,map,tavernHit:hit(tavern),mapHit:hit(map)};
- });
+  return {nav,bar,top,tavern,map,tavernHit:document.querySelector(target).contains(atTavern),nextToMerchant,mapHit:hit(map)};
+ },mobile);
  if(width<=680)expect(boxes.nav.y).toBeGreaterThanOrEqual(boxes.bar.bottom);
- expect(boxes.tavernHit).toBe('tavern-button');
+ expect(boxes.tavernHit).toBe(true);
+ expect(boxes.nextToMerchant).toBe(true);
  expect(boxes.mapHit).toBe('current-map-intel');
  await map.click({timeout:7000});
  await expect(page.locator('#modal[data-page="map-intel"]')).toBeVisible();

@@ -24,9 +24,11 @@ export function hudButtons(activePage,{field=false}={}) {
     const button=([page,label,secondary])=>
       `<button type="button" class="text-button${secondary?' hud-wide':''}" data-hub-tab="${page}">${label}</button>`;
     return `<div class="hub-cluster hud-main-cluster" role="group" aria-label="Main tabs">${fieldRoutes.map(button).join('')}
-      <button type="button" class="text-button" data-action="open-tavern" aria-controls="tavern-map" hidden>Tavern</button>${more(false)}
+      ${more(false)}
     </div><div class="hub-cluster hud-shop-cluster" role="group" aria-label="Shop and supplies">
       ${[['supplies','Supplies'],['merchant','Merchant']].map(button).join('')}
+      <button type="button" class="text-button" data-tower-practice aria-haspopup="dialog">Tower</button>
+      <button type="button" class="text-button" data-action="open-tavern" aria-controls="tavern-map" hidden>Tavern</button>
     </div>`;
   }
   const active=hudGroup(activePage)?.id;

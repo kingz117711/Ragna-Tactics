@@ -82,6 +82,7 @@ import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, 
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
+import { createTabAwayClock } from './tab-away-clock.js';
 import { protectedBackup, SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave, MAX_SAVE_CHARACTERS, isSaveStorageQuotaError } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
@@ -118,6 +119,7 @@ const number = value => Math.floor(value).toLocaleString();
 const formatHp = value => Math.ceil(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let towerLive=null;
+let towerOwnsFullscreen=false;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let fieldAwardFreeze=null;
@@ -127,9 +129,10 @@ const supportsSaveCheckpoint=profile=>profile?.saveCheckpointProtocol===1||profi
 const cloudReviewFetch=(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(12000)});
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
 let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
-let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+let hovered = null, orderMode = null, coachDismissed = false, saveError = false;
+const tabAway = createTabAwayClock(OFFLINE_CAP * 1000);
 let selectedMonster = null;
-let hiddenBudget = 0, resumeJob = false, resumeRetry = false, resumeScenePending = false;
+let resumeJob = false, resumeRetry = false, resumeScenePending = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let ownerMonitorSession = null, disposeOwnerMonitor = null;
@@ -164,7 +167,7 @@ let activeMapRegion = null, mapRegionOpener = null;
 // client-side opt-in — gmEnabled mirrors session.isGm.
 let gmEnabled = false;
 const DISPLAY_KEY = 'ragna-tactics-display';
-const mapPreview=id=>MAPS[id]?.importedSource?`/assets/imported-maps/${id}/preview.webp`:`/assets/world-art/${id}/preview.webp`;
+const mapPreview=id=>MAPS[id]?.towerInstance?'/assets/world-art/thanatos-tower/preview.webp':MAPS[id]?.importedSource?`/assets/imported-maps/${id}/preview.webp`:`/assets/world-art/${id}/preview.webp`;
 function readDisplaySettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(DISPLAY_KEY));
@@ -434,14 +437,14 @@ modal.addEventListener('pointerdown',event => {
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
   if(event.target.id==='tower-mode'){
-    const mode=event.target.value,week=towerWeek(Date.now());
-    const best=mode==='endless'?(state.milestones.towerEndlessBest??0):(state.milestones.towerWeekly?.week===week?state.milestones.towerWeekly.best:0);
+    const mode=event.target.value;
+    const best=mode==='endless'?(state.milestones.towerEndlessBest??0):(state.milestones.towerWeekly?.best??0);
     const checkpoint=mode==='regular'&&best===100?96:resumeFloor(best,mode);
     // Avoid rendering an unbounded list for very deep Infinite progress.
     const first=Math.max(1,checkpoint-95),floors=Array.from({length:Math.floor((checkpoint-first)/5)+1},(_,i)=>first+i*5);
     if(first>1)floors.unshift(1);
     $('tower-start-floor').innerHTML=floors.map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
-    $('tower-mode-progress').textContent=`${mode==='endless'?'Infinite best':'Weekly best'}: ${best}`;
+    $('tower-mode-progress').textContent=`${mode==='endless'?'Infinite best':'Regular best'}: ${best}`;
     return;
   }
 
@@ -671,7 +674,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
   if(asyncCardMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
   if(releaseSaving||fieldAwardFreeze) return false;
-  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || tabAway.pending || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   if(cmd.type==='promote'&&!jobCatchUpReady()){
@@ -741,7 +744,7 @@ function persist(checkpoint,{soloFinish=false}={}) {
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
   try {
-    saveGame(localStorage, towerSaveProjection(state), (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
+    saveGame(localStorage, towerSaveProjection(state), (typeof checkpoint === 'number' ? checkpoint : tabAway.checkpoint) ?? Date.now(), currentKeys);
     saveError = false;
     checkpointRevision++;
     checkpointProgress = cloudSaveGuard.revision;
@@ -870,7 +873,7 @@ async function commitCardChange(cmd) {
     releaseSaving=false;
     cardCommitPending=false;
     modal.removeAttribute('aria-busy');
-    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+    reconcileTabVisibility();
   }
 }
 // Hold the click lock from the first synchronous turn, including the
@@ -982,7 +985,7 @@ async function commitForgeEnchant(uid, action) {
     }
   }finally{
     cardCommitPending=false;modal.removeAttribute('aria-busy');saved.release?.();
-    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+    reconcileTabVisibility();
   }
 }
 function cloudCheckpointIsCurrent() {
@@ -1073,7 +1076,7 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
     }
     return false;
   }finally{
-    if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;}
+    if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;reconcileTabVisibility();}
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
@@ -1125,7 +1128,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
 // account save or an explicit exit. It is never uploaded for every action.
 function prepareMemoryCloudSnapshot() {
   try {
-    const raw=encodeSave(towerSaveProjection(state),hiddenAt??Date.now());
+    const raw=encodeSave(towerSaveProjection(state),tabAway.checkpoint??Date.now());
     if(raw.length>MAX_SAVE_CHARACTERS)return {reason:'snapshot-too-large'};
     decodeSave(raw);
     checkpointRevision++;
@@ -1612,8 +1615,7 @@ function renderUI() {
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
   const tavernAvailable=canEnterTavern();
   $('tavern-button').hidden=!tavernAvailable;
-  const tavernShortcut=$('field-hud-nav').querySelector('[data-action="open-tavern"]');
-  if(tavernShortcut)tavernShortcut.hidden=!tavernAvailable;
+  for(const shortcut of $('field-hud-nav').querySelectorAll('[data-action="open-tavern"]'))shortcut.hidden=!tavernAvailable;
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
@@ -1789,7 +1791,7 @@ function renderInspector(units) {
       + `<div class="detail-row"><span>Potions</span><strong>${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
       + tacticsMarkup(c)
-      + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
+      + `<div class="detail-actions"><button data-action="sheet">Character sheet</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
       + `<p class="tiny muted">${st.skill} · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? `${c.cooldown.toFixed(1)}s cooldown` : 'ready'}</p>`;
 
   }
@@ -1821,13 +1823,26 @@ function partyMonitor(units) {
     }).join('')}</div>`;
 }
 // Orders and the party monitor share the command deck; the deck remembers which is open.
+const partyTray=$('pane-party');
+if(typeof ResizeObserver==='function') {
+  new ResizeObserver(()=>{
+    partyTray.closest('.command-deck').style.setProperty('--party-tray-measured',partyTray.offsetHeight+'px');
+  }).observe(partyTray);
+}
 function renderCommandDeck() {
-  for (const tab of document.querySelectorAll('[data-command-tab]')) {
-    const on = tab.dataset.commandTab === commandTab;
-    tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
-  }
-  $('pane-orders').hidden = commandTab !== 'orders';
-  $('pane-party').hidden = commandTab !== 'party';
+  const open=commandTab==='party', trigger=$('tab-party'), tray=$('pane-party');
+  trigger.closest('.command-deck').dataset.partyOpen=String(open);
+  trigger.setAttribute('aria-expanded',String(open));
+  tray.inert=!open;
+  tray.setAttribute('aria-hidden',String(!open));
+  const onMap=Boolean(ready&&renderer&&selectedCharacters().some(c=>c.mapId===renderer.mapId&&c.hp>0&&c.status!=='down'&&c.order!=='retreat'));
+  $('auto-battle').disabled=!onMap;
+  $('pane-orders').querySelector('[data-action="retreat"]').disabled=!onMap;
+}
+function closePartyTray({restoreFocus=false}={}) {
+  if(commandTab!=='party')return;
+  if(restoreFocus||$('pane-party').contains(document.activeElement))$('tab-party').focus({preventScroll:true});
+  commandTab='orders';renderCommandDeck();
 }
 // A new party takes its name and members in one step. The first checked adventurer leads.
 function partyCreate() {
@@ -1836,7 +1851,7 @@ function partyCreate() {
   if (free.length < 2) return toast('Two adventurers who are not in a party yet are needed.');
   showModal('Name your party.', `<p>Choose the members who travel together. A party stays on your roster, with its name and members, until you disband it.</p>`
     + `<form id="party-form"><label class="form-label" for="party-name">Party name</label><input id="party-name" name="name" type="text" maxlength="20" placeholder="Morning hunt"><fieldset class="party-picker"><legend>Members · first checked leads</legend>${free.map(c => `<label class="party-pick"><input type="checkbox" name="member" value="${c.id}" ${selected.has(c.id) ? 'checked' : ''}><span><strong>${esc(c.name)}</strong> · ${JOBS[c.job].name} · ${c.mapId ? esc(MAPS[c.mapId].name) : 'Town'}</span></label>`).join('')}</fieldset>${modalError}`
-    + `<div class="modal-footer"><span>Party members deploy together from the Party section.</span><button class="primary" type="submit">Form party <span>↗</span></button></div></form>`, 'PARTY');
+    + `<div class="modal-footer"><span>Party members deploy together from the Party section.</span><button class="primary" type="submit">Form party</button></div></form>`, 'PARTY');
   $('party-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), ids = data.getAll('member');
@@ -2237,7 +2252,7 @@ function guildPanel({expeditions=false}={}) {
     : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Your roster has completed every expedition stage.</p></div>';
 
   if(expeditions){
-    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button><section class="camp-panel"><h3>Challenger Tower</h3><p>Bring your adventurers into the weekly Tower. Other fields keep running; rewards are disabled during the pilot.</p><button data-tower-practice>Choose Tower party</button></section></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
+    showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
   showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
@@ -2245,37 +2260,93 @@ function guildPanel({expeditions=false}={}) {
 // A Tower uses the main world and main controls. An interrupted run returns
 // adventurers to their prior assignments; only validated floor clears persist.
 function towerPracticeParty() {
-  const week=towerWeek(Date.now()),progress=state.milestones.towerWeekly;
-  const best=progress?.week===week?progress.best:0;
+  const best=state.milestones.towerWeekly?.best??0;
   const checkpoint=best===100?96:resumeFloor(best);
   const choices=state.characters.map(c=>{
     const available=c.hp>0&&c.status!=='down'&&c.order!=='retreat';
     return `<label style="display:block;margin:.5em 0"><input type="checkbox" data-tower-character value="${esc(c.id)}" ${available?'checked':'disabled'}> ${esc(c.name)} · ${esc(JOBS[c.job]?.name||c.job)} · Lv.${c.level}${available?'':' · unavailable'}</label>`;
   }).join('');
   const floors=Array.from({length:Math.floor((checkpoint-1)/5)+1},(_,i)=>1+i*5).map(f=>`<option value="${f}" ${f===checkpoint?'selected':''}>Floor ${f}</option>`).join('');
-  showModal('Challenger Tower',`<section class="camp-panel"><p>Weekly best: ${best}/100. Choose one to five living adventurers and an unlocked checkpoint. Your selected adventurers leave their fields during the run; their health and used supplies carry over. Other fields continue. Rewards are disabled.</p><label>Mode <select id="tower-mode"><option value="regular">Weekly</option><option value="endless">Infinite</option></select></label> <label>Start at <select id="tower-start-floor">${floors}</select></label> <span id="tower-mode-progress"></span>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter Tower</button></section>`,'WEEKLY · NO REWARDS');
+  showModal('Challenger Tower',`<section class="camp-panel"><p>Regular best: ${best}/100. Checkpoints carry over when the weekly encounters rotate. Choose one to five living adventurers and an unlocked checkpoint. Your selected adventurers leave their fields during the run; damage and used supplies carry over; recovery in the Tower does not. Other fields continue. Rewards are disabled.</p><label>Mode <select id="tower-mode"><option value="regular">Weekly</option><option value="endless">Infinite</option></select></label> <label>Start at <select id="tower-start-floor">${floors}</select></label> <span id="tower-mode-progress"></span>${choices}<p id="tower-practice-error" role="status"></p><button data-tower-launch>Enter Tower</button></section>`,'WEEKLY · NO REWARDS');
 }
 function loadTowerSprites(fight){
   const kinds=new Set(fight.run.encounter.waves.flat().map(unit=>MONSTERS[unit.kind].sprite));
   for(const id of kinds)void sprites.loadMonster(id).catch(e=>console.error('Tower monster sprite',e));
 }
+function mountTowerControls(){
+  const bar=document.createElement('section');
+  bar.id='tower-live-controls';
+  bar.className='tower-live-controls';
+  bar.setAttribute('aria-label','Tower controls');
+  bar.innerHTML=`<strong data-tower-title></strong>
+    <p data-tower-progress></p><p data-tower-alert role="status" aria-atomic="true"></p>
+    <div class="tower-live-actions">
+      <button data-tower-ready>Ready</button>
+      <button data-tower-next hidden>Next floor</button>
+      <button data-tower-fullscreen aria-pressed="false">Full screen</button>
+      <button data-tower-exit>Leave Tower</button>
+    </div>`;
+  $('battlefield').closest('.battlefield').append(bar);
+}
 function renderTowerControls(){
   const el=$('tower-live-controls');if(!el||!towerLive)return;
   const run=towerLive.fight.run,warning=towerLive.fight.bossPattern?.warning;
-  const marked=warning && ['stack','pursuit'].includes(warning.type) ? state.characters.find(c=>c.id===warning.targetId)?.name : null;
-  const sig=[run.floor,run.phase,Math.ceil(run.timer),warning?.type,marked,Math.ceil(warning?.remaining??0)].join('|');
+  const marked=warning&&['stack','pursuit'].includes(warning.type)?state.characters.find(c=>c.id===warning.targetId)?.name:null;
+  const remaining=run.remaining.length,waves=run.encounter.waves.length;
+  const sig=[run.floor,run.phase,run.wave,remaining,Math.ceil(run.timer),warning?.type,marked,Math.ceil(warning?.remaining??0)].join('|');
   if(el.dataset.signature===sig)return;el.dataset.signature=sig;
-  el.innerHTML=`<strong>${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}</strong> <span>${esc(warning?warning.label:run.phase)}${marked?` · ${esc(marked)}`:''}${warning?` · ${Math.ceil(warning.remaining)}s`:['countdown','warning'].includes(run.phase)?` · ${Math.ceil(run.timer)}s`:''} · no rewards</span> <button data-tower-ready ${run.phase==='ready'?'':'disabled'}>Ready</button> <button data-tower-next ${run.phase==='cleared'?'':'disabled'}>Next floor</button> <button data-tower-exit>Leave Tower</button>`;
+  el.dataset.phase=run.phase;
+  el.querySelector('[data-tower-title]').textContent=`${run.mode==='endless'?'Infinite Tower':'Challenger Tower'} · Floor ${run.floor}`;
+  const progress=run.phase==='combat'
+    ? `In combat · Wave ${run.wave+1}/${waves} · ${remaining} ${remaining===1?'enemy':'enemies'} left`
+    : `Wave ${run.wave+1}/${waves} · ${run.encounter.rank==='mvp'?'MVP floor':run.encounter.rank==='mini'?'Miniboss floor':'Regular floor'}`;
+  el.querySelector('[data-tower-progress]').textContent=progress;
+  const phaseText={ready:'Ready when your party is.',countdown:`Starting in ${Math.ceil(run.timer)}s`,warning:`Next wave in ${Math.ceil(run.timer)}s`,combat:'',cleared:'Floor cleared. The way is open.',complete:'Tower complete. Return to the field when ready.',wipe:'Party defeated. Leave to return to the field.',leave:''};
+  const alert=el.querySelector('[data-tower-alert]');
+  const message=warning?`${warning.label}${marked?` · ${marked}`:''} · ${Math.ceil(warning.remaining)}s`:(phaseText[run.phase]??'');
+  if(alert.textContent!==message)alert.textContent=message;
+  alert.hidden=!message;
+  const ready=el.querySelector('[data-tower-ready]'),next=el.querySelector('[data-tower-next]'),leave=el.querySelector('[data-tower-exit]');
+  const active=document.activeElement;
+  ready.hidden=run.phase!=='ready';next.hidden=run.phase!=='cleared';
+  if((active===ready&&ready.hidden)||(active===next&&next.hidden))leave.focus({preventScroll:true});
+}
+function syncTowerFullscreen(){
+  const active=Boolean(towerLive&&towerOwnsFullscreen&&document.fullscreenElement===document.documentElement);
+  document.body.classList.toggle('tower-fullscreen',active);
+  if(!active&&!document.fullscreenElement)towerOwnsFullscreen=false;
+  const control=$('tower-live-controls')?.querySelector('[data-tower-fullscreen]');
+  if(control){control.textContent=active?'Exit full screen':'Full screen';control.setAttribute('aria-pressed',String(active));}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(towerLive&&renderer){renderer.resize();renderer.fit();}
+  }));
+}
+document.addEventListener('fullscreenchange',()=>{if(towerLive||towerOwnsFullscreen)syncTowerFullscreen();});
+async function toggleTowerFullscreen(){
+  if(!towerLive||!matchMedia('(min-width:921px)').matches)return;
+  if(towerOwnsFullscreen&&document.fullscreenElement){await document.exitFullscreen().catch(()=>{});return;}
+  if(document.fullscreenElement||!document.fullscreenEnabled||!document.documentElement.requestFullscreen){
+    toast('Browser full screen is not available here.');return;
+  }
+  const session=towerLive;towerOwnsFullscreen=true;
+  try{
+    await document.documentElement.requestFullscreen();
+    if(towerLive!==session){await document.exitFullscreen().catch(()=>{});}
+    else syncTowerFullscreen();
+  }catch{towerOwnsFullscreen=false;syncTowerFullscreen();toast('Browser full screen is not available here.');}
 }
 function finishLiveTower(returnToPrevious=true){
   if(!towerLive)return;
   const session=towerLive; towerLive=null;renderer.towerWarning=null;renderer.towerGate=false;
+  document.body.classList.remove('tower-fullscreen');
+  if(towerOwnsFullscreen&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{towerOwnsFullscreen=false;});
+
   endLiveTower(session);$('tower-live-controls')?.remove();
   if(returnToPrevious&&renderer.mapId===session.fight.mapId)switchMap(session.previousMap);
   if(writable&&!document.hidden)persist();
 }
 function launchTowerPractice() {
-  if(towerLive||!ready||!writable||settling||resumeJob||resumeRetry||soloActive||releaseSaving||leaveSaving||fieldAwardFreeze||cardCommitPending||cardCommitNeedsReload||gmGrantBusy||document.hidden){error('Tower entry is unavailable right now.');return;}
+  if(towerLive||!ready||!writable||settling||resumeJob||resumeRetry||tabAway.pending||soloActive||releaseSaving||leaveSaving||fieldAwardFreeze||cardCommitPending||cardCommitNeedsReload||gmGrantBusy||document.hidden){error('Tower entry is unavailable right now.');return;}
   const ids=[...modal.querySelectorAll('[data-tower-character]:checked')].map(el=>el.value);
   const chosen=state.characters.filter(c=>ids.includes(c.id)&&c.hp>0&&c.status!=='down'&&c.order!=='retreat');
   if(!chosen.length||chosen.length>5||chosen.length!==ids.length){$('tower-practice-error').textContent='Select one to five available adventurers.';return;}
@@ -2283,9 +2354,7 @@ function launchTowerPractice() {
     const previousMap=renderer.mapId,week=towerWeek(Date.now()),floor=Number($('tower-start-floor').value),mode=$('tower-mode').value;
     const session=beginLiveTower(state,{party:ids,floor,week,mode,bossHpMultiplier:'template',floorTemplate:true});
     session.previousMap=previousMap;towerLive=session;selected=new Set(ids);
-    const bar=document.createElement('div');bar.id='tower-live-controls';bar.setAttribute('role','region');bar.setAttribute('aria-label','Tower controls');
-    Object.assign(bar.style,{position:'fixed',top:'52px',left:'50%',transform:'translateX(-50%)',zIndex:'90',background:'#201c29eb',padding:'8px',border:'1px solid #b88e58',borderRadius:'5px',display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'});
-    document.body.append(bar);closeModal();loadTowerSprites(session.fight);switchMap(session.fight.mapId);renderTowerControls();persist();
+    mountTowerControls();closeModal();loadTowerSprites(session.fight);switchMap(session.fight.mapId);renderTowerControls();persist();
   } catch(e){$('tower-practice-error').textContent=e.message;}
 }
 // Shared visual frame for the Camp stations. The active redesign keeps the bag,
@@ -3291,7 +3360,11 @@ function renderFieldConsole(c) {
   const deployed = Boolean(c?.mapId && c.hp > 0);
   const onField = deployed && c.mapId === renderer.mapId;
   $('field-console').hidden = !deployed;
-  $('field-hotbar').hidden = !onField;
+  for(const button of $('field-hotbar').querySelectorAll('button')){
+    button.disabled=!onField;
+    if(!onField)button.title='Select one living adventurer on the current map.';
+    else button.removeAttribute('title');
+  }
   if (!deployed) return;
   if (!onField) {
     html('individual-orders',`<span><strong>${esc(c.name)}</strong><small>${worldActivity(c)}</small></span><button data-world-character="${c.id}">Locate in ${MAPS[c.mapId].name} ↗</button>`);
@@ -3950,12 +4023,19 @@ const EXPEDITION_GOALS = [
 ];
 function renderExpeditionGoals() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
+  const goals=$('expedition-goals');
+  const toggle=$('detail-toggle');
+  goals.hidden=toggle.hidden=step===6;
+  if(goals.hidden){
+    document.body.classList.remove('detail-open');
+    toggle.setAttribute('aria-expanded','false');
+    html('expedition-goals','');
+    return;
+  }
   const pips = EXPEDITION_GOALS.map((_, idx) => `<i class="${idx < step ? 'complete' : idx === step ? 'current' : ''}"></i>`).join('');
   const rows = EXPEDITION_GOALS.map((label, index) => `<li class="${index < step ? 'complete' : index === step ? 'current' : ''}"><span>${index < step ? '✓' : index + 1}</span>${label}</li>`).join('');
   const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Hunt in Payon Forest', 'Recruit a Novice'][step];
-  const activeGoal = step < 6
-    ? `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`
-    : '<p class="goals-complete">Your first expedition is complete.</p>';
+  const activeGoal = `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`;
   // Attribute must serialize exactly as innerHTML reads it back, otherwise the
   // 500ms re-render detaches the button under a pending click.
   html('expedition-goals', `<div class="goals-heading"><span class="eyebrow">EXPEDITION GOALS</span><span>${step}/6</span></div><div class="goals-pips" aria-hidden="true">${pips}</div>${activeGoal}<details class="goals-drawer"${goalsExpanded ? ' open=""' : ''}><summary>All 6 expedition steps</summary><ol>${rows}</ol></details>`);
@@ -4657,7 +4737,7 @@ function exportCurrentSave() {
   // pending upload must never prevent downloading the in-memory progress.
   if(!state||settling||resumeJob){toast('Wait for farming catch-up before downloading your backup.');return false;}
   try{
-    download(encodeSave(towerSaveProjection(state),hiddenAt??Date.now()),'ragna-tactics-save.json');
+    download(encodeSave(towerSaveProjection(state),tabAway.checkpoint??Date.now()),'ragna-tactics-save.json');
     toast('Backup download requested. Check your browser downloads.');
     return true;
   }catch{toast('Could not start the backup download. Keep this tab open and try again.');return false;}
@@ -4854,7 +4934,7 @@ async function openCloudReview(){
   cloudResolution=review;
   renderCloudReview(review,'Checking the cloud copy…');
   try {
-    review.rawDevice=encodeSave(towerSaveProjection(state),hiddenAt??Date.now());
+    review.rawDevice=encodeSave(towerSaveProjection(state),tabAway.checkpoint??Date.now());
     review.device=decodeSave(review.rawDevice);
     const profile=await cloudMe(api,session.token,cloudReviewFetch,cardProfileOptions);
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
@@ -4895,7 +4975,7 @@ async function commitCloudReview(){
     },5000);
     if(archived!==true)throw new Error('Could not save both backups.');
     if(cloudResolution!==review||review.session!==currentSession||review.key!==currentKeys||
-       savedProgressKey(state)!==savedProgressKey(review.device.state)){
+       savedProgressKey(towerSaveProjection(state))!==savedProgressKey(review.device.state)){
       throw new Error('Device progress changed. Compare again before replacing the cloud.');
     }
     const api=getApiBase(), session=review.session;
@@ -4921,7 +5001,7 @@ async function commitCloudReview(){
     cloudConflict=false;cloudConflictGuard=true;cloudToken=saved.checkpoint;cloudWriteAllowed=true;cardSaveCapable=review.cardCapable;
     negotiatedSaveCodec=review.codec??null;
     await rememberCheckpoint(currentKeys,cloudToken);
-    latest=savedProgressKey(state)===savedProgressKey(review.device.state);
+    latest=savedProgressKey(towerSaveProjection(state))===savedProgressKey(review.device.state);
     cloudSaveGuard.confirm(coveredProgress);
     if(latest){
       checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
@@ -5179,10 +5259,18 @@ async function settle(elapsed, { activeTab = false, onProgress, beforeApply } = 
   }finally{settling=false;}
 }
 function markBackgroundCheckpoint(now) {
-  if (hiddenAt !== null) return;
-  hiddenAt = now;
-  hiddenBudget = OFFLINE_CAP;
-  persist();
+  if (tabAway.hide(now) && !resumeJob && !releaseSaving) persist();
+}
+function reconcileTabVisibility() {
+  if (!ready || !state || !writable || soloActive) return;
+  // Capture edges even if character state is locked by a cloud mutation.
+  if (document.hidden) { if(towerLive)finishLiveTower(); markBackgroundCheckpoint(Date.now()); return; }
+  tabAway.show(Date.now());
+  if (cardCommitPending || cardCommitNeedsReload || releaseSaving || fieldAwardFreeze) return;
+  if (resumeRetry) {
+    if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry();
+  } else if (resumeJob) showBackgroundProgress();
+  else void resumeHiddenProgress();
 }
 function offerResumeRetry() {
   $('background-progress')?.remove();
@@ -5228,22 +5316,21 @@ function revealBackgroundField() {
     .finished.then(() => status.remove(), () => status.remove());
 }
 async function resumeHiddenProgress() {
-  if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
+  if (!ready || !writable || document.hidden || settling || resumeJob || resumeRetry || !tabAway.pending ||
+      cardCommitPending || cardCommitNeedsReload || releaseSaving || fieldAwardFreeze) return;
   resumeJob = true;
-  let appliedThrough = null, saved = false, veilTimer;
+  let completed = false, veilTimer;
   try {
-    // Snapshot each batch's end before posting it. A second hide/show while the
-    // worker is running never clears this cursor or earns the same time twice.
-    while (!document.hidden && hiddenAt !== null) {
-      const through = Math.max(hiddenAt, Date.now()), elapsed = (through-hiddenAt)/1000;
-      if (elapsed < 2 || hiddenBudget < 2) {
-        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
-        hiddenAt = null;
-        persist(through);
-        saved = true;
-        break;
+    while (!document.hidden && tabAway.pending) {
+      const batch = tabAway.next();
+      const seconds = batch.ms / 1000;
+      if (batch.elapsed >= 2000 && batch.ms < batch.elapsed)
+        hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
+      if (!seconds) {
+        tabAway.complete(batch);
+        completed = true;
+        continue;
       }
-      const seconds = Math.min(elapsed,hiddenBudget);
       const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
       // Do not flash a full cover for normal quick returns. If a second
       // visibility event arrives mid-settlement it may still reveal the veil.
@@ -5253,17 +5340,15 @@ async function resumeHiddenProgress() {
         if (!document.hidden) $('save-status').textContent = 'Catching up on farming…';
         showBackgroundProgress(progress);
       }, ACTIVE_RETURN_VEIL_DELAY_MS);
-      const result = await settle(seconds, { activeTab:true, onProgress:value=>{
+      await settle(seconds, { activeTab:true, onProgress:value=>{
         progress=value;
         if ($('background-progress')) showBackgroundProgress(value);
       } });
       clearTimeout(veilTimer);
       resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
-      if (seconds < elapsed) hiddenNotices.add(`Background catch-up reached the ${OFFLINE_CAP_LABEL} safety limit.`);
-      appliedThrough = through;
-      hiddenAt = through;
-      hiddenBudget = Math.max(0,hiddenBudget - result.seconds);
+      tabAway.complete(batch);
+      completed = true;
     }
   } catch {
     // Do not resume normal ticks/saves on an older state with a new timestamp.
@@ -5271,7 +5356,7 @@ async function resumeHiddenProgress() {
     resumeRetry = true;
   } finally {
     clearTimeout(veilTimer);
-    if (appliedThrough !== null && !saved) persist(appliedThrough);
+    if (completed) persist();
     resumeJob = false;
     lastTime = performance.now(); accumulator = 0;
   }
@@ -5300,10 +5385,7 @@ document.addEventListener('click', event => {
     && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);
   if (activeMapRegion && !event.target.closest('#map-destinations, [data-map-region]') && !clickedWorldGate) closeMapRegion();
   if (!$('auto-popover').hidden && !event.target.closest('#auto-popover, #auto-battle')) closeAutoBattle();
-  if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) {
-    commandTab = 'orders';
-    renderCommandDeck();
-  }
+  if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) closePartyTray();
   if (!state || !ready) return;
   // Skill training, combo slots, and auto-buff slots are reachable from both the Character panel and the Skills modal.
   const slotSelectEl = event.target.closest('[data-select-combo-slot], [data-select-buff-slot]');
@@ -5656,14 +5738,11 @@ document.addEventListener('click', event => {
     if (issue({ type: 'disband', partyId: partyDisband.dataset.partyDisband }, { quiet: true })) toast(`${name} disbanded.`);
     return;
   }
-  const commandTabButton = event.target.closest('[data-command-tab]');
-  if (commandTabButton) {
-    const nextTab = commandTabButton.dataset.commandTab;
-    const resolvedNext = nextTab === 'party' && commandTab === 'party' ? 'orders' : nextTab;
-    const changed = resolvedNext !== commandTab;
-    commandTab = resolvedNext;
-    renderUI();
-    if (changed) animateTabChange($(commandTab === 'party' ? 'pane-party' : 'pane-orders'), commandTab === 'party' ? 1 : -1);
+  const commandTabButton=event.target.closest('[data-command-tab]');
+  if(event.target.closest('[data-close-party-tray]')){closePartyTray({restoreFocus:true});return;}
+  if(commandTabButton){
+    if(commandTab==='party')closePartyTray();
+    else {closeAutoBattle();commandTab='party';renderCommandDeck();}
     return;
   }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
@@ -5936,8 +6015,9 @@ document.addEventListener('click', event => {
     if(towerLive.fight.run.phase==='complete'){renderTowerControls();persist();return;}
     loadTowerSprites(towerLive.fight);switchMap(towerLive.fight.mapId);renderTowerControls();persist();return;
   }
+  if(event.target.closest('[data-tower-fullscreen]')&&towerLive){void toggleTowerFullscreen();return;}
   if(event.target.closest('[data-tower-exit]')&&towerLive){finishLiveTower();return;}
-  if(event.target.closest('[data-tower-practice]')){towerPracticeParty();return;}
+  if(event.target.closest('[data-tower-practice]')){if(ready&&state)towerPracticeParty();return;}
   if(event.target.closest('[data-tower-launch]')){launchTowerPractice();return;}
   const guildLogo = event.target.closest('[data-guild-logo]');
   if (guildLogo && issue({ type: 'guild-logo', logo: guildLogo.dataset.guildLogo || null }, { quiet: true })) { guildPanel(); return; }
@@ -6604,7 +6684,7 @@ $('hunt-here').onclick = () => {
   if (!unit) return toast('Select an adventurer on this field.');
   if (issue({ type: 'rally', mapId: renderer.mapId, ids: selectedCharacters().filter(c => c.mapId === renderer.mapId).map(c => c.id),
     radius: Number(radiusControl.value), point: { x: unit.x, y: unit.y } })) {
-    orderMode = null; renderUI(); document.querySelector('[data-action="rally"]').focus();
+    orderMode = null; renderUI(); document.querySelector('[data-action="rally"]')?.focus();
   }
 };
 // Minimap: click or drag to jump the camera to a world point.
@@ -6784,6 +6864,9 @@ function autoRangePreview() {
   }));
 }
 document.addEventListener('keydown', event => {
+  if(event.key==='Escape' && commandTab==='party' && !modal.open && $('auto-popover').hidden){
+    closePartyTray({restoreFocus:true});event.preventDefault();return;
+  }
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
   if (!ready || modal.open || tavern?.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
       event.target?.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
@@ -6814,12 +6897,7 @@ document.addEventListener('keydown', event => {
 combatAudio.setAttackPlaybackPaused(document.hidden);
 document.addEventListener('visibilitychange', () => {
   combatAudio.setAttackPlaybackPaused(document.hidden);
-  if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
-  if(soloActive)return;
-  if (document.hidden) {if(towerLive)finishLiveTower(); markBackgroundCheckpoint(Date.now());}
-  else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
-  else if (resumeJob) showBackgroundProgress();
-  else void resumeHiddenProgress();
+  reconcileTabVisibility();
 });
 // Reloading a failed sign-in must not stamp a partially replayed save as current.
 window.addEventListener('pagehide', () => { if(ready)persist(); });
@@ -6828,6 +6906,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if(releaseSaving||fieldAwardFreeze||cardCommitNeedsReload){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
+  if (tabAway.pending) { lastTime = now; void resumeHiddenProgress(); return; }
   if(soloActive){
     const active=soloActive;
     const elapsed=Math.max(0,Math.min((now-lastTime)/1000,.25));
@@ -7040,7 +7119,7 @@ async function acquireWriter() {
   });
 }
 function canSaveRelease() {
-  return ready && writable && !settling && !resumeJob && !resumeRetry && !document.hidden;
+  return ready && writable && !settling && !resumeJob && !resumeRetry && !tabAway.pending && !document.hidden;
 }
 async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
   if(cardCommitNeedsReload)return false;
@@ -7187,6 +7266,7 @@ function showLogin(error = '') {
 }
 
 async function enterGame(session, {newRegistration=false} = {}) {
+  tabAway.reset();
   clearOwnerMonitor(); ownerMonitorSession = null;
   stopWorldChat();
   clearAccountChat();
@@ -7580,6 +7660,7 @@ function renderChat() {
   if (!box || !state) return;
   box.dataset.size = chatUi.size;
   box.classList.toggle('minimized', chatUi.minimized);
+  $('chat-mobile-toggle').setAttribute('aria-expanded', String(!chatUi.minimized));
   const restore = $('chat-restore');
   if (restore) restore.hidden = !chatUi.minimized;
   $('chat-size').textContent = 'Size ' + chatUi.size.toUpperCase();
@@ -7648,6 +7729,11 @@ function renderChat() {
   }).join('') : '<p class="tiny muted">Nothing here yet. Drops, whispers and news show up as they happen.</p>');
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
+function toggleDockChat(minimized) {
+  chatUi.minimized = minimized; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
+  if (!minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+}
+$('chat-mobile-toggle').onclick = () => toggleDockChat(!chatUi.minimized);
 $('chat').addEventListener('click', event => {
   if (event.target.closest('[data-open-account-friends]') && accountChatOffered('friends')) {showAccountFriends(); return;}
   if (event.target.closest('[data-open-account-guild]') && accountChatOffered('guild')) {showAccountGuild(); return;}
@@ -7677,13 +7763,12 @@ $('chat').addEventListener('click', event => {
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
   if (event.target.closest('#chat-restore')) {
-    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
-    animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    toggleDockChat(false);
     return;
   }
   if (event.target.closest('#chat-min')) {
-    chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
-    if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    toggleDockChat(!chatUi.minimized);
+    if (chatUi.minimized && matchMedia('(max-width:680px)').matches) $('chat-mobile-toggle').focus();
   }
 });
 $('chat').addEventListener('change', event => {

@@ -97,6 +97,7 @@ const EFFECT_EXTRA = {
 // top tip would otherwise sit just outside the rectangle the sim accepts.
 export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
 export function fitZoom(mapId, width, height) {
+  if (MAPS[mapId]?.towerInstance) return clamp(Math.min((width-16)/1480,(height-20)/846),ZOOM_MIN,ZOOM_MAX);
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
   const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
@@ -187,6 +188,7 @@ export class Renderer {
     this.propOpacity = new WeakMap();
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
+    if (MAPS[this.mapId]?.towerInstance) this.camera.y=-90+20/this.camera.zoom;
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never
@@ -208,12 +210,24 @@ export class Renderer {
     if(this.fieldArt.active?.imported)return this.fieldArt.active.layout.relief;
     return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
   }
+  get towerView() {
+    if(!MAPS[this.mapId]?.towerInstance)return null;
+    const scene=this.fieldArt.current;
+    return scene?.id===this.mapId && scene.towerModel ? scene.towerCamera : null;
+  }
   surface(x, y) {
+    const tower=this.towerView;
+    if(tower){
+      const p=tower.project({x,y});
+      return {x:p.x-800,y:p.y-tower.cy};
+    }
     const p = project(x, y);
     p.y -= elevation(this.groundRelief, x, y);
     return p;
   }
   surfaceInverse(x, y) {
+    const tower=this.towerView;
+    if(tower)return tower.pick(x+800,y+tower.cy);
     const relief = this.groundRelief;
     let point = unproject(x, y);
     if (relief) for (let i = 0; i < 32; i++) {
@@ -776,7 +790,11 @@ export class Renderer {
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
     for(const door of scene?.portals || [])entities.push({door,position:door.at});
-    entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
+    const pickedTowerView=this.towerView;
+    if(pickedTowerView){
+      for(const entity of entities)entity.towerDepth=pickedTowerView.project(entity.position).depth;
+      entities.sort((a,b)=>a.towerDepth-b.towerDepth);
+    }else entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
@@ -1244,7 +1262,8 @@ export class Renderer {
   }
   minimapToWorld(canvas, mx, my) {
     const { scale, offX, offY } = this.minimapTransform(canvas);
-    return this.surfaceInverse((mx - offX) / scale, (my - offY) / scale);
+    const x=(mx-offX)/scale,y=(my-offY)/scale;
+    return MAPS[this.mapId]?.towerInstance ? unproject(x,y) : this.surfaceInverse(x,y);
   }
   // Hit-test a minimap click against roster markers so any adventurer on the
   // field can be jumped to directly. Returns the character or null.
@@ -1253,29 +1272,34 @@ export class Renderer {
     let nearest = null, best = 9;
     for (const c of s.characters) {
       if (c.mapId !== this.mapId) continue;
-      const q = this.surface(c.x, c.y);
+      const q = MAPS[this.mapId]?.towerInstance ? project(c.x,c.y) : this.surface(c.x,c.y);
       const d = Math.hypot(mx - (offX + q.x * scale), my - (offY + q.y * scale));
       if (d < best) { best = d; nearest = c; }
     }
     return nearest;
   }
-  floorOutline() {
+  floorOutline({minimap=false}={}) {
     const edges = floorEdges(this.mapId);
     if (!edges) return null;
     const relief = this.groundRelief;
-    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief) return this.floorPath.path;
+    const tower=this.towerView;
+    const projection=tower&&minimap ? 'tower-plan' : tower;
+    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief && this.floorPath.projection===projection) return this.floorPath.path;
+    const surface=tower&&minimap ? project : (x,y)=>this.surface(x,y);
     const path = new Path2D();
     for (const [x1,y1,x2,y2] of edges) {
-      const a = this.surface(x1,y1), b = this.surface(x2,y2);
+      const a = surface(x1,y1), b = surface(x2,y2);
       path.moveTo(a.x,a.y); path.lineTo(b.x,b.y);
     }
-    this.floorPath = {id:this.mapId,relief,path};
+    this.floorPath = {id:this.mapId,relief,projection,path};
     return path;
   }
   drawMinimap(canvas, s, selected) {
     const ctx = canvas.getContext('2d');
     const { scale, offX, offY, b } = this.minimapTransform(canvas);
-    const toMini = (x, y) => { const q = this.surface(x, y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
+    const tower = MAPS[this.mapId]?.towerInstance;
+    // Keep the navigation overview north-up on its existing unrotated texture.
+    const toMini = (x, y) => { const q = tower ? project(x,y) : this.surface(x,y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const corners = [toMini(-b.x, -b.y), toMini(b.x, -b.y), toMini(b.x, b.y), toMini(-b.x, b.y)];
     polygon(ctx, corners, '#0e1f1ddd', '#8aa47888');
@@ -1299,7 +1323,7 @@ export class Renderer {
         ctx.fillStyle = '#e3c58c'; ctx.fillRect(p.x-1,p.y-1,2,2);
       }
     }
-    const outline = canvas.width >= 600 && this.floorOutline();
+    const outline = canvas.width >= 600 && this.floorOutline({minimap:true});
     if (outline) {
       ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
       ctx.lineWidth = 1/scale; ctx.strokeStyle = '#f4e4aa9c'; ctx.stroke(outline);

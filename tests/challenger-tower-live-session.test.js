@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,command} from '../src/sim.js';
+import {createGame,command,tick} from '../src/sim.js';
+import {savedProgressKey} from '../src/cloud-save-progress.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {readyTowerFight,stepTowerFight} from '../src/challenger-tower/fight.js';
-import {beginLiveTower,endLiveTower,hasLiveTower,advanceLiveTowerFloor} from '../src/challenger-tower/live-session.js';
+import {beginLiveTower,endLiveTower,hasLiveTower,advanceLiveTowerFloor,towerSaveProjection} from '../src/challenger-tower/live-session.js';
 
 const game=()=>createGame(71);
 
@@ -69,7 +70,7 @@ test('save projection restores fields on a copy without ending the live attempt'
   assert.equal(hasLiveTower(s),true);endLiveTower(session);
 });
 
-test('weekly clears are saved and a new week cannot reuse old checkpoints',async()=>{
+test('Regular clears are saved across rotations without unlocking unearned checkpoints',async()=>{
   const {towerSaveProjection}=await import('../src/challenger-tower/live-session.js');
   const s=game(),session=beginLiveTower(s,{party:['c1'],week:17});
   readyTowerFight(session.fight);stepTowerFight(session.fight,46);
@@ -83,7 +84,7 @@ test('weekly clears are saved and a new week cannot reuse old checkpoints',async
   assert.deepEqual(decoded.milestones.towerWeekly,{week:17,best:1});
   endLiveTower(session);
   assert.throws(()=>beginLiveTower(s,{party:['c1'],week:18,floor:6,best:100}));
-  const next=beginLiveTower(s,{party:['c1'],week:18});assert.equal(next.fight.run.best,0);endLiveTower(next);
+  const next=beginLiveTower(s,{party:['c1'],week:18});assert.equal(next.fight.run.best,1);endLiveTower(next);
   decoded.milestones.towerWeekly.best=101;
   assert.throws(()=>decodeSave(encodeSave(decoded)));
 });
@@ -144,4 +145,67 @@ test('changing chambers removes the previous room and its effects without touchi
   assert.ok(!s.effects.includes(old));assert.ok(s.effects.includes(field));
   assert.equal(s.characters[0].mapId,session.fight.mapId);
   endLiveTower(session);
+});
+
+test('visiting the Tower cannot finish the starter field-deployment goal',()=>{
+  const s=game();
+  const session=beginLiveTower(s,{party:['c1','c2'],week:17});
+  stepTowerFight(session.fight,1);
+  assert.equal(s.milestones.expeditionStep,0);
+  const loaded=decodeSave(encodeSave(towerSaveProjection(s))).state;
+  assert.equal(loaded.milestones.expeditionStep,0);
+  assert.ok(loaded.characters.every(c=>!c.mapId));
+  endLiveTower(session);
+  assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:'meadow'}),null);
+  tick(s);
+  assert.equal(s.milestones.expeditionStep,1);
+});
+
+test('floor-entry recovery stays in Tower; a save and actual exit agree',()=>{
+  const s=game();
+  assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:'meadow'}),null);
+  const [a,b]=s.characters;
+  Object.assign(a,{hp:5,sp:1});
+  Object.assign(b,{hp:7,sp:2});
+  s.milestones.towerWeekly={week:17,best:5};
+  const session=beginLiveTower(s,{party:['c1','c2'],week:17});
+  a.hp=0;a.status='down';
+  for(let i=0;i<5;i++){
+    session.fight.run={...session.fight.run,phase:'cleared'};
+    advanceLiveTowerFloor(session);
+  }
+  assert.equal(session.fight.run.floor,6);
+  assert.ok(a.hp>5&&a.sp>1,'floor 6 still restores Tower combat vitals');
+  b.hp=3;b.sp=0;b.potions=0;
+  const loaded=decodeSave(encodeSave(towerSaveProjection(s))).state;
+  assert.deepEqual(loaded.characters.map(c=>[c.mapId,c.hp,Math.round(c.sp)]),[['meadow',5,1],['meadow',3,0]]);
+  assert.equal(loaded.characters[1].potions,0);
+  endLiveTower(session);
+  assert.deepEqual(s.characters.map(c=>[c.mapId,c.hp,Math.round(c.sp)]),loaded.characters.map(c=>[c.mapId,c.hp,Math.round(c.sp)]));
+});
+
+test('active Tower cloud comparison uses the durable field projection without overlooking new progress',()=>{
+  const s=game();
+  assert.equal(command(s,{type:'deploy',ids:['c1'],mapId:'meadow'}),null);
+  const session=beginLiveTower(s,{party:['c1'],week:17});
+  const display=decodeSave(encodeSave(towerSaveProjection(s))).state;
+  assert.notEqual(savedProgressKey(s),savedProgressKey(display));
+  assert.equal(savedProgressKey(towerSaveProjection(s)),savedProgressKey(display));
+  s.inventory.zeny++;
+  assert.notEqual(savedProgressKey(towerSaveProjection(s)),savedProgressKey(display));
+  assert.equal(hasLiveTower(s),true);
+  endLiveTower(session);
+});
+
+test('a new weekly encounter rotation keeps Regular checkpoints without unlocking Infinite',()=>{
+  const s=game();
+  s.milestones.towerWeekly={week:17,best:25};
+  const restored=decodeSave(encodeSave(s)).state;
+  assert.throws(()=>beginLiveTower(restored,{party:['c1'],mode:'endless',floor:26,week:18}),/Locked tower checkpoint/);
+  const session=beginLiveTower(restored,{party:['c1'],floor:26,week:18});
+  assert.equal(session.fight.run.week,18);
+  assert.equal(session.fight.run.floor,26);
+  assert.equal(session.fight.run.best,25);
+  endLiveTower(session);
+  assert.deepEqual(restored.milestones.towerWeekly,{week:17,best:25});
 });

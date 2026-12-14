@@ -7,6 +7,7 @@ const PATTERNS = {
 };
 const names={burst:'Burst',lane:'Marked lane',ring:'Danger ring',stack:'Stack together',cone:'Frontal cone',pursuit:'Marked pursuit'};
 const length=(x,y)=>Math.hypot(x,y);
+const markedPattern=type=>type==='stack'||type==='pursuit';
 
 function direction(from,to) {
   const dx=to.x-from.x,dy=to.y-from.y,d=length(dx,dy);
@@ -32,8 +33,8 @@ export function createBossWarning(boss, targets, state) {
     innerRadius:type==='ring'?4:0,range:22,halfWidth:3,halfAngle:Math.PI/6};
 }
 
-// Warnings are fixed at cast start except pursuit, which follows its marked
-// target. No contradictory effects are scheduled concurrently.
+// Ground attacks stay at their initial position. A stack or pursuit is
+// attached to its mark; its displayed center and actual impact move together.
 export function inBossWarning(warning, point) {
   const dx=point.x-warning.center.x,dy=point.y-warning.center.y,d=length(dx,dy);
   if(warning.type==='lane'||warning.type==='cone') {
@@ -59,7 +60,9 @@ export function stepBossPattern(state,boss,targets,dt) {
     if(timer>1e-9)return {...state,timer};
     return {...state,timer:0,warning:createBossWarning(boss,targets,state)};
   }
-  const marked=state.warning.type==='pursuit' ? targets.find(c=>c.id===state.warning.targetId) : null;
+  const followsMark=markedPattern(state.warning.type);
+  const marked=followsMark ? targets.find(c=>c.id===state.warning.targetId) : null;
+  if(followsMark&&!marked)return {timer:2,sequence:state.sequence+1,lastType:state.warning.type,warning:null};
   const warning=marked ? {...state.warning,center:{x:marked.x,y:marked.y}} : state.warning;
   const remaining=warning.remaining-dt;
   if(remaining>1e-9)return {...state,warning:{...warning,remaining}};

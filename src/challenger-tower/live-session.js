@@ -5,18 +5,19 @@ import {towerLayout} from './layout.js';
 import {MAPS} from '../data.js';
 import {towerSessionFor,setTowerSession,clearTowerSession} from './session-registry.js';
 
-// Assignment and transient orders are restored; HP, SP, supplies, gear and
-// combat cooldowns are deliberately not rolled back. Missing keys stay missing.
+// Assignment and transient orders are restored. Tower damage and spend remain;
+// Tower-only recovery must never raise field HP or SP above entry.
 const assignmentKeys=['mapId','x','y','home','order','status','targetId','destination','cast',
   'supportId','farmCenter','farmRadius','autoReviveAt','autoBattle'];
 function capture(c){
   return Object.fromEntries(assignmentKeys.filter(key=>Object.hasOwn(c,key)).map(key=>[key,structuredClone(c[key])]));
 }
-function restore(c,previous){
+function restore(c,{assignment:previous,hp,sp}){
   const currentAuto=c.autoBattle;
   for(const key of assignmentKeys)delete c[key];
   Object.assign(c,structuredClone(previous));
   if(currentAuto&&previous.autoBattle)c.autoBattle={...currentAuto,wholeMap:previous.autoBattle.wholeMap};
+  c.hp=Math.min(c.hp,hp);c.sp=Math.min(c.sp,sp);
   if(c.hp<=0){c.hp=0;c.status='down';c.cast=null;c.destination=null;delete c.autoReviveAt;}
 }
 
@@ -29,12 +30,12 @@ export function beginLiveTower(state,options){
   const mode=options?.mode??'regular',week=options?.week??0,prior=state.milestones?.towerWeekly;
   if(!['regular','endless'].includes(mode))throw RangeError('Invalid Tower mode');
   if(!Number.isSafeInteger(week))throw RangeError('Invalid Tower week');
-  const best=mode==='endless'?(state.milestones.towerEndlessBest??0):(prior?.week===week?prior.best:0);
+  const best=mode==='endless'?(state.milestones.towerEndlessBest??0):(prior?.best??0);
   const fight=startTowerFight(state,{...options,mode,week,best});
   const id=towerLayout(fight.run.encounter.hall).id;
   if(Object.hasOwn(state.maps,id))throw Error('Tower room already exists');
   const selected=state.characters.filter(c=>fight.run.party.includes(c.id));
-  const saved=new Map(selected.map(c=>[c.id,capture(c)]));
+  const saved=new Map(selected.map(c=>[c.id,{assignment:capture(c),hp:c.hp,sp:c.sp}]));
   const layout=towerLayout(fight.run.encounter.hall);
   const room={id,monsters:[],telegraph:null,bossTimer:8,bossDefeated:false,respawn:0};
   // All validation is complete before the first mutation.
@@ -52,7 +53,8 @@ export function beginLiveTower(state,options){
       return;
     }
     const current=state.milestones.towerWeekly;
-    const existing=current?.week===run.week?current.best:0;
+    // The week chooses encounters; it must not revoke earned checkpoints.
+    const existing=current?.best??0;
     if(run.best>existing)state.milestones.towerWeekly={week:run.week,best:run.best};
   };
   setTowerSession(state,session);

@@ -18,3 +18,7 @@ export function towerCamera({yaw=-16,pitch=36,zoom=1,distance=2650}={}){
   }
   return {basis,scale,distance,cy,point,pick,project:(unit,z=0)=>point(...toPlan(unit),z)};
 }
+
+// A near-frontal, slightly lower view for the live battle. The #269 tour
+// retains its original angle and optional orbit.
+export const towerBattleCamera = () => towerCamera({yaw:-6,pitch:31});

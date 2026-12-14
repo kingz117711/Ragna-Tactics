@@ -1,4 +1,5 @@
 import {variableCastProgress} from './cast-threshold.js';
+import {towerSessionFor} from './challenger-tower/session-registry.js';
 import { gearTrait, attackTraitPct } from './gear-traits.js';
 import {recordEarlyPromotion,selectCatchUp,applyCatchUpExperience,catchUpTrainingError,applyCatchUpRank,planCatchUpRanks,validCatchUpLedger} from './job-catch-up.js';
 import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
@@ -1005,10 +1006,20 @@ function spawn(s, mapId, kind, position, flags) {
   s.maps[mapId].monsters.push(unit);
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
+// A Tower team is a temporary combat group, not a persistent world party.
+// In the isolated review simulation all characters belong to its single room.
+function towerCombatMembers(s,c){
+  if(!MAPS[c.mapId]?.towerInstance)return null;
+  const tower=towerSessionFor(s);
+  const crew=tower?.fight.run.party;
+  if(tower&&(tower.fight.mapId!==c.mapId||!crew.includes(c.id)))return [c];
+  return s.characters.filter(v=>v.mapId===c.mapId&&(!crew||crew.includes(v.id)));
+}
+export const partyMembers = (s,c) => towerCombatMembers(s,c) ??
+  (c.partyId ? s.characters.filter(v=>v.partyId===c.partyId) : [c]);
 export function kihopPhysicalFactor(s,c){
   const rank=learnedRank(c,'tk_kihop');
-  if(!rank||!c.partyId||!c.mapId)return 1;
+  if(!rank||!c.mapId)return 1;
   const allies=partyMembers(s,c).filter(v=>v!==c&&v.mapId===c.mapId&&v.hp>0&&v.order!=='retreat').length;
   return 1+Math.min(.1,rank*allies*.005);
 }
@@ -1134,7 +1145,7 @@ export function advanceExpeditionGoals(s) {
     return members.length >= 2 && members.every(c => carriedCount(c,'hp') >= 5);
   });
   const completed = [
-    starters.length === 2 && starters.every(c => !!c.mapId),
+    starters.length === 2 && starters.every(c => !!c.mapId && !MAPS[c.mapId]?.towerInstance),
     ready,
     jobChosen,
     prepared,
@@ -3717,7 +3728,8 @@ function skillVictims(s, c, def, centre, reach, direct = null, rank = 1) {
   // is the compiled RO "TargetType: Self" marker; skills outside the registry
   // keep the old `range === 0` reading.
   const selfCentred = def.cells === 0 || (def.cells == null && def.range === 0);
-  const origin = (newRules?.origin||def.areaOrigin)==='target' || direct?.ground || TARGET_AOE_SUPPORT.has(def.id) || aimedSplash ? centre : (newRules?.origin||def.areaOrigin)==='self' || selfCentred || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  const authoredOrigin = newRules?.origin || def.areaOrigin;
+  const origin = authoredOrigin==='target' || authoredOrigin==='ground' || direct?.ground || TARGET_AOE_SUPPORT.has(def.id) || aimedSplash ? centre : authoredOrigin==='self' || selfCentred || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
   // A visible primary target does not expose enemies on the other side of a wall.
   // Filter before damage and statuses, for both automatic and manual casts.
   const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c||aimedSplash ? 0 : 0.4) &&
@@ -3877,7 +3889,7 @@ function hasSkillBuffActive(v, skillId, now) {
 // Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
 // this clock advances with simulation time in both live and offline settlement.
 function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
-  if (!active(c) || !c.partyId || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
+  if (!active(c) || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
       (c.resurrectionReadyAt || 0) > s.time || (!ignoreSp && c.sp < def.sp)) return null;
   return partyMembers(s, c).filter(ally => ally !== c && ally.mapId === c.mapId && ally.hp <= 0 &&
     distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
@@ -3956,7 +3968,7 @@ export function manualSkillAim(c, id) {
   const def=Object.hasOwn(SKILLS,id)?SKILLS[id]:null;
   if(!def||!isActiveSkill(id))return null;
   if((def.renewal?.origin||def.areaOrigin)==='self')return 'self';
-  if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
+  if(def.shape==='ground'||def.areaOrigin==='ground'||POINT_SKILLS.has(id))return 'ground';
   if(def.shape==='revive'||def.renewal?.allySp||['devotion','so_striking'].includes(id))return 'ally';
   if(SELF_SWEEPS.has(id)||MANUAL_CASTER_AREAS.has(id))return 'self';
   if(def.shape==='heal')return id==='first_aid'||id==='mado_repair'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
@@ -4307,14 +4319,14 @@ function pulseRenovatio(s,c,dt){
 }
 function devotionConnected(s,ally){
   const link=supportTimed(ally,'devotion');
-  if(!link||!ally.partyId||!active(ally)||ally.order==='retreat')return null;
-  const guardian=s.characters.find(c=>c.id===link.guardianId&&c!==ally&&c.partyId===ally.partyId);
+  if(!link||!active(ally)||ally.order==='retreat')return null;
+  const guardian=partyMembers(s,ally).find(c=>c.id===link.guardianId&&c!==ally);
   return guardian&&active(guardian)&&guardian.order!=='retreat'&&guardian.mapId===ally.mapId&&
     learnedRank(guardian,'devotion')>0&&distance(guardian,ally)<=link.radius&&sameFloorRoom(ally.mapId,guardian,ally)&&clearFloorLine(ally.mapId,guardian,ally)
     ?{guardian,link}:null;
 }
 function devotionTarget(s,c,def,manual,preferred=null){
-  if(!c.partyId||c.order==='retreat'||(!manual&&s.characters.some(v=>devotionConnected(s,v)?.guardian===c)))return null;
+  if(c.order==='retreat'||(!manual&&s.characters.some(v=>devotionConnected(s,v)?.guardian===c)))return null;
   const eligible=partyMembers(s,c).filter(v=>{
     if(v===c||!active(v)||v.order==='retreat'||v.mapId!==c.mapId||distance(c,v)>def.radius||
        !sameFloorRoom(c.mapId,c,v)||!clearFloorLine(c.mapId,c,v))return false;
@@ -4840,7 +4852,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         * (['acid_terror','demonstration'].includes(def.id)?1+.02*learnedRank(c,'al_acid_craft'):1)
         * (['magnetic_earth','spell_breaker'].includes(def.id)?1+.02*learnedRank(c,'sage_ley_focus'):1)
         * (['hw_gravity_field','storm_gust','lord_of_vermilion','meteor_storm'].includes(def.id)?1+.02*learnedRank(c,'hw_stormcraft'):1);
-      const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
+      const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target' || def.areaOrigin==='ground';
       const reach=burst?(def.radius||2.6)+.4:skillImpactReach(st,def,c);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
       if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,sonicDamage,damageVolley,packetIndex:hit,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
@@ -4903,7 +4915,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
   const quickAsura=suraAsuraPreset(c,st) && def.id==='asura_strike' && landed>0 &&
     (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,visualContact:contactFx??(centeredFx?c:null),fxPoints:(startFx||aimFx)?{origin:startFx,aim:aimFx}:null,sonicDamage:sonicDamage?.total,damageVolley:damageVolley?damageVolleyCue(damageVolley,def.id,isDoubleStrafe(def.id)&&hits===1):null,landedHits:landed});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || (['target','ground'].includes(authoredOrigin)||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,visualContact:contactFx??(centeredFx?c:null),fxPoints:(startFx||aimFx)?{origin:startFx,aim:aimFx}:null,sonicDamage:sonicDamage?.total,damageVolley:damageVolley?damageVolleyCue(damageVolley,def.id,isDoubleStrafe(def.id)&&hits===1):null,landedHits:landed});
   return true;
 }
 function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,visualContact=null,fxPoints=null,sonicDamage=0,damageVolley=null,landedHits=0}={}) {
@@ -4955,7 +4967,7 @@ function isRangedOpener(def, stationary = false) {
   const compiledRanged=Math.abs(def.cells||0)>1;
   return (!stationary || !def.renewal?.dash) &&
     (def.reach != null || def.renewal?.reach != null || compiledRanged) && origin !== 'self' &&
-    (def.shape === 'strike' || origin === 'target' ||
+    (def.shape === 'strike' || origin === 'target' || origin === 'ground' ||
       (compiledRanged&&def.id==='grimtooth') ||
       (origin === 'lane' && Number.isFinite(def.renewal?.laneWidth)&&def.renewal.laneWidth>0));
 }
@@ -5334,7 +5346,9 @@ function tickCharacter(s, c, dt) {
     (c.supplyBuffs ??= {})[effect] = {item:id,remaining:product.seconds};
   }
   // Manual and safety retreats use the same visible, deterministic return cast.
-  if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
+  // A Tower run only ends through its explicit Leave or wipe path; the
+  // ordinary field safety retreat must not silently remove combat crew.
+  if (c.order === 'retreat' || (!MAPS[c.mapId]?.towerInstance && c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c, SAFETY_RETREAT_CAST_SECONDS);
     c.cast.remaining = Math.max(0, c.cast.remaining - dt);
     if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
@@ -5534,8 +5548,8 @@ function tickCharacter(s, c, dt) {
   // then walks away" report. Movement that reads as purposeful - closing on the
   // target - is worth more than a textbook distance.
   if (!stationary && !attackNow && (d > closeTo || !los) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  // Blitz Beat's splash is centred on the Hunter, so fire it before anything
-  // else can move the character off the pack.
+  // Preserve close-range Blitz Beat rotation priority. The falcon's
+  // splash is centred on the enemy, and ranged openers use normal reach.
   if(!resurrectionPending&&tactics.autoSkill&&!c.element&&c.cooldown<=0&&
     d<=SKILLS.blitz_beat.radius&&sameFloorRoom(c.mapId,c,target)&&los&&
     nextReadyRotationSkill(s,c,st,target)?.id==='blitz_beat'){
