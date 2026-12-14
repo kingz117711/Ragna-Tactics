@@ -1,5 +1,6 @@
 // Presentation only: no combat positions, clocks, save data or rewards change.
 import {halls,toPlan,toWorld} from './layout.js';
+import {towerWalkFacing} from './camera.js';
 
 export function towerStairWalk(characters,hall,kind){
   const lip=Math.max(...halls[hall].outline.map(([,y])=>y));
@@ -21,6 +22,6 @@ export function towerStairPose(walk,unit){
   const u=a+(x-a)*p,v=b+(y-b)*p;
   const step=Math.max(0,Math.min(12,Math.floor((Math.abs(v)-walk.lip)/18)));
   const height=v>walk.lip?-step*8:v< -walk.lip?(step+1)*8:0;
-  const facing= (Math.round(Math.atan2(-(x-a),(y-b)*-.5)/(Math.PI/4))+8)%8;
+  const facing=towerWalkFacing(toWorld(actor.from),toWorld(actor.to));
   return {...toWorld([u,v]),height,stance:p>0&&p<1?'walk':'idle',direction:facing};
 }

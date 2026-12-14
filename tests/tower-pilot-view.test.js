@@ -40,3 +40,19 @@ test('Tower presentation interpolates without changing server positions and sett
   assert.equal(current.characters[0].x,2);
   assert.equal(current.characters[0].stance,'attack');
 });
+
+test('Tower actors stop stale walk poses and face the movement, not the last combat target',()=>{
+  const mapId='challenger-vesper';
+  const unit={id:'c1',mapId,hp:100,x:4,y:4,stance:'walk',direction:4};
+  const view={time:21,characters:[unit],maps:{[mapId]:{monsters:[]}},effects:[]};
+  const prev=characters=>({...view,characters});
+  const old=prev([{...unit,x:2,y:2}]);
+  const forward=towerPilotPresentation(view,old,mapId,{blend:.75}).characters[0];
+  assert.deepEqual([forward.x,forward.y,forward.stance,forward.direction],[3.5,3.5,'walk',0]);
+  assert.equal(towerPilotPresentation(view,old,mapId,{blend:1}).characters[0].stance,'idle');
+  assert.equal(towerPilotPresentation(view,prev([unit]),mapId,{blend:.3}).characters[0].stance,'idle');
+  assert.equal(towerPilotPresentation(view,null,mapId).characters[0].stance,'idle');
+  const attacker={...unit,stance:'attack'};
+  assert.equal(towerPilotPresentation({...view,characters:[attacker]},old,mapId,{blend:.4}).characters[0].stance,'attack');
+  assert.equal(unit.stance,'walk');
+});

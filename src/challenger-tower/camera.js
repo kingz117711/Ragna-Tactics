@@ -22,3 +22,11 @@ export function towerCamera({yaw=-16,pitch=36,zoom=1,distance=2650,centerY=470+9
 // A near-frontal, slightly lower view for the live battle. The #269 tour
 // retains its original angle and optional orbit.
 export const towerBattleCamera = () => towerCamera({yaw:-6,pitch:31,zoom:.82,centerY:530});
+
+export function towerWalkFacing(from,to,fromHeight=0,toHeight=0){
+  const camera=walkCamera;
+  const a=camera.project(from,fromHeight),b=camera.project(to,toHeight);
+  // Native sprite directions: 0 down, 2 left, 4 up, 6 right.
+  return (Math.round(Math.atan2(a.x-b.x,b.y-a.y)/(Math.PI/4))+8)%8;
+}
+const walkCamera=towerBattleCamera();

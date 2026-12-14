@@ -14,16 +14,16 @@ try{
   const views=await page.evaluate(async id=>{
     const [{materials},{groundLayer},{towerGL},{towerLayout},{towerBattleCamera}]=await Promise.all(['materials','pavement','tower-gl','layout','camera'].map(m=>import('/src/challenger-tower/'+m+'.js')));
     const images=await materials(id);
-    const view=await towerGL(id,towerLayout(id),groundLayer(id,images,1),images,{play:true});
+    const view=await towerGL(id,towerLayout(id),groundLayer(id,images,1),images,{renderWidth:2048});
     if(!view)throw Error('WebGL unavailable');
     try{
-      const c=document.createElement('canvas');c.width=1024;c.height=602;
+      const c=document.createElement('canvas');c.width=2048;c.height=Math.round(2048*940/1600);
       const ctx=c.getContext('2d');ctx.scale(c.width/1600,c.height/940);
       const camera=towerBattleCamera();
       const snapshots=[];
       for(const gate of [0,1]){
         view.render(ctx,camera,0,gate,false);
-        snapshots.push(c.toDataURL('image/webp',.86).split(',')[1]);
+        snapshots.push(c.toDataURL('image/webp',.90).split(',')[1]);
       }
       return snapshots;
     }finally{view.dispose();}

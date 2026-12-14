@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Renderer,fitZoom,project} from '../src/renderer.js';
 import {towerBattleCamera} from '../src/challenger-tower/camera.js';
+import {towerStairPose,towerStairWalk} from '../src/challenger-tower/stair-walk.js';
 import {halls,towerLayout} from '../src/challenger-tower/layout.js';
 
 test('Tower field perspective matches the authored floor and inverse picks across chambers',()=>{
@@ -44,4 +45,24 @@ test('default battle camera includes the full entry walk and visible ascent in e
    assert.ok(p.y>0&&p.y<940,`${hall} stair is inside the rendered chamber: ${p.y}`);
   }
  }
+});
+
+test('heroes face into the chamber on entry and toward the ascent gate after a clear',()=>{
+  for(const hall of Object.keys(halls)){
+    const camera=towerBattleCamera(), layout=towerLayout(hall);
+    const group=layout.anchors.party.map((p,i)=>({...p,id:'c'+i,hp:50}));
+    for(const kind of ['entry','ascent']){
+      const walk=towerStairWalk(group,hall,kind);
+      for(const unit of group){
+        walk.time=.65;
+        const a=towerStairPose(walk,unit);
+        walk.time=.85;
+        const b=towerStairPose(walk,unit);
+        const dy=camera.project(b,b.height).y-camera.project(a,a.height).y;
+        assert.ok(dy<0,kind+' progress is upwards on screen');
+        assert.ok([3,4,5].includes(b.direction),kind+' native facing is uphill');
+        assert.equal(b.stance,'walk');
+      }
+    }
+  }
 });

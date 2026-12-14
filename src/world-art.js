@@ -11,11 +11,11 @@ import {runtimeImportedFields as importedFields, expandImportedArt, NATIVE_WORLD
 export { elevation };
 const ROOT='/assets/world-art/';
 const sharedImages=new Map();
-async function image(url) {
-  const img=new Image(); img.src=url; await img.decode(); return img;
+async function image(url,priority='auto') {
+  const img=new Image(); img.fetchPriority=priority; img.src=url; await img.decode(); return img;
 }
-function shared(url) {
-  if(!sharedImages.has(url)) sharedImages.set(url,image(url).catch(err=>{sharedImages.delete(url);throw err;}));
+function shared(url,priority) {
+  if(!sharedImages.has(url)) sharedImages.set(url,image(url,priority).catch(err=>{sharedImages.delete(url);throw err;}));
   return sharedImages.get(url);
 }
 async function json(url) {
@@ -42,7 +42,7 @@ export class FieldArt {
       // The fixed-camera battle uses two images rendered offline from the
       // same 3D mesh. This avoids shader compilation and GPU readback on
       // entry; sprites and ground picking retain the exact same projection.
-      const load=gate=>shared(new URL(`./challenger-tower/baked/${hall}-${gate}.webp`,import.meta.url).href);
+      const load=gate=>shared(new URL(`./challenger-tower/baked/${hall}-${gate}.webp`,import.meta.url).href,gate==='open'?'low':'auto');
       scene.ready=load('closed').then(closed=>{
         if(scene.evicted)return;
         scene.towerModel=closed;
