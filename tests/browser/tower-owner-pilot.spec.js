@@ -1,0 +1,84 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {Miniflare} from 'miniflare';
+import {addGearToBag,autoAllocationPlan,command,createGame,stats} from '../../src/sim.js';
+import {defaultSkills} from '../../src/data.js';
+import {encodeSave} from '../../src/persistence.js';
+import {ENCHANT_MATERIAL} from '../../src/gear-enchant-rules.js';
+import worker,{readStoredEnvelope} from '../../cloudflare/worker.js';
+import {createOwnerTowerRuntime} from '../../cloudflare/tower/owner-runtime.js';
+import {towerCloudSaveAdapter} from '../../cloudflare/tower/save-adapter.js';
+
+test('Tower owner test uses the real browser battle and adopts its signed-in Dust receipt',async({page})=>{
+ test.setTimeout(140000);
+ const width=Number(process.env.TOWER_PILOT_WIDTH||1080);
+ await page.setViewportSize({width,height:width<681?844:720});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("synthetic pilot")}}',d1Databases:{DB:'tower-browser-pilot'}});
+ const errors=[]; page.on('pageerror',e=>{if(errors.length<8)console.log('pilot pageerror:',e.stack);if(errors.length<20)errors.push(e.message);});
+ try{
+  const db=await mf.getD1Database('DB');
+  const files=['schema.sql','registration.sql','tower/schema.sql','tower/exit.sql'];
+  await db.batch(files.flatMap(f=>readFileSync(new URL('../../cloudflare/'+f,import.meta.url),'utf8')
+    .replace(/^--[^\n]*$/gm,'').split(';').map(x=>x.trim()).filter(Boolean)).map(q=>db.prepare(q)));
+  const env={DB:db,MVP_CARD_CATALOG_V2:'1',SOLO_MVP_CLIENT:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',
+    SAVE_CONFLICT_GUARD:'1',GEAR_CATALOG_V7:'1',TOWER_OWNER_LIVE_TEST:'1'};
+  const account={username:'TowerBrowserPilot',email:'tower-browser-pilot@example.invalid',password:'strong synthetic password'};
+  const base='https://tower-owner-test.invalid';
+  const registered=await worker.fetch(new Request(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(account)}),env);
+  expect(registered.status,await registered.clone().text()).toBe(201);
+  const {id:owner}=await db.prepare('SELECT id FROM users WHERE username=?').bind(account.username).first();
+  env.TOWER_PILOT_OWNER_ID=String(owner);env.GEAR_ENCHANT_PILOT_USER_ID=String(owner);
+  const game=createGame(17),c=game.characters[0];
+  c.job='ranger';c.level=150;c.jobLevel=50;Object.assign(c,defaultSkills(c.job));c.attributes=autoAllocationPlan(c);
+  const bow=addGearToBag(game,'glorious_hunter_bow_1743');bow.refine=20;
+  expect(command(game,{type:'gear-equip',slot:'weapon',item:bow.itemId,uid:bow.uid,ids:[c.id]})).toBeNull();
+  c.tactics.autoSkill=true;c.hp=stats(c).hp;c.sp=stats(c).sp;
+  const at=Date.now();
+  await db.prepare('INSERT INTO saves(user_id,slot,envelope,saved_at,updated_at) VALUES(?,1,?,?,1)')
+   .bind(owner,'rt-card-v7:'+encodeSave(game,at),at).run();
+  let runtime,now=at,pulses=0,clearReceipts=0;
+  env.TOWER_OWNER={idFromName:key=>key,get:id=>({async fetch(_url,request){
+    expect(id).toBe('tower-v1-owner:'+owner);
+    const msg=JSON.parse(request.body);
+    runtime??=createOwnerTowerRuntime({db,owner,rewardSecret:'synthetic component only',clock:()=>now,
+      saveAdapter:towerCloudSaveAdapter({readEnvelope:readStoredEnvelope,capabilities:msg.readers})});
+    if(msg.action==='frame'){pulses++;now+=1000;} else console.log('pilot RPC',msg.action);
+    const out=await runtime.call(msg.action,msg.payload);
+    if(msg.action==='frame'&&pulses%5===0)console.log('pilot pulse',pulses,out.frame?.phase,out.frame?.step,out.frame?.remaining);
+    if(msg.action==='settle'&&out.ok&&!out.replayed)clearReceipts++;
+    return Response.json(out,{status:out.status??(out.ok?200:409)});
+  }})};
+  await page.route('https://**',r=>r.abort());
+  await page.route('**/api/**',async r=>{
+    const req=r.request(),url=new URL(req.url());
+    const out=await worker.fetch(new Request(base+url.pathname.slice(4)+url.search,{method:req.method(),headers:req.headers(),
+      ...(req.postData()===null?{}:{body:req.postData()})}),env);
+    await r.fulfill({status:out.status,contentType:'application/json',body:await out.text()});
+  });
+  await page.goto('/?login=1&tower-pilot=1');
+  const login=page.locator('[data-login-form]');
+  await login.locator('[name=username]').fill(account.username);
+  await login.locator('[name=password]').fill(account.password);
+  await login.getByRole('button',{name:'Sign in'}).click();
+  await expect(page.locator('#roster [data-character="c1"]')).toBeVisible({timeout:30000});
+  await page.locator('[data-tower-practice]:visible').click();
+  await expect(page.locator('#modal')).toContainText('Owner live test');console.log('owner lobby opened');
+  await page.locator('#tower-mode').selectOption('endless');
+  await page.locator('[data-tower-character][value="c2"]').uncheck();
+  await page.getByRole('button',{name:'Enter Tower',exact:true}).click();
+  const controls=page.locator('#tower-live-controls');
+  await expect(controls).toContainText('Infinite Tower · Floor 1',{timeout:15000});console.log('tower floor rendered');
+  await controls.getByRole('button',{name:'Ready'}).click();
+  await expect(controls.getByRole('button',{name:'Collect & continue'})).toBeEnabled({timeout:70000});console.log('tower floor cleared');
+  await controls.getByRole('button',{name:'Collect & continue'}).click();
+  await expect(controls).toContainText('Infinite Tower · Floor 2',{timeout:15000});
+  const raw=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
+  expect((await readStoredEnvelope(raw.envelope)).state.inventory.materials[ENCHANT_MATERIAL]).toBe(1);
+  expect(clearReceipts).toBe(1);
+  expect(pulses).toBeGreaterThan(3);
+  await controls.getByRole('button',{name:'Leave Tower'}).click();
+  await expect(controls).toHaveCount(0);
+  expect(errors).toEqual([]);
+ }finally {await mf.dispose();}
+});

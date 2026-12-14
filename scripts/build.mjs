@@ -18,6 +18,15 @@ for(const name of ['release.json','release-refresh.json']){
   await writeFile(resolve(output,name),JSON.stringify({revision})+'\n');
 }
 await cp(resolve(root, 'public/_headers'), resolve(output, '_headers'));
+if(process.env.CF_PAGES_BRANCH==='tower-owner-pilot'){
+  const {readFile,writeFile}=await import('node:fs/promises');
+  const headers=resolve(output,'_headers');
+  const text=await readFile(headers,'utf8');
+  const worker='https://ragna-tactics-api.kingz117711.workers.dev';
+  const sandbox='https://ragna-tactics-tower-pilot.kingz117711.workers.dev';
+  await writeFile(headers,text.replace("connect-src 'self' "+worker,"connect-src 'self' "+sandbox));
+}
+
 await cp(resolve(root, 'public/map-music.json'), resolve(output, 'map-music.json'));
 await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true,
   filter: path => path!==resolve(root,'src/farm-worker-compat') });
