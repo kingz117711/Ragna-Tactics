@@ -1,6 +1,6 @@
 # Challenger Tower reward launch gate
 
-The Cloudflare Pages preview in #273 remains playable **without payouts**. No route, D1 migration, Worker binding, configuration, or account is deployed by these server modules. Do not enable rewards by reusing the preview’s client-local milestones or by invoking native field kills on a player's real maps.
+The Cloudflare Pages preview in #273 remains playable **without payouts**. No D1 migration, Worker binding, configuration, or account is deployed by these server modules. The Worker route is off when the owner-specific flag or namespace is absent. Do not enable rewards by reusing the preview’s client-local milestones or by invoking native field kills on a player's real maps.
 
 ## Agreed rewards
 
@@ -20,3 +20,6 @@ The Cloudflare Pages preview in #273 remains playable **without payouts**. No ro
 2. Connect Tower’s ready, input, progress, reward receipt, leave/wipe and recovery UI to the authoritative endpoint. Render inputs locally while awaiting confirmation. Server-confirmed eligibility, not preview progress, unlocks rewarded checkpoints. Handle an interrupted run and invalidation without a free resource refill.
 3. Connect the exact once-only pending gear claim to the account UI and test the final save handoff across old compressed/versioned rows. Prove server rejects attempts to award unfinished floors; browser/Worker tests must cover lost reply, two tabs, stale save and reconnect.
 4. Measure Weekly progression and Infinite Dust/hour with multiple build/party-size/rotation profiles. Decide amounts only with comparison data. CI needs full mobile and desktop checks on the exact latest draft. Do not launch before review.
+
+## Owner-only hosted test
+The owner requested a real reward-enabled live test, not the visual/no-reward preview. Do not enable global entry or announce the live test until an authenticated game client can complete a fight, collect the right reward, and reload the same save. The owner runtime, signed-in RPC, exit settlement, client transport, immutable renderer overlay and checkpoint adoption are individually tested here. The actual 3D game wiring and Durable Object recovery must still be exercised before any owner test binding is enabled. The first matched Infinite trial overpays ideal field farming; tune the provisional segment amounts before any payout-enabled hosted test, or isolate the test economy from production.
