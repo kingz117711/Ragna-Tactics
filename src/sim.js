@@ -6535,7 +6535,7 @@ function* advanceReplay(s, seconds, options) {
     const idleMaps = new Set(Object.values(s.maps).filter(map =>
       !s.characters.some(c => c.mapId === map.id) && map.monsters.every(m =>
         m.hp > 0 && !m.targetId && !m.attackFlash && !m.threatLock && !Object.keys(m.statuses || {}).length)).map(map => map.id));
-    options = { ...options, idleMaps, [BULK_REPLAY_PACKS]:options?.activeTabCatchup===true&&options.offline!==true };
+    options = { ...options, idleMaps, [BULK_REPLAY_PACKS]:(options?.activeTabCatchup===true&&options.offline!==true) || (options?.offline===true&&s.characters.filter(c=>c.mapId).length>1) };
   }
   let remaining = seconds, nextProgress = seconds / 20, ticks = 0;
   const progress = options.onProgress;
