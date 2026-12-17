@@ -5477,6 +5477,28 @@ function tickCharacter(s, c, dt) {
       }
       target = choices[0] || target || null;
     }
+    // A blocked lock may hide a legal ranged strike on another enemy. Preserve
+    // normal basic-attack selection, party orders and manual targeting.
+    if (target && (c.job === 'ninja' || c.job === 'kagerou' || c.job === 'oboro') &&
+        auto.enabled && c.order === 'farm' && !c.partyId && !stationary && !supported && !assisted &&
+        pref !== 'lowest' && pref !== 'leader' && !resurrectionPending && tactics.autoSkill &&
+        !c.element && c.cooldown <= 0 &&
+        (!sameFloorRoom(c.mapId,c,target) || !clearFloorLine(c.mapId,c,target))) {
+      const isDirect = def => def?.shape === 'strike' && isRangedOpener(def,true) &&
+        !['self','ground','lane'].includes(def.renewal?.origin || def.areaOrigin);
+      const slots=rotationSkills(c).map(id=>SKILLS[id]).filter(isDirect);
+      let limit=slots.reduce((n,def)=>Math.max(n,skillReach(st,def,c)),st.range);
+      let alternate=null;
+      for (const mob of map.monsters) {
+        if (mob===target || !allowed(mob)) continue;
+        const d=distance(c,mob);
+        if (d<=st.range || d>limit || (alternate && d>=limit)) continue;
+        const ready=readySkillInRange(s,c,st,mob);
+        if (!isDirect(ready?.def) || !expandedWeaponReady(ready.def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
+        alternate=mob; limit=d;
+      }
+      if (alternate) target=alternate;
+    }
   }
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {
