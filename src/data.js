@@ -496,8 +496,12 @@ export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
 export const isGloomMvp=m=>m?.mapId==='rachel-inner' && m.kind==='gloomUnderNight' && m.isFieldMvp===true;
+// Tower-only marker: never infer an MVP from a rotated species catalog flag.
+export const isTowerMvp=m=>Boolean(MAPS[m?.mapId]?.towerInstance && Number.isFinite(m.towerMvpAttack) && m.towerMvpAttack>0 && Number.isSafeInteger(m.towerMvpLevel));
+export const isTowerGuard=m=>Boolean(MAPS[m?.mapId]?.towerInstance && Number.isFinite(m.towerGuardAttack) && m.towerGuardAttack>0 && Number.isSafeInteger(m.towerMvpLevel));
+export const isTowerTemplateUnit=m=>isTowerMvp(m)||isTowerGuard(m);
 export function encounterCombatLevel(m){
-  return mvpTierProfile(m)?.vitalityLevel||combatMapLevel(MAPS[m?.mapId])||monsterLevel(m);
+  return isTowerTemplateUnit(m)?m.towerMvpLevel:(mvpTierProfile(m)?.vitalityLevel||combatMapLevel(MAPS[m?.mapId])||monsterLevel(m));
 }
 export const encounterNumberUnit=m=>combatNumberUnit(encounterCombatLevel(m));
 function campaignTuningRow(m){
@@ -522,6 +526,7 @@ export function ordinaryFieldDurability(m){
   return FIELD_DURABILITY_LADDER.at(-1)[1];
 }
 export function monsterMaxHp(m) {
+  if (MAPS[m?.mapId]?.towerInstance && Number.isSafeInteger(m.towerMaxHp) && m.towerMaxHp > 0) return m.towerMaxHp;
   const unit=encounterNumberUnit(m);
   const isBoss=Boolean(m?.isFieldMvp||MONSTERS[m?.kind]?.mvp);
   // Thanatos keeps its proven relative HP. The shared display/damage unit
@@ -543,6 +548,8 @@ function rawMonsterMaxHp(m) {
 }
 
 export function baselineMonsterAtk(m) {
+  if(isTowerMvp(m))return m.towerMvpAttack;
+  if(isTowerGuard(m))return m.towerGuardAttack;
   const tuned=campaignTuningRow(m);
   if(tuned)return tuned[1];
   const route=fieldRouteBalance(m);
@@ -561,6 +568,7 @@ export function baselineMonsterAtk(m) {
 }
 // Enemies need more threat without doubling how quickly an adventurer falls.
 export function monsterAtkScale(m) {
+  if(isTowerTemplateUnit(m))return 1;
   if (MAPS[m?.mapId]?.boss && MONSTERS[m?.kind]?.mvp) return 1.25;
   if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.32;
   if (m?.isMiniBoss) return 1.32;
@@ -568,9 +576,14 @@ export function monsterAtkScale(m) {
   return (1.17 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.28)*ordinaryBattleScale(m)[1];
 }
 export function monsterAtk(m) {
-  return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
+  // Only detached tower instances may apply their active-time soft enrage.
+  const stacks=MAPS[m?.mapId]?.towerInstance && Number.isSafeInteger(m.towerEnrageStacks)
+    ? Math.max(0,m.towerEnrageStacks) : 0;
+  const scale=MAPS[m?.mapId]?.towerInstance && Number.isFinite(m.towerAttackScale) && m.towerAttackScale>0 && m.towerAttackScale<=1 ? m.towerAttackScale : 1;
+  return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m) * scale * (1+stacks*.1)));
 }
 export function monsterHitDamage(m, atk, defense, guard = 1, curse = 1) {
+  if(isTowerTemplateUnit(m))return Math.max(1,Math.round(Math.max(atk-defense,atk*.1)*guard*curse));
   // Flat DEF can otherwise reduce a mid/late ordinary hit to one damage.
   // Every other mitigation (tank guard, curse) still applies after DEF.
   // Read legacy defense in its unchanged units; scale damage after mitigation

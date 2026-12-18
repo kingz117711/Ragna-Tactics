@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {MAPS,STEP} from '../src/data.js';
-import {createGame,command,tick,advance} from '../src/sim.js';
+import {createGame,command,tick,advance,stats,autoAllocationPlan} from '../src/sim.js';
+import {ARMORY_TIER_LEVELS} from '../src/armory.js';
 import {onFloor,clearFloorLine,routeStep} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import data from '../src/imported-map-data.json' with {type:'json'};
@@ -31,7 +32,21 @@ for (const config of [byalan,payon,alberta,morroc,ant,geffen,glast,juno,rachel,w
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});
  const farm=()=>{
   const s=createGame(20261203);
-  for(const c of s.characters)c.level=authored[id].levels[1];
+  // A level number alone does not upgrade a Novice's equipment, attributes,
+  // skills or current HP. Exercise regional farming with the same geared
+  // Knight fixture used by the dedicated dungeon lifecycle tests.
+  for(const c of s.characters){
+   c.level=authored[id].levels[1];c.job='knight';c.jobLevel=50;
+   c.attributes=autoAllocationPlan(c);
+   c.skills={bash:10,magnum_break:10,bowling_bash:10};
+   c.activeSkills=['bowling_bash','bash'];c.activeSkill='bowling_bash';
+   const tier=ARMORY_TIER_LEVELS.filter(n=>n<=c.level).at(-1);
+   if(tier)c.gear=Object.fromEntries(Object.entries({weapon:`armory_weapon_sword_${tier}`,
+     shield:`armory_field_${tier}_shield`,armor:`armory_set_${tier}_guard_armor`,
+     garment:`armory_set_${tier}_guard_garment`,footwear:`armory_set_${tier}_guard_footwear`})
+     .map(([slot,itemId])=>[slot,{itemId,uid:`regional-test-${id}-${c.id}-${slot}`,refine:5}]));
+   c.hp=stats(c).hp;c.sp=stats(c).sp;
+  }
   assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:id}),null);
   return s;
  };

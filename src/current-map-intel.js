@@ -101,6 +101,7 @@ function selectedMonsterMarkup(mob,options){
 }
 
 export function currentMapIntelMarkup(mapId,field,options={}){
+  if(MAPS[mapId]?.towerInstance)return '<p>No drops or rewards are enabled in the Tower pilot.</p>';
   const {mobs}=currentMapIntel(mapId,field,options);
   const getPortrait=options.monsterPortrait;
   const text=mobs.length===1?'1 encounter':`${mobs.length} encounters`;
@@ -130,6 +131,7 @@ export function bindCurrentMapIntel(root,mapId,field,options={}){
 
 // Reuse the map directory's actual reward policy for the field target panel.
 export function monsterDropMarkup(mapId,field,mob,options={}) {
+  if(MAPS[mapId]?.towerInstance)return '<p>No drops or rewards are enabled in the Tower pilot.</p>';
   if(!mob)return '';
   const map=MAPS[mapId];
   const kind=mob.isFieldMvp?'fieldMvp':map?.boss&&mob.kind===map.monster?'boss':mob.isMiniBoss?'miniboss':mob.isElite?'elite':'normal';

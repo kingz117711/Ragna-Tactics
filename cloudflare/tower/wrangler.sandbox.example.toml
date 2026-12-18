@@ -1,0 +1,34 @@
+# Copy to a private staging config and fill a NEW D1 id; never reuse production ID.
+# Account Worker production config/entry point is unchanged.
+name = "ragna-tactics-tower-pilot"
+main = "pilot-entry.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+keep_vars = true
+
+[vars]
+TOWER_SANDBOX_ONLY = "1"
+# Set to 1 only when the isolated account, browser smoke and rollback pass.
+TOWER_OWNER_LIVE_TEST = "0"
+TOWER_PILOT_OWNER_ID = ""
+MVP_CARD_CATALOG_V2 = "1"
+SOLO_MVP_CLIENT = "1"
+POTION_CARRY_V1 = "1"
+SKILL_RANK_SAVE_V1 = "1"
+GEAR_CATALOG_V7 = "1"
+GEAR_ENCHANT_PILOT_USER_ID = ""
+SAVE_CONFLICT_GUARD = "1"
+ALLOWED_ORIGINS = "https://tower-owner-pilot.ragna-t.pages.dev"
+
+[[d1_databases]]
+binding = "TOWER_SANDBOX_DB"
+database_name = "ragna-tactics-tower-sandbox"
+database_id = "REPLACE_WITH_NEW_ISOLATED_D1_ID"
+
+[[durable_objects.bindings]]
+name = "TOWER_OWNER"
+class_name = "TowerSandboxOwner"
+
+[[migrations]]
+tag = "tower-sandbox-owner-v1"
+new_sqlite_classes = ["TowerSandboxOwner"]

@@ -13,13 +13,15 @@ const nodeTests = [
   'boss-gear-balance', 'gear-build-variety', 'gear-enchant-worker-route',
   'graduated-field-hp', 'instant-cast-threshold-candidate',
   'persistence', 'player-save', 'cloud-save-reconnect', 'cloud-save-progress',
-  'cooperative-offline-replay', 'active-tab-pack-order', 'offline-worker-solo-catalog', 'cloudflare-worker',
+  'challenger-tower-live-session', 'challenger-tower-crew-battle', 'tower-camera-native', 'tab-away-clock', 'cooperative-offline-replay', 'active-tab-pack-order', 'offline-worker-solo-catalog', 'cloudflare-worker',
+  'tower-battle-authority', 'tower-reward-plan', 'tower-receipt', 'tower-apply-payout', 'tower-pending-gear',
+  'tower-owner-runtime', 'tower-pilot-rpc', 'tower-pilot-worker', 'tower-pilot-client', 'tower-pilot-flow', 'tower-pilot-view', 'tower-pilot-account-config', 'tower-sandbox-host',
   'wardrobe', 'tavern-wardrobe-fits', 'wardrobe-picker', 'wardrobe-hidden-accessories', 'wardrobe-full-roster',
   'wardrobe-legacy-look-recovery', 'tavern-overflow-build', 'tavern-fit-note', 'tavern', 'tavern-cloud-compat', 'job-catch-up-cloud', 'auto-battle',
 ].map(name => `tests/${name}.test.js`);
 const browserTests = [
   'release-navigation', 'wardrobe-hidden-accessory', 'wardrobe-full-roster',
-  'mobile-tavern-map-dock', 'orders-tactics-release', 'wardrobe-legacy-look-recovery',
+  'mobile-tavern-map-dock', 'orders-tactics-release', 'tower-cloud-compare', 'tower-owner-pilot', 'tower-lobby-entry', 'tower-fullscreen', 'wardrobe-legacy-look-recovery',
   'tavern-preview-access', 'tavern-hearth', 'tavern-viewport', 'tavern-selected-idle',
   'tavern-roster-management', 'tavern-roster-app', 'nearest-chase',
   'accessory-variety', 'gear-stat-deltas', 'login-on-demand-art', 'ninja-targeting',

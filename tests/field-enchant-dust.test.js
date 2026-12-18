@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {STEP} from '../src/data.js';
-import {command,createGame,rollDroppedGearAffixes,settleOffline,stats,tick} from '../src/sim.js';
+import {command,createGame,rollDroppedGearAffixes,rollGearAffixes,settleOffline,stats,tick} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {claimFieldEnchantDust,eligibleFieldEnchantKill,fieldEnchantLedger,preservesFieldEnchantLedger,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from '../src/field-enchant-dust.js';
 
@@ -48,17 +48,19 @@ test('committed counters give separate rates and are consumed even when no Dust 
   assert.equal(claimFieldEnchantDust(missed.state,()=>0),null);
 });
 
-test('plain drop rollout consumes identical RNG without changing existing or intrinsic gear',()=>{
-  const legacy=createGame(59), plain=structuredClone(legacy);
-  legacy.inventory.gearItems[0].affixes=[{id:'mighty',value:7}];
-  plain.inventory.gearItems[0].affixes=structuredClone(legacy.inventory.gearItems[0].affixes);
-  assert.ok(rollDroppedGearAffixes(legacy,'knife').length);
+test('plain drops preserve the legacy RNG stream and never erase existing rolls',()=>{
+  const legacy=createGame(59), before=structuredClone(legacy), admitted=structuredClone(legacy);
+  for(const state of [legacy,before,admitted])state.inventory.gearItems[0].affixes=[{id:'mighty',value:7}];
+  assert.ok(rollGearAffixes(legacy,'knife').length);
+  assert.deepEqual(rollDroppedGearAffixes(before,'knife'),[]);
   setPlainEnchantDropsAdmission(true);
   try{
-    assert.deepEqual(rollDroppedGearAffixes(plain,'knife'),[]);
-    assert.equal(plain.seed,legacy.seed);
-    const saved=decodeSave(encodeSave(plain,7000),7000).state;
-    assert.deepEqual(saved.inventory.gearItems[0].affixes,[{id:'mighty',value:7}]);
+    assert.deepEqual(rollDroppedGearAffixes(admitted,'knife'),[]);
+    assert.equal(before.seed,legacy.seed);assert.equal(admitted.seed,legacy.seed);
+    for(const state of [before,admitted]){
+      const saved=decodeSave(encodeSave(state,7000),7000).state;
+      assert.deepEqual(saved.inventory.gearItems[0].affixes,[{id:'mighty',value:7}]);
+    }
   }finally{setPlainEnchantDropsAdmission(false);}
 });
 

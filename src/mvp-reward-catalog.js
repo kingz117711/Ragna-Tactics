@@ -1,4 +1,6 @@
 import {FUTURE_MVP_CARDS as cards,futureMvpDescription} from './mvp-card-effects.js';
+// One in one hundred for server-settled repeat MVP card draws.
+export const MVP_SERVER_CARD_ROLL_SCALE=100;
 export const isReservedMvpReward=id=>Object.hasOwn(cards,id);
 export const soloMvpCardSources=Object.freeze({
  baphomet:Object.freeze({mapId:'arena',field:false}),

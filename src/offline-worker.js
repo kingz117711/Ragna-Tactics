@@ -8,7 +8,7 @@ import { advance, settleOffline, setJobCatchUpAdmission } from './sim.js';
 import { CARDS, OFFLINE_CAP } from './data.js';
 import {installSoloMvpCards} from './mvp-reward-catalog.js';
 import {bagPickupLimitReason} from './bag-budget.js';
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
     self.postMessage({started:true});
     // A compatible account may bring previously earned MVP cards into ordinary
@@ -22,6 +22,12 @@ self.onmessage = ({ data }) => {
     setExpandedSkillTrainingAdmission(data.expandedSkillTraining===true);
     setJobCatchUpAdmission(data.jobCatchUpAdmission===true);
     setFootwearRollAdmission(data.expandedSkillTraining===true);
+    if(data.mode==='tower-snapshot'){
+      const {decodeSave}=await import('./persistence.js');
+      const verified=decodeSave(data.raw,data.now);
+      self.postMessage({towerSnapshotResult:data.requestId,verified});
+      return;
+    }
     const onProgress=progress=>self.postMessage({progress});
     if (data.mode === 'active-tab') {
       // Background tabs throttle animation callbacks. Continue ordinary field
@@ -35,5 +41,5 @@ self.onmessage = ({ data }) => {
       const report = settleOffline(data.state, data.elapsed, {onProgress});
       self.postMessage({ state: data.state, report });
     }
-  } catch (error) { self.postMessage({ error: error.message }); }
+  } catch (error) { self.postMessage({error:error.message,...(data.mode==='tower-snapshot'?{towerSnapshotResult:data.requestId}:{})}); }
 };

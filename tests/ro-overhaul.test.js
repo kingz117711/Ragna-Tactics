@@ -15,6 +15,12 @@ import {
 } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
+// Genuine accepted mixed Forge lines bring the capped base stats across the
+// current 380 instant-cast threshold; no impossible base allocation needed.
+const castHead=(tier,bonus)=>({uid:`cast-head-${tier}`,itemId:`armory_field_${tier}_head`,refine:0,affixes:[],
+  enchant:{version:1,sequence:1,misses:1,pending:null,applied:{normal:[
+    {id:'dex',value:bonus},{id:'int',value:bonus},{id:'str',value:tier===150?6:5}],special:null}}});
+
 function pngDimensions(absPath) {
   const buf = readFileSync(absPath);
   assert.deepEqual([...buf.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], `${absPath} must be a PNG`);
@@ -148,8 +154,9 @@ test('DEX and INT reduce variable cast time all the way to 0s instant cast in bo
   assert.ok(mid.castTime < slow.castTime);
   assert.equal(mid.instantCast, false);
 
-  // Reaching 2*DEX + INT >= 360 (or 150 total DEX) achieves 0s Instant Cast!
+  // Reaching 2*DEX + INT >= 380 (or 155 total DEX) achieves instant cast.
   c.attributes = { dex: 119, int: 119 };
+  c.gear.head=castHead(150,10);
   const instant = stats(c);
   assert.equal(instant.castTime, 0);
   assert.equal(instant.castReductionPct, 100);
@@ -246,7 +253,8 @@ test('combo priority falls back to affordable ready slots when slot #1 is on coo
   c.job = 'wizard';
   c.level = 120;
   c.jobLevel = 50;
-  c.attributes = { int: 119, dex: 119 }; // Instant Cast so spell fires immediately
+  c.attributes = { int: 119, dex: 119 };
+  c.gear.head=castHead(120,9); // Valid Forge lines reach instant cast.
   c.skills = { meteor_storm: 5, fire_bolt: 3 };
   c.activeSkills = ['meteor_storm', 'fire_bolt'];
   c.activeSkill = 'meteor_storm';

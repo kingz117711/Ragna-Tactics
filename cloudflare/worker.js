@@ -1,3 +1,4 @@
+import {towerPilotRpc} from './tower/pilot-rpc.js';
 import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,CATCH_UP_ENVELOPE_VERSION,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../src/job-catch-up-protocol.js';
 import {validJobCatchUpState} from '../src/job-catch-up.js';
 import {SKILL_REFUND_READER,SKILL_REFUND_RELOAD,hasSkillRefund,validSkillRefund} from '../src/skill-refund.js';
@@ -351,6 +352,12 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
+      if (path.startsWith('/tower-pilot/')) {
+        const response=await towerPilotRpc(request,env,r=>userForToken(db,bearerToken(r)));
+        const routedHeaders=new Headers(response.headers);
+        for(const [key,value] of Object.entries(headers))routedHeaders.set(key,value);
+        return new Response(response.body,{status:response.status,headers:routedHeaders});
+      }
       if (path.startsWith('/solo-mvp/')) {
         const response=await soloStartEnd(request,env,r=>userForToken(db,bearerToken(r)));
         const routedHeaders=new Headers(response.headers);

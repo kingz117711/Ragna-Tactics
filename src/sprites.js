@@ -187,6 +187,27 @@ export class Sprites {
     }
     return this.monsterLoads.get(id);
   }
+  loadTowerMonster(rawId) {
+    const id=String(rawId);
+    const resident=this.assets.get('mob-'+id);
+    if(resident)return Promise.resolve(resident);
+    // Tower renderers use only actions 0–23. This lossless crop retains their
+    // exact native pixel coordinates without decoding the other 80% of 1149.
+    if(id!=='1149')return this.loadMonster(id);
+    this.towerMonsterLoads??=new Map();
+    if(!this.towerMonsterLoads.has(id)){
+      const url=new URL('./challenger-tower/baked/monster-1149.webp',import.meta.url).href;
+      const pending=image(url).then(async atlas=>{
+        if(atlas.naturalWidth!==4069||atlas.naturalHeight!==818)throw Error('Invalid cropped Tower atlas.');
+        if(typeof atlas.decode==='function')await atlas.decode();
+        const asset={record:this.index.monsters[id],atlas};
+        this.assets.set('tower-mob-'+id,asset);
+        return asset;
+      }).catch(()=>this.loadMonster(id)).catch(error=>{this.towerMonsterLoads.delete(id);throw error;});
+      this.towerMonsterLoads.set(id,pending);
+    }
+    return this.towerMonsterLoads.get(id);
+  }
   requestMonster(id) {
     if (!this.index?.monsters[id] || this.monsterLoads.has(id)) return;
     this.monsterRetry ??= new Map();
@@ -508,10 +529,14 @@ export class Sprites {
     return action ? (action.duration || action.frames.length * action.delayMs) : 0;
   }
   monster(ctx, mob, ms, scale = 0.7, stance = mob.stance) {
-    const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
-    if (!asset) {
-      const id=MONSTERS[mob.kind].sprite;
-      this.requestMonster(id);
+    const id=MONSTERS[mob.kind].sprite, tower=mob.mapId?.startsWith('challenger-');
+    const asset=this.assets.get('mob-'+id)??(tower?this.assets.get('tower-mob-'+id):null);
+    if(!asset){
+      if(tower&&String(id)==='1149'){
+        this.monsterRetry??=new Map();
+        if(!this.towerMonsterLoads?.has(String(id))&&(this.monsterRetry.get(id)??0)<=performance.now())
+          void this.loadTowerMonster(id).catch(()=>this.monsterRetry.set(id,performance.now()+5000));
+      }else this.requestMonster(id);
       return;
     }
     const { record, atlas } = asset;

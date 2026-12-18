@@ -1,5 +1,18 @@
 # Changelog
 
+## Challenger Tower pilot continuation
+- Render and animate the authored 3D chambers in the native field, with cost-aware updates and reduced-motion / painted fallbacks.
+- End active runs before a save restore and block conflicting transactional entry points; retain field-safe save projections.
+- Normalize rotating mini-boss and guard combat attributes per floor and add five-floor attrition diagnostics. Rewards remain disabled.
+
+
+## Challenger Tower pilot (in progress)
+
+- Weekly and Infinite Tower now enter through Expeditions into the normal game field and controls with actual guild members. Other fields keep progressing; the selected party returns to its prior assignments on exit.
+- Weekly and Infinite bests and five-floor checkpoints are saved separately. A safe field projection is saved during an active run; a reload ends the run. Weekly timing and progression are local, not server-authoritative.
+- Tower uses authored 3D chamber architecture in the main field, with provisional warning shapes and balancing.
+- No rewards are enabled. Full boss mechanics, cross-roster balance and release/cloud compatibility QA remain unfinished.
+
 ## Hearth Hall and Tavern roster
 
 - Hearth Hall replaces the older room; up to five active and ten resting adventurers share the scene. Characters can walk through one another without bypassing furniture or claiming occupied seats.
