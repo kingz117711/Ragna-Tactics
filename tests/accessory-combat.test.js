@@ -164,7 +164,7 @@ test('walking, attack interval, and critical accessories are different upgrades'
   assert.equal(crit.interval,bare.interval);
   assert.ok(crit.criticalHitMultiplier>bare.criticalHitMultiplier);
   assert.ok(Math.abs(crit.crit-bare.crit-.02)<1e-9);
-  assert.equal(skill.skillDamagePct,4);
+  assert.equal(skill.skillDamagePct,8);
   assert.equal(skill.healingMultiplier,bare.healingMultiplier);
 });
 

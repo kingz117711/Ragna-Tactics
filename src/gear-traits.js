@@ -60,6 +60,7 @@ const field={
 // Independent trinket roles. Native hunt signatures still win.
 const accessories={
   skirmish:['Skirmisher','duelist',{basicPct:4,flee:6}], recovery:['Restoration','devotion',{healPct:5,spRegenPct:6}],
+  graceArcane:['Arcane','sorcery',{skillDamagePct:8,spRegenPct:8}],
   arcane:['Arcane','sorcery',{skillDamagePct:4,spRegenPct:4}], trail:['Trailblazer','duelist',{walkPct:5}], guard:['Guard','guard',{defPct:4,mdef:8}],
   ranged:['Marksman','marksman',{rangedDamagePct:4,flee:6}], strike:['Striker','assault',{skillDamagePct:4,basicPct:2}],
   crit:['Predator','duelist',{crit:2,critDamagePct:5}],

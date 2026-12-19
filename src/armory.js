@@ -45,7 +45,7 @@ function tunedItem(id,base){
   if(trinket){
     const [,tier,track,n]=trinket,index=Number(n)-1;
     const byTier={10:['skirmish','recovery'],30:['arcane','trail'],50:['ranged','guard'],
-      80:['recovery','strike'],100:['crit','ranged'],120:['strike','arcane'],140:['arcane','trail'],150:['arcane','crit']};
+      80:['recovery','strike'],100:['crit','ranged'],120:['strike','arcane'],140:['arcane','trail'],150:['graceArcane','crit']};
     const byForge={100:['forgeStrike','forgeArcane'],120:['forgeGuard','forgeRanged'],140:['forgeRecovery','forgeBasic']};
     item.accessoryRole=(track==='forge'?byForge:byTier)[tier]?.[index];
   }
