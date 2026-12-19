@@ -10,7 +10,7 @@ import {ArchbishopOriginalFx,archbishopStatusFrame} from './archbishop-original-
 import {supportTimed} from './support-ro-skills.js';
 import {falconMastered,HunterCompanions} from './hunter-companion.js';
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
-import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
+import {damageFloatPose,drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
 import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
 import {expandCombatDamageVolleys} from './multi-hit-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
@@ -1020,6 +1020,7 @@ export class Renderer {
       :effects);
     const inFeedbackView = p => p.x >= -90 && p.x <= this.width + 90 && p.y >= -40 && p.y <= this.height + 220;
     const textBudget = new Map();
+    const offsideHalfWidths = new Map();
     // Reserve slots for labels the player can actually see. Off-camera hits
     // and labels hidden by the user's text preference must not evict them.
     for (let i = visibleEffects.length - 1; i >= 0 && textBudget.size < 24; i--) {
@@ -1030,7 +1031,38 @@ export class Renderer {
           (this.combatText === 'highlights' && !EMPHASIZED_HITS.has(e.kind) && !HIGHLIGHT_LABELS.has(e.kind)))) continue;
       if ((e.life0 || EFFECT_LIFETIME)-e.life+frameRemainder+1e-7 < (e.delay??0)) continue;
       const point = this.screen(e);
-      if (inFeedbackView(point)) textBudget.set(e, point);
+      if (!inFeedbackView(point)) continue;
+      // Plain digits can be completely off the side even while the world
+      // anchor is inside the art padding. Do not spend a text slot on them.
+      // Leave critical bursts, nonnumeric labels and vertical rise alone.
+      if (isDamageFloat(e.kind) && !e.skillCrit && typeof e.text === 'string' &&
+          /^\d+$/.test(e.text) && (point.x < 0 || point.x > this.width)) {
+        const lifetime = (e.life0 || EFFECT_LIFETIME) - (e.delay ?? 0);
+        const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
+        const pose = damageFloatPose(e, point, age, lifetime, z, reduced);
+        if (pose && !pose.critical) {
+          const edgeDistance = Math.max(-pose.x, pose.x - this.width);
+          if (edgeDistance > (e.text.length * pose.size + 6) * pose.punch) continue;
+          if (edgeDistance > 0) {
+            // Bound both the sprite atlas and browser-font fallback, including
+            // outlined ink. Cache only within this frame; fonts can load later.
+            const key = `${pose.size}:${e.text}`;
+            let half = offsideHalfWidths.get(key);
+            if (half === undefined) {
+              ctx.save();
+              ctx.font = `${pose.size === 20 ? 700 : 900} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+              ctx.textAlign = 'center';
+              const m = ctx.measureText(e.text);
+              ctx.restore();
+              half = Math.max(m.width / 2, Math.abs(m.actualBoundingBoxLeft ?? 0),
+                Math.abs(m.actualBoundingBoxRight ?? 0), (7 * e.text.length + 1) * pose.size * .79 / 22) + 4;
+              offsideHalfWidths.set(key, half);
+            }
+            if (edgeDistance > half * pose.punch) continue;
+          }
+        }
+      }
+      textBudget.set(e, point);
     }
     for (const e of visibleEffects) {
       if (e.mapId !== this.mapId || replacesAssassinArt(e) || replacesFieldArt(e)) continue;
