@@ -9,7 +9,8 @@ for(const width of [390,1440])test('Gear compares and saves distinct trinkets at
   ['armory_trinket_140_trinket2','Intermediate Leaf Talisman',/Accessory move speed \+5%/],
   ['armory_trinket_140_forge2','Imperial Attack Ring',/ASPD \+|Basic attacks \+5%/],
   ['armory_trinket_150_trinket2',"Asteria's Ring-LT",/Crit damage \+5%/],
-  ['armory_trinket_150_trinket1','Grace Magic Ring',/Damaging skills \+4%/],
+  ['armory_trinket_140_trinket1','Pendant of Maelstrom',/Damaging skills \+4%/],
+  ['armory_trinket_150_trinket1','Grace Magic Ring',/Damaging skills \+8%/],
  ];
  for(const [id] of gear)addGearToBag(s,id,[]);
  await page.setViewportSize({width,height:880});
@@ -33,7 +34,7 @@ for(const width of [390,1440])test('Gear compares and saves distinct trinkets at
   await workbench.locator('[data-gear-group^="'+id+'@"]').click();
   await expect(compare).toContainText(expected);
  }
- const [id,label]=gear[0];await search.fill(label);
+ const [id,label]=gear.at(-1);await search.fill(label);
  await workbench.locator('[data-gear-group^="'+id+'@"]').click();
  await compare.getByRole('button',{name:'Equip selected'}).click();
  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].gear.accessory1?.itemId);

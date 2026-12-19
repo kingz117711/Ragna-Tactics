@@ -5,7 +5,7 @@ import {createGame,stats} from '../src/sim.js';
 const unit={...createGame(33).characters[0],job:'archBishop',level:150,jobLevel:50,attributes:{int:80,dex:60,vit:40},gear:{}};
 for(const [itemId,gain,loss] of [
  ['armory_trinket_140_trinket2','Accessory move speed +5%','Accessory move speed -5%'],
- ['armory_trinket_150_trinket1','Damaging skills +4%','Damaging skills -4%'],
+ ['armory_trinket_150_trinket1','Damaging skills +8%','Damaging skills -8%'],
  ['armory_trinket_150_trinket2','Crit damage +5%','Crit damage -4.8%'],
 ])test('gear comparison shows real gains and losses for '+itemId,()=>{
  const equipped={...unit,gear:{accessory1:{itemId,uid:'trinket',refine:0,affixes:[],cards:[]}}};
