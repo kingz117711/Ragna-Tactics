@@ -401,16 +401,16 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
         const id = slots[index];
         const isSelected = activeSlotSel === index;
         if (!id) {
-          return `<div class="combo-slot-card empty ${isSelected ? 'is-picking' : ''}" data-select-combo-slot="${index}" role="button" tabindex="0" aria-label="Choose skill for Combo Slot ${index + 1}">
+          return `<button type="button" class="combo-slot-card empty ${isSelected ? 'is-picking' : ''}" data-select-combo-slot="${index}" aria-expanded="${isSelected}" ${canEdit ? '' : 'disabled'} aria-label="Choose skill for Combo Slot ${index + 1}">
             <span class="combo-step">#${index + 1}</span>
             <span class="combo-empty-plus" aria-hidden="true">+</span>
-            <div class="combo-slot-info"><strong>Open slot</strong><small class="muted">${canEdit ? (learnedActives.length ? 'Click to pick' : 'Train skills') : 'Revive to edit'}</small></div>
-          </div>`;
+            <span class="combo-slot-info"><strong>Open slot</strong><small class="muted">${canEdit ? (learnedActives.length ? 'Click to pick' : 'Train skills') : 'Revive to edit'}</small></span>
+          </button>`;
         }
         const def = SKILLS[id];
         const rank = learnedRank(c, id);
         return `<div class="combo-slot-card ${isSelected ? 'is-picking' : ''}" data-combo-skill="${esc(id)}">
-          <button type="button" class="combo-slot-pick" data-select-combo-slot="${index}" title="Swap Combo Slot #${index + 1}" ${canEdit ? '' : 'disabled'}>
+          <button type="button" class="combo-slot-pick" data-select-combo-slot="${index}" aria-expanded="${isSelected}" title="Swap Combo Slot #${index + 1}" ${canEdit ? '' : 'disabled'}>
             <span class="combo-step">#${index + 1}</span>
             ${skillIcon(id, { size: 'sm' })}
             <span class="combo-slot-info">
@@ -449,16 +449,16 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
         const id = buffSlots[index];
         const isSelected = activeBuffSel === index;
         if (!id) {
-          return `<div class="combo-slot-card empty ${isSelected ? 'is-picking' : ''}" data-select-buff-slot="${index}" role="button" tabindex="0" aria-label="Choose buff for Auto-Buff Slot ${index + 1}">
+          return `<button type="button" class="combo-slot-card empty ${isSelected ? 'is-picking' : ''}" data-select-buff-slot="${index}" aria-expanded="${isSelected}" ${canEdit ? '' : 'disabled'} aria-label="Choose buff for Auto-Buff Slot ${index + 1}">
             <span class="combo-step is-buff">B${index + 1}</span>
             <span class="combo-empty-plus" aria-hidden="true">+</span>
-            <div class="combo-slot-info"><strong>Open buff</strong><small class="muted">${learnedBuffs.length ? 'Click to pick' : 'No buff trained'}</small></div>
-          </div>`;
+            <span class="combo-slot-info"><strong>Open buff</strong><small class="muted">${learnedBuffs.length ? 'Click to pick' : 'No buff trained'}</small></span>
+          </button>`;
         }
         const def = SKILLS[id];
         const rank = learnedRank(c, id);
         return `<div class="combo-slot-card is-buff-card ${isSelected ? 'is-picking' : ''}" data-buff-skill="${esc(id)}">
-          <button type="button" class="combo-slot-pick" data-select-buff-slot="${index}" title="Swap Auto-Buff Slot B${index + 1}" ${canEdit ? '' : 'disabled'}>
+          <button type="button" class="combo-slot-pick" data-select-buff-slot="${index}" aria-expanded="${isSelected}" title="Swap Auto-Buff Slot B${index + 1}" ${canEdit ? '' : 'disabled'}>
             <span class="combo-step is-buff">B${index + 1}</span>
             ${skillIcon(id, { size: 'sm' })}
             <span class="combo-slot-info">

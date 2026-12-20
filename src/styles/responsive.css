@@ -855,6 +855,13 @@
   .auto-popover:not([hidden]) { max-height: min(34dvh, 290px); }
   .auto-popover .auto-targets { max-height: 80px; }
 }
+/* Keep the selected adventurer above the drawer on short portrait screens.
+   Do not alter small landscape layouts: their field uses different geometry. */
+@media (max-width: 680px) and (orientation: portrait) {
+  .auto-popover:not([hidden]) {
+    max-height: max(112px, min(27dvh, 230px, calc(50dvh - 152px)));
+  }
+}
 @media (min-width: 681px) and (max-width: 1080px) {
   .chat-box { width: clamp(190px, 28%, 270px); min-width: 0; }
   .command-deck { padding-left: 8px; padding-right: 8px; }
