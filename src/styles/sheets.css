@@ -1190,12 +1190,13 @@
   flex-direction: row;
   align-items: center;
   gap: 6px;
+  text-align: left;
   border-style: dashed;
   cursor: pointer;
   min-height: 44px;
 }
 
-.combo-slot-card.empty:hover {
+.combo-slot-card.empty:hover:not(:disabled) {
   border-color: var(--border-accent);
   background: var(--surface-card-hover);
 }

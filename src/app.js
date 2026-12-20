@@ -2648,6 +2648,15 @@ function characterSkills(c) {
     <section class="sheet-skill-section" aria-labelledby="sheet-build-title"><h3 id="sheet-build-title">Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
     <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div></section>`);
 }
+function refreshSkillSlotPicker(c, kind, index, open, { keyboard = false } = {}) {
+  const inSheet = modal.open && modal.dataset.page === 'skills';
+  if (inSheet) characterSkills(c); else renderWorkspace();
+  const root = inSheet ? modal : $('workspace-content');
+  const trigger = root.querySelector(`[data-select-${kind}-slot="${index}"]`);
+  const option = open && keyboard && root.querySelector(`[data-assign-${kind}-slot="${index}"]:not(:disabled)`);
+  const close = open && keyboard && root.querySelector(`[data-select-${kind}-slot=""]`);
+  (option || close || trigger)?.focus({preventScroll: !keyboard});
+}
 function openCharacterPage(page, id) {
   const c = state.characters.find(unit => unit.id === id);
   if (!c) return;
@@ -5268,18 +5277,15 @@ document.addEventListener('click', event => {
   if (slotSelectEl && !event.target.closest('[data-combo-move], [data-buff-move], [data-workspace-cast], [data-workspace-buff]')) {
     const c = selectedCharacters()[0];
     if (!canEditFieldLoadout(c)) return;
-    if ('selectComboSlot' in slotSelectEl.dataset) {
-      const raw = slotSelectEl.dataset.selectComboSlot;
-      const idx = raw === '' ? null : Number(raw);
-      selectedComboSlot = selectedComboSlot === idx ? null : idx;
-      selectedBuffSlot = null;
-    } else {
-      const raw = slotSelectEl.dataset.selectBuffSlot;
-      const idx = raw === '' ? null : Number(raw);
-      selectedBuffSlot = selectedBuffSlot === idx ? null : idx;
-      selectedComboSlot = null;
-    }
-    if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    const isCombo = 'selectComboSlot' in slotSelectEl.dataset;
+    const raw = isCombo ? slotSelectEl.dataset.selectComboSlot : slotSelectEl.dataset.selectBuffSlot;
+    const previous = isCombo ? selectedComboSlot : selectedBuffSlot;
+    const idx = raw === '' ? previous : Number(raw);
+    if (idx === null) return;
+    const open = raw !== '' && previous !== idx;
+    selectedComboSlot = isCombo && open ? idx : null;
+    selectedBuffSlot = !isCombo && open ? idx : null;
+    refreshSkillSlotPicker(c, isCombo ? 'combo' : 'buff', idx, open, {keyboard: event.detail === 0});
     return;
   }
   if(event.target.closest('[data-review-full-skill-refund]')){
@@ -5303,7 +5309,7 @@ document.addEventListener('click', event => {
     if (ok) {
       selectedComboSlot = null;
       selectedBuffSlot = null;
-      if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+      refreshSkillSlotPicker(c, isCombo ? 'combo' : 'buff', slotIndex, false, {keyboard: event.detail === 0});
     }
     return;
   }
@@ -6717,7 +6723,13 @@ function autoBattleDialog() {
   // On a phone, keep the selected adventurer and range visible above the
   // compact, scrollable drawer while the setting is being adjusted.
   const onField = units.find(c => c.mapId === renderer.mapId && c.hp > 0);
-  if (window.innerWidth <= 680 && onField) { renderer.centerOn(onField); renderer.followId = onField.id; }
+  if (onField && (window.innerWidth <= 680 || matchMedia('(max-width: 1000px) and (max-height: 500px) and (orientation: landscape)').matches)) {
+    // A cold short-landscape field can first get a nonzero canvas when
+    // this panel opens. Finish the initial fit before setting follow.
+    if (!renderer.initialized) renderer.resize();
+    renderer.centerOn(onField);
+    renderer.followId = onField.id;
+  }
   $('auto-battle').setAttribute('aria-expanded', 'true');
   $('auto-enabled').focus({preventScroll:true});
 }
