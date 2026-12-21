@@ -1,12 +1,18 @@
 import {scaleAuthoredField} from './authored-scale.js';
 import fields from './dungeon-fields.json' with {type:'json'};
 import {runtimeImportedFields as importedFields} from './native-world-scale.js';
+import {halls, towerLayout} from './challenger-tower/layout.js';
 
 // Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
 function gridFor(id) {
   if(grids.has(id))return grids.get(id);
-  const source=importedFields[id] || (fields[id] && scaleAuthoredField(id,fields[id]));
+  // Tower masks are already in world units. The navigation grid uses cell
+  // centres, whereas the authored tower origin identifies the outer corner.
+  const hall=typeof id==='string' && id.startsWith('challenger-') ? id.slice('challenger-'.length) : '';
+  const tower=Object.hasOwn(halls,hall) ? towerLayout(hall) : null;
+  const source=tower ? {...tower, origin:tower.origin.map(n=>n+tower.step/2)}
+    : importedFields[id] || (fields[id] && scaleAuthoredField(id,fields[id]));
   if(!source)return null;
   const {walk,bounds}=source,width=walk[0].length,height=walk.length;
   const step=source.step || 1, origin=source.origin || [-bounds.x,-bounds.y];

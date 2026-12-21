@@ -46,21 +46,46 @@ function makeStage({T,create}){
   const runtime=create({THREE:T,scene,cam,pl:at(CASTER),project,width:W,height:H,overlay:node=>layers.add(node)});
   const finish=canvasRender(T,scene,project,ctx,W,H);
   return {
-    canvas,layers,clock:0,duration:0,
+    canvas,layers,clock:0,duration:0,hasImage:false,
     begin(id,impactOnly=false){
-      runtime.clear();this.clock=0;
+      runtime.clear();this.clock=0;this.hasImage=false;
       runtime.warm(id);this.duration=runtime.play(id,at(impactOnly?CASTER:TARGET));
     },
-    tick(time){
+    tick(time,deferPaint=false){
       // Catch up at a bounded increment so one lazy load never restarts a cast.
-      while(this.clock<time){
-        const step=Math.min(time-this.clock,1/30);
-        runtime.frame(step);this.clock+=step;
+      if(deferPaint&&this.hasImage&&time<=this.clock+1e-6)return;
+      if(!deferPaint){
+        while(this.clock<time){
+          const step=Math.min(time-this.clock,1/30);runtime.frame(step);this.clock+=step;
+        }
+        finish();this.hasImage=true;return;
       }
-      finish();
+      while(time-this.clock>1/30+1e-6){
+        runtime.frame(1/30,false);this.clock+=1/30;
+      }
+      runtime.frame(Math.max(0,time-this.clock));
+      this.clock=time;
+      finish();this.hasImage=true;
     },
     clear(){runtime.clear();}
   };
+}
+
+// Offline baker uses the identical source painter and canonical camera.
+export async function capturePronteraStage(donor,impactOnly=false){
+  const deps=await ready();
+  if(!deps)throw Error('Prontera FX libraries failed to load.');
+  const stage=makeStage(deps);
+  stage.begin(donor,impactOnly);
+  if(!stage.duration)throw Error('Unknown Prontera donor: '+donor);
+  const snapshot=document.createElement('canvas');snapshot.width=W;snapshot.height=H;
+  const ctx=snapshot.getContext('2d',{willReadFrequently:true});
+  return {duration:stage.duration,frame(age){
+    stage.tick(age);
+    ctx.clearRect(0,0,W,H);ctx.drawImage(stage.canvas,0,0);
+    for(const layer of stage.layers)ctx.drawImage(layer,0,0,W,H);
+    return snapshot;
+  },reset(){stage.begin(donor,impactOnly);},close(){stage.clear();}};
 }
 
 export class PronteraFieldFx {
@@ -80,7 +105,7 @@ export class PronteraFieldFx {
       try{stage.clear();this.pool.push(stage);}catch{/* Discard a bad painter. */}
     }
   }
-  draw(ctx,frame){
+  draw(ctx,frame,deferPaint=false){
     if(!frame)return false;
     if(!this.deps){this.warm();return false;}
     let stage=this.entries.get(frame.id);
@@ -94,7 +119,7 @@ export class PronteraFieldFx {
       }
       if(frame.age>=stage.duration||frame.reduced&&frame.age>=.9)return true;
       const pose=frame.reduced?Math.min(.50,stage.duration*.5):frame.age;
-      stage.tick(Math.max(stage.clock,pose));
+      stage.tick(Math.max(stage.clock,pose),deferPaint);
       const {from,to,anchor}=frame;
       const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy);
       const visualScale=Math.max(.44,Math.min(1.18,frame.zoom/.64));

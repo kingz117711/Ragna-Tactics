@@ -396,7 +396,7 @@ export function validateState(s, migration = null) {
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
     valid(own(TARGET_PREFS, c.tactics.targetPref));
-    valid(c.mapId === null || own(MAPS, c.mapId));
+    valid(c.mapId === null || (own(MAPS, c.mapId) && !MAPS[c.mapId].towerInstance));
     const field = c.mapId ? mapBounds(c.mapId) : lastFieldBounds;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
     if(c.autoSkillTraining!==undefined&&!autoSkillEnabled(c))delete c.autoSkillTraining;
@@ -746,6 +746,12 @@ export function validateState(s, migration = null) {
     s.milestones.expeditionStep = step;
   }
   valid(Number.isInteger(s.milestones.expeditionStep) && finite(s.milestones.expeditionStep, 0, 6));
+  if(s.milestones.towerEndlessBest!==undefined)valid(Number.isSafeInteger(s.milestones.towerEndlessBest) && s.milestones.towerEndlessBest>=0 && s.milestones.towerEndlessBest<Number.MAX_SAFE_INTEGER);
+  if(s.milestones.towerWeekly!==undefined){
+    const progress=s.milestones.towerWeekly;
+    valid(progress && typeof progress==='object' && !Array.isArray(progress) &&
+      Number.isSafeInteger(progress.week) && Number.isSafeInteger(progress.best) && finite(progress.best,0,100));
+  }
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
   valid(!!fieldEnchantLedger(s));
   valid(!!stagedFieldLedger(s));
@@ -963,6 +969,10 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
 }
 const stabilizeFieldFraction=(enemy,hp)=>fieldVariantFloor(enemy)===null?hp:Math.round(hp*1e8)/1e8;
 export function encodeSave(state, now = Date.now()) {
+  // Live Tower instances are transient and cannot yet be reconstructed on load.
+  // Fail before creating any local or cloud checkpoint rather than writing one
+  // that an older reader cannot restore. The caller must end the instance first.
+  valid(!state?.characters?.some(c=>MAPS[c.mapId]?.towerInstance));
   return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults,JOB_VITALITY_ENABLED ? c=>{
     // Reject an invalid runtime job with the normal save error before the
     // stat lookup; saveGame must not replace either recoverable checkpoint.

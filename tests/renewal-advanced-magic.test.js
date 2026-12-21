@@ -169,9 +169,9 @@ test('Rolling Cutter charges the same-ID Ripper only when wielding an actual kat
   c.gear.weapon=weapon('katar');
   assert.match(cast('cross_ripper_slasher',{targetId:mobs[0].id}),/Rolling Cutter/);
   // Rolling Cutter is a self-centred sweep in RO (a 0-cell cast with a 3-cell
-  // radius): its aim is a victim inside the sweep, not a ranged target.
+  // radius): the self-aim command takes no target and requires a victim nearby.
   mobs[3].x=0;mobs[3].y=2;
-  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('rolling_cutter'),null);land();
   assert.equal(renewalState(c).cutter.count,1);
   assert.equal(cast('cross_ripper_slasher',{targetId:mobs[0].id}),null);land();
   assert.equal(renewalState(c).cutter.count,1);
@@ -186,12 +186,12 @@ test('Rolling Cutter uses a rapid delay and builds persistent ten-second Ripper 
   assert.equal(skillSp(SKILLS.rolling_cutter,5,c.job),5);
   assert.equal(skillSp(SKILLS.cross_ripper_slasher,1,c.job),20);
   assert.equal(skillSp(SKILLS.cross_ripper_slasher,5,c.job),36);
-  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('rolling_cutter'),null);land();
   assert.ok(c.cooldown<=0.2+1e-6);
   assert.equal(renewalState(c).cutter.until,s.time+10);
-  assert.match(cast('rolling_cutter',{targetId:mobs[3].id}),/cooldown/i);
+  assert.match(cast('rolling_cutter'),/cooldown/i);
   for(let i=0;i<3;i++)tick(s,STEP);
-  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('rolling_cutter'),null);land();
   assert.equal(renewalState(c).cutter.count,2);
   assert.equal(cast('cross_ripper_slasher',{targetId:mobs[0].id}),null);land();
   assert.equal(renewalState(c).cutter.count,2);
@@ -203,11 +203,11 @@ test('Rolling Cutter uses a rapid delay and builds persistent ten-second Ripper 
 test('Rolling Cutter counters expire and other skills clear them',()=>{
   const {s,c,mobs,cast,land}=fight('guillotineCross',{rolling_cutter:5,cross_ripper_slasher:5,cross_impact:1});
   c.gear.weapon=weapon('katar'); mobs[3].x=0; mobs[3].y=2;
-  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('rolling_cutter'),null);land();
   s.time+=10;
   assert.match(cast('cross_ripper_slasher',{targetId:mobs[0].id}),/Rolling Cutter/);
   c.skillTimers.rolling_cutter=0;
-  assert.equal(cast('rolling_cutter',{targetId:mobs[3].id}),null);land();
+  assert.equal(cast('rolling_cutter'),null);land();
   assert.equal(cast('cross_impact',{targetId:mobs[3].id}),null);land();
   assert.equal(renewalState(c).cutter,null);
 });

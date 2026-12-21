@@ -1,3 +1,6 @@
+import {toPlan} from './challenger-tower/layout.js';
+import {towerStairPose} from './challenger-tower/stair-walk.js';
+import {bossWarningPaths} from './challenger-tower/boss-patterns.js';
 import {manualVolleyPaintEffects} from './manual-volley-beats.js';
 import {reviewNativeCursor,reviewGroundArt} from './manual-field-review.js';
 import {drawClassField,replacesFieldArt} from './field-class-fx.js';
@@ -15,6 +18,7 @@ import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentatio
 import {expandCombatDamageVolleys} from './multi-hit-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
+import {drawTowerArrowStorm,isTowerArrowStorm} from './challenger-tower/tower-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
@@ -96,6 +100,7 @@ const EFFECT_EXTRA = {
 // top tip would otherwise sit just outside the rectangle the sim accepts.
 export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
 export function fitZoom(mapId, width, height) {
+  if (MAPS[mapId]?.towerInstance) return clamp(Math.min((width-18)/1580,(height-18)/910),ZOOM_MIN,ZOOM_MAX);
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
   const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
@@ -146,6 +151,7 @@ export class Renderer {
     this.fieldArt = new FieldArt();
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
+    this.towerBackdrop=canvas.ownerDocument?.getElementById('tower-backdrop');
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
     // Scheduling state: the zoom gate below which the overview is drawn without
@@ -162,8 +168,17 @@ export class Renderer {
     this.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
     this.resizeObserver?.observe(canvas);
   }
-  resize() {
-    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  get fixedTowerCamera(){return Boolean(MAPS[this.mapId]?.towerInstance);}
+  fitTowerCamera(){
+    const zoom=fitZoom(this.mapId,this.width,this.height);
+    this.camera={x:0,y:-45+12/zoom,zoom};
+    this.fitZoomNow=zoom;this.followId=null;
+  }
+  resize(measure=true) {
+    // On a scene switch only the backing pixel density changes. Reading a
+    // bounding rect after writing the room cover can force a whole-page layout.
+    const r=measure?this.canvas.getBoundingClientRect():this;
+    const dpr=Math.min(devicePixelRatio||1,this.fixedTowerCamera?1.25:2);
     // A hidden or not-yet-laid-out field must not zero its backing canvas.
     if(r.width<=0||r.height<=0)return;
     this.width = r.width; this.height = r.height; this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
@@ -177,6 +192,7 @@ export class Renderer {
     // Fit exactly once, on the first non-zero measurement. Every later resize
     // preserves whatever camera the player positioned themselves.
     if (!this.initialized && r.width > 0) { this.fit(); this.initialized = true; }
+    else if(this.fixedTowerCamera)this.fitTowerCamera();
   }
   fit() {
     this.fieldArt.select(this.mapId);
@@ -186,6 +202,9 @@ export class Renderer {
     this.propOpacity = new WeakMap();
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
+    if(this.fixedTowerCamera)this.fitTowerCamera();
+    const expectedDpr=Math.min(globalThis.devicePixelRatio||1,this.fixedTowerCamera?1.25:2);
+    if(this.initialized&&this.dpr!==expectedDpr)this.resize(false);
     this.fitZoomNow = this.camera.zoom;
     this.followId = null;
     // The overview is a property of the map, not the camera, so a fit never
@@ -198,6 +217,7 @@ export class Renderer {
     this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11, (b.x + b.y) * 11);
   }
   centerOn(point) {
+    if(this.fixedTowerCamera)return;
     const b = mapBounds(this.mapId);
     const p = this.surface(clamp(point.x, -b.x, b.x), clamp(point.y, -b.y, b.y));
     this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
@@ -207,12 +227,24 @@ export class Renderer {
     if(this.fieldArt.active?.imported)return this.fieldArt.active.layout.relief;
     return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
   }
+  get towerView() {
+    if(!MAPS[this.mapId]?.towerInstance)return null;
+    const scene=this.fieldArt.current;
+    return scene?.id===this.mapId ? scene.towerCamera??null : null;
+  }
   surface(x, y) {
+    const tower=this.towerView;
+    if(tower){
+      const p=tower.project({x,y});
+      return {x:p.x-800,y:p.y-tower.cy};
+    }
     const p = project(x, y);
     p.y -= elevation(this.groundRelief, x, y);
     return p;
   }
   surfaceInverse(x, y) {
+    const tower=this.towerView;
+    if(tower)return tower.pick(x+800,y+tower.cy);
     const relief = this.groundRelief;
     let point = unproject(x, y);
     if (relief) for (let i = 0; i < 32; i++) {
@@ -229,6 +261,7 @@ export class Renderer {
   // The clamp uses the same ZOOM_MIN/ZOOM_MAX range as fitZoom, so a manual
   // zoom can never push the camera back in after a Fit near the minimum.
   zoom(delta, x = this.width / 2, y = this.height / 2) {
+    if(this.fixedTowerCamera)return;
     // Zooming is an explicit camera move: stop following a unit, otherwise the
     // camera keeps blending toward it on the next frame and the map appears
     // to follow the last clicked point instead of staying where zoom put it.
@@ -239,6 +272,7 @@ export class Renderer {
     this.clampCamera();
   }
   pan(dx, dy) {
+    if(this.fixedTowerCamera)return;
     this.followId = null;
     this.camera.x -= dx / this.camera.zoom; this.camera.y -= dy / this.camera.zoom;
     this.clampCamera();
@@ -540,6 +574,42 @@ export class Renderer {
     return { x: point.x + (unit.x - point.x) * alpha, y: point.y + (unit.y - point.y) * alpha };
   }
 
+  drawTowerBackdrop(scene,z){
+    const layer=this.towerBackdrop;
+    if(!layer)return false;
+    const chamber=scene&&((this.towerGate&&scene.towerOpenModel)||scene.towerModel);
+    if(!chamber){if(!layer.hidden){layer.hidden=true;layer.style.backgroundImage='';this.towerBackdropKey=null;}return false;}
+    const left=this.width/2-this.camera.x*z+this.shake-800*z;
+    const top=this.height/2+20-(this.camera.y+scene.towerModelY)*z;
+    const key=[chamber.src,left,top,z].join('|');
+    if(key!==this.towerBackdropKey){
+      this.towerBackdropKey=key;
+      layer.style.backgroundImage=`url("${chamber.src}")`;
+      layer.style.backgroundSize=`${1600*z}px ${940*z}px`;
+      layer.style.backgroundPosition=`${left}px ${top}px`;
+      layer.style.backgroundColor=biomeFor(this.mapId).fog;
+      layer.hidden=false;
+    }
+    return true;
+  }
+
+  drawTowerPlaceholder(ctx,scene){
+    const cam=scene.towerCamera,layout=scene.towerLayout;
+    const point=(x,y,z=0)=>{const at=cam.point(x,y,z);return [at.x-800,at.y-cam.cy];};
+    const outline=layout.outline.map(toPlan);
+    const trace=(scale)=>{ctx.beginPath();for(const [x,y] of outline)ctx.lineTo(...point(x*scale,y*scale));ctx.closePath();};
+    ctx.save();
+    trace(1);ctx.fillStyle='#665c55';ctx.fill();ctx.strokeStyle='#a18a68';ctx.lineWidth=6;ctx.stroke();
+    trace(.87);ctx.strokeStyle='#baa27b';ctx.lineWidth=2;ctx.stroke();
+    const lip=Math.max(...outline.map(([,y])=>y));
+    ctx.strokeStyle='#a68a72';ctx.lineWidth=5;
+    for(let step=0;step<13;step++)for(const side of [-1,1]){
+      const y=side*(lip+9+step*18),z=(side<0?step+1:-step)*8;
+      ctx.beginPath();ctx.moveTo(...point(-135,y,z));ctx.lineTo(...point(135,y,z));ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* ---------- main draw ---------- */
   draw(s, selected, hovered, frameRemainder = 0, huntPreview = null, elapsed = 0) {
     // The first field frame can precede ResizeObserver delivery, especially
@@ -551,7 +621,11 @@ export class Renderer {
     const previous = snapshot?.state === s && snapshot.map === this.mapId && Math.abs(s.time - snapshot.time - STEP) < 1e-6
       ? snapshot.positions : null;
     const alpha = clamp(frameRemainder / STEP, 0, 1);
-    const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
+    const entities = this.fieldEntities(s).map(entry => {
+      const pose=entry.hero&&MAPS[this.mapId]?.towerInstance?towerStairPose(this.towerWalk,entry.unit):null;
+      return pose?{...entry,unit:{...entry.unit,stance:pose.stance,direction:pose.direction},position:pose}
+        :{...entry,position:this.entityPosition(entry.unit,previous,alpha)};
+    });
     this.shake = 0;
     if (this.cameraShake && !this.reducedMotion.matches) {
       const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && e.kind !== 'skill-hit');
@@ -566,7 +640,7 @@ export class Renderer {
         }
       }
     }
-    if (this.followId) {
+    if (this.followId&&!this.fixedTowerCamera) {
       const followed = entities.find(entry => entry.hero && entry.unit.id === this.followId);
       if (followed) {
         const p = this.surface(followed.position.x, followed.position.y);
@@ -580,14 +654,33 @@ export class Renderer {
     const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
       this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
     if (meshVisible && !scene.overviewReady) decorateOverview(scene);
-    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
+    const tower=this.fixedTowerCamera&&this.fieldArt.current?.id===this.mapId?this.fieldArt.current:null;
+    const isolatedBackdrop=this.drawTowerBackdrop(tower,z);
+    if (meshVisible||isolatedBackdrop) ctx.clearRect(0,0,this.width,this.height);
     else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
     if(!meshVisible){
-      if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
+      if(tower?.towerCamera){
+        const chamber=(this.towerGate&&tower.towerOpenModel)||tower.towerModel;
+        if(chamber){if(!isolatedBackdrop)ctx.drawImage(chamber,-800,-tower.towerModelY,1600,940);}
+        else this.drawTowerPlaceholder(ctx,tower);
+        if(this.towerGate&&!tower.towerOpenModel){
+          const gate=tower.towerCamera.point(0,-680,127);
+          ellipse(ctx,gate.x-800,gate.y-tower.towerModelY,55,17,'#6ed6ba55','#8be9cf');
+        }
+      }
+      else if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
       else this.drawLegacyGround(ctx,z);
+    }
+    if(this.towerWarning && MAPS[this.mapId]?.towerInstance){
+      ctx.save();ctx.beginPath();
+      for(const path of bossWarningPaths(this.towerWarning)){
+        path.forEach((point,i)=>{const p=this.surface(point.x,point.y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();
+      }
+      ctx.fillStyle=this.towerWarning.type==='stack'?'#389fff88':'#ef352d88';ctx.strokeStyle='#ffe190';ctx.lineWidth=3/z;
+      ctx.fill('evenodd');ctx.stroke();ctx.restore();
     }
     const scenery = meshVisible || scene?.imported ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
     const foreground = meshVisible || scene?.imported ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
@@ -673,7 +766,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
+    if (!meshVisible && !scene?.imported && !MAPS[this.mapId]?.towerInstance) this.drawScenery(ctx);
     const soulSeals = this.mapId==='thanatos-tower' ? (s.soloSealView??thanatosSoulSealStatus(s)) : null;
     if(soulSeals?.phase==='shielded'){
       for(const [i,seal] of soulSeals.points.entries()){
@@ -751,7 +844,11 @@ export class Renderer {
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
     for(const door of scene?.portals || [])entities.push({door,position:door.at});
-    entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
+    const pickedTowerView=this.towerView;
+    if(pickedTowerView){
+      for(const entity of entities)entity.towerDepth=pickedTowerView.project(entity.position).depth;
+      entities.sort((a,b)=>a.towerDepth-b.towerDepth);
+    }else entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
@@ -823,7 +920,12 @@ export class Renderer {
       present.add(c.id);
       const asura=hero ? asuraFieldPose(c,asuraCues.get(c.id),frameRemainder,this.reducedMotion.matches) : null;
       const drawPosition=asura&&!this.reducedMotion.matches?asura:position;
-      const p = this.surface(drawPosition.x, drawPosition.y), screen = this.screen(drawPosition), isSelected = hero && selected.has(c.id);
+      const p = this.surface(drawPosition.x, drawPosition.y), screen = this.screen(drawPosition);
+      if(drawPosition.height&&pickedTowerView){
+        const dy=pickedTowerView.project(drawPosition,drawPosition.height).y-pickedTowerView.project(drawPosition).y;
+        p.y+=dy;screen.y+=dy*z;
+      }
+      const isSelected = hero && selected.has(c.id);
       const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
       const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
       const isEliteUnit = !hero && Boolean(c.isElite);
@@ -863,7 +965,7 @@ export class Renderer {
       const last = this.animations.get(c.id);
       // Use native action delays. Finish a swing while the unit is stationary,
       // but never draw it over actual movement or a manual movement order.
-      const nowTime = s.time + frameRemainder;
+      const nowTime = s.towerMotionTime??(drawPosition.height!==undefined&&this.towerWalk?this.towerWalk.time:s.time+frameRemainder);
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);
@@ -887,7 +989,7 @@ export class Renderer {
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
-      const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
+      const maxHp = hero ? (c.towerHeroMaxHp??stats(c).hp) : monsterMaxHp(c);
       if (hero || isLocked || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
         ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
@@ -936,6 +1038,7 @@ export class Renderer {
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
+
     this.drawZoneLabels(ctx, s.maps[this.mapId]);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
@@ -1006,11 +1109,12 @@ export class Renderer {
   }
   drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
+    const tower=this.fixedTowerCamera;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    if(effects.some(e=>e.pronteraFxId&&!e.asuraImpact&&!replacesFieldArt(e)&&!replacesAssassinArt(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    if(effects.some(e=>e.pronteraFxId&&!(tower&&e.pronteraFxId==='arrow_storm')&&!e.asuraImpact&&!replacesFieldArt(e)&&!replacesAssassinArt(e)&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
     const assassinActive=effects.some(e=>e.mapId===this.mapId&&isAssassinCast(e));
     drawClassField(this,effects,frameRemainder,false);
@@ -1085,7 +1189,7 @@ export class Renderer {
       const nativePoint=e.fieldNativeFx&&this.screen(e.fieldNativeFx);
       const nativeVisible=nativePoint&&nativePoint.x>=-margin&&nativePoint.x<=this.width+margin&&nativePoint.y>=-margin&&nativePoint.y<=this.height+margin;
       if(nativeVisible&&!this.approvedNativeFx)this.approvedNativeFx=new RoSkillVfx();
-      const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
+      const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&(tower&&isTowerArrowStorm(donor)?drawTowerArrowStorm(ctx,donor):this.pronteraField?.draw(ctx,donor,tower)))
         ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced))
         ||(nativeVisible&&drawApprovedFieldNativeFx(ctx,this.approvedNativeFx,e.fieldNativeFx,p=>this.screen(p),age,z,reduced,e.id));
       // Art is independent of damage-text budget/filter, including the cold
@@ -1249,7 +1353,8 @@ export class Renderer {
   }
   minimapToWorld(canvas, mx, my) {
     const { scale, offX, offY } = this.minimapTransform(canvas);
-    return this.surfaceInverse((mx - offX) / scale, (my - offY) / scale);
+    const x=(mx-offX)/scale,y=(my-offY)/scale;
+    return MAPS[this.mapId]?.towerInstance ? unproject(x,y) : this.surfaceInverse(x,y);
   }
   // Hit-test a minimap click against roster markers so any adventurer on the
   // field can be jumped to directly. Returns the character or null.
@@ -1258,29 +1363,34 @@ export class Renderer {
     let nearest = null, best = 9;
     for (const c of s.characters) {
       if (c.mapId !== this.mapId) continue;
-      const q = this.surface(c.x, c.y);
+      const q = MAPS[this.mapId]?.towerInstance ? project(c.x,c.y) : this.surface(c.x,c.y);
       const d = Math.hypot(mx - (offX + q.x * scale), my - (offY + q.y * scale));
       if (d < best) { best = d; nearest = c; }
     }
     return nearest;
   }
-  floorOutline() {
+  floorOutline({minimap=false}={}) {
     const edges = floorEdges(this.mapId);
     if (!edges) return null;
     const relief = this.groundRelief;
-    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief) return this.floorPath.path;
+    const tower=this.towerView;
+    const projection=tower&&minimap ? 'tower-plan' : tower;
+    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief && this.floorPath.projection===projection) return this.floorPath.path;
+    const surface=tower&&minimap ? project : (x,y)=>this.surface(x,y);
     const path = new Path2D();
     for (const [x1,y1,x2,y2] of edges) {
-      const a = this.surface(x1,y1), b = this.surface(x2,y2);
+      const a = surface(x1,y1), b = surface(x2,y2);
       path.moveTo(a.x,a.y); path.lineTo(b.x,b.y);
     }
-    this.floorPath = {id:this.mapId,relief,path};
+    this.floorPath = {id:this.mapId,relief,projection,path};
     return path;
   }
   drawMinimap(canvas, s, selected) {
     const ctx = canvas.getContext('2d');
     const { scale, offX, offY, b } = this.minimapTransform(canvas);
-    const toMini = (x, y) => { const q = this.surface(x, y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
+    const tower = MAPS[this.mapId]?.towerInstance;
+    // Keep the navigation overview north-up on its existing unrotated texture.
+    const toMini = (x, y) => { const q = tower ? project(x,y) : this.surface(x,y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const corners = [toMini(-b.x, -b.y), toMini(b.x, -b.y), toMini(b.x, b.y), toMini(-b.x, b.y)];
     polygon(ctx, corners, '#0e1f1ddd', '#8aa47888');
@@ -1288,6 +1398,12 @@ export class Renderer {
     polygon(ctx, corners); ctx.clip();
     const map = MAPS[this.mapId];
     const scene = this.fieldArt.active;
+    const towerFloor=this.fieldArt.current?.id===this.mapId?this.fieldArt.current.towerFloor:null;
+    if(towerFloor){
+      ctx.globalAlpha=.7;
+      ctx.drawImage(towerFloor,offX-704*scale,offY-352*scale,1408*scale,704*scale);
+      ctx.globalAlpha=1;
+    }
     if (scene?.minimap) {
       const [rx,ry,rw,rh] = scene.layout.rect;
       ctx.globalAlpha = .64;
@@ -1298,7 +1414,7 @@ export class Renderer {
         ctx.fillStyle = '#e3c58c'; ctx.fillRect(p.x-1,p.y-1,2,2);
       }
     }
-    const outline = canvas.width >= 600 && this.floorOutline();
+    const outline = canvas.width >= 600 && this.floorOutline({minimap:true});
     if (outline) {
       ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
       ctx.lineWidth = 1/scale; ctx.strokeStyle = '#f4e4aa9c'; ctx.stroke(outline);

@@ -1,3 +1,4 @@
+import {MVP_SERVER_CARD_ROLL_SCALE} from '../../src/mvp-reward-catalog.js';
 import {CATCH_UP_RANK_PREFIX,CATCH_UP_GEAR_PREFIX,CATCH_UP_FIELD_PREFIX,JOB_CATCH_UP_READER,JOB_CATCH_UP_RELOAD,hasJobCatchUp} from '../../src/job-catch-up-protocol.js';
 import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader} from '../../src/armory-save-admission.js';
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
@@ -34,7 +35,7 @@ const readSave=(db,owner)=>db.prepare('SELECT envelope,saved_at,updated_at FROM 
 async function roll(secret,owner,id){
  const key=await crypto.subtle.importKey('raw',textEncoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bytes=await crypto.subtle.sign('HMAC',key,textEncoder.encode(JSON.stringify(['solo-2',owner,id])));
- return Number(new DataView(bytes).getUint32(0)<Math.floor(2**32/100));
+ return Number(new DataView(bytes).getUint32(0)<Math.floor(2**32/MVP_SERVER_CARD_ROLL_SCALE));
 }
 export const soloMvpAvailable=env=>env.SOLO_MVP_ENABLED==='1'&&env.MVP_CARD_CATALOG_V2==='1'&&
  Boolean(env.SOLO_MVP)&&typeof env.SOLO_MVP_REWARD_KEY==='string'&&env.SOLO_MVP_REWARD_KEY.length>=32;

@@ -1,3 +1,5 @@
+import {towerBattleCamera} from './challenger-tower/camera.js';
+import {towerLayout} from './challenger-tower/layout.js';
 import {scaleAuthoredArt} from './authored-scale.js';
 import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
@@ -9,11 +11,11 @@ import {runtimeImportedFields as importedFields, expandImportedArt, NATIVE_WORLD
 export { elevation };
 const ROOT='/assets/world-art/';
 const sharedImages=new Map();
-async function image(url) {
-  const img=new Image(); img.src=url; await img.decode(); return img;
+async function image(url,priority='auto') {
+  const img=new Image(); img.fetchPriority=priority; img.src=url; await img.decode(); return img;
 }
-function shared(url) {
-  if(!sharedImages.has(url)) sharedImages.set(url,image(url).catch(err=>{sharedImages.delete(url);throw err;}));
+function shared(url,priority) {
+  if(!sharedImages.has(url)) sharedImages.set(url,image(url,priority).catch(err=>{sharedImages.delete(url);throw err;}));
   return sharedImages.get(url);
 }
 async function json(url) {
@@ -23,13 +25,36 @@ async function json(url) {
 }
 export class FieldArt {
   constructor() { this.current=null;this.scenes=new Map(); }
+  trim() {
+    while(this.scenes.size>3){
+      const key=this.scenes.keys().next().value,scene=this.scenes.get(key);
+      scene.evicted=true;scene.towerGL?.dispose();scene.towerGL=null;this.scenes.delete(key);
+    }
+  }
   select(id) {
     if(this.current?.id===id) return this.current.ready;
+    if(id.startsWith('challenger-')){
+      if(this.scenes.has(id)){this.current=this.scenes.get(id);return this.current.ready;}
+      const hall=id.slice('challenger-'.length);
+      const camera=towerBattleCamera();
+      const scene={id,status:'tower',towerCamera:camera,towerLayout:towerLayout(hall),towerModelY:camera.cy};
+      this.current=scene;this.scenes.set(id,scene);this.trim();
+      // The fixed-camera battle uses two images rendered offline from the
+      // same 3D mesh. This avoids shader compilation and GPU readback on
+      // entry; sprites and ground picking retain the exact same projection.
+      const load=gate=>shared(new URL(`./challenger-tower/baked/${hall}-${gate}.webp`,import.meta.url).href,gate==='open'?'low':'auto');
+      scene.ready=load('closed').then(closed=>{
+        if(scene.evicted)return;
+        scene.towerModel=closed;
+        void load('open').then(open=>{if(!scene.evicted)scene.towerOpenModel=open;}).catch(()=>{});
+      }).catch(error=>{scene.towerModelError=String(error);});
+      return scene.ready;
+    }
     if(this.scenes.has(id)) {this.current=this.scenes.get(id);return this.current.ready;}
     if(importedFields[id])return this.selectImported(id);
     const root=ROOT+id+'/', scene={id,status:'loading'};
     this.current=scene; this.scenes.set(id,scene);
-    if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
+    this.trim();
     scene.ready=Promise.all([json(root+'layout.json'),json(root+'surface.json'),image(root+'surface-mask.png')])
       .then(async ([rawLayout,rawRecipe,mask])=>{
         const {layout,recipe}=scaleAuthoredArt(id,rawLayout,rawRecipe);
@@ -49,7 +74,7 @@ export class FieldArt {
   selectImported(id){
     const root='/assets/imported-maps/'+id+'/',scene={id,imported:true,status:'loading'};
     this.current=scene;this.scenes.set(id,scene);
-    if(this.scenes.size>3)this.scenes.delete(this.scenes.keys().next().value);
+    this.trim();
     scene.ready=json(root+'scene.json').then(async meta=>{
       const [response,groundImage,lightImage,tileImage,overview,sheets]=await Promise.all([
         fetch(root+'ground.bin'),image(root+'ground.webp'),image(root+'lighting.webp'),image(root+'tilecolor.png'),image(root+'overview.webp'),Promise.all(meta.sheets.map(name=>image(root+name)))

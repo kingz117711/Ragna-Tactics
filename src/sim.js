@@ -1,9 +1,10 @@
 import {variableCastProgress} from './cast-threshold.js';
+import {towerSessionFor} from './challenger-tower/session-registry.js';
 import { gearTrait, attackTraitPct } from './gear-traits.js';
 import {recordEarlyPromotion,selectCatchUp,applyCatchUpExperience,catchUpTrainingError,applyCatchUpRank,planCatchUpRanks,validCatchUpLedger} from './job-catch-up.js';
 import {skillSp as skillSpForJob,isRoutineSpDamageSkill} from './skillcore.js';
 import {resolvedSkillOutputFactor,autoCatalogHealThreshold,weaponSkillGearFactor,sourceShapedSupport} from './combat-tuning.js';
-import {encounterNumberUnit,isNativeEremesEncounter} from './data.js';
+import {encounterNumberUnit,isNativeEremesEncounter,isTowerMvp,isTowerTemplateUnit} from './data.js';
 import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
 import {isDoubleStrafe,recordVolleyDamage,damageVolleyCue,damageVolleyDuration} from './multi-hit-presentation.js';
 import {approvedFieldNativeCue} from './approved-field-native-fx.js';
@@ -26,7 +27,8 @@ import {THANATOS_MAP_ID,isThanatosPilot,THANATOS_OUTGOING_FACTOR,THANATOS_WARNIN
 const life=(c,n)=>n*vitalityScale(c);
 // Ordinary farm damage keeps its prior share of the defender's HP. MVP
 // attack numbers come from a fixed encounter tier, never the defending party.
-const incomingVitalityScale=(m,c)=>m?.mapId===THANATOS_MAP_ID?healthUnitAtLevel(150)
+const incomingVitalityScale=(m,c)=>isTowerTemplateUnit(m)?healthUnitAtLevel(m.towerMvpLevel)
+  :m?.mapId===THANATOS_MAP_ID?healthUnitAtLevel(150)
   :mvpTierProfile(m)?healthUnitAtLevel(mvpTierProfile(m).vitalityLevel)
   :m?.isFieldMvp||m?.isMiniBoss||MONSTERS[m?.kind]?.mvp||MAPS[m?.mapId]?.boss
   ?healthUnitAtLevel(monsterLevel(m)):vitalityScale(c);
@@ -96,7 +98,7 @@ import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, sampleMvpRespawn, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
-import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
+import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger, FIELD_MVP_REWARD_COOLDOWN} from './field-mvp-rewards.js';
 import {clearFloorLine,onFloor,randomFloorCell,roamingRankedSpawnPoint,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
@@ -1004,10 +1006,20 @@ function spawn(s, mapId, kind, position, flags) {
   s.maps[mapId].monsters.push(unit);
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
+// A Tower team is a temporary combat group, not a persistent world party.
+// In the isolated review simulation all characters belong to its single room.
+function towerCombatMembers(s,c){
+  if(!MAPS[c.mapId]?.towerInstance)return null;
+  const tower=towerSessionFor(s);
+  const crew=tower?.fight.run.party;
+  if(tower&&(tower.fight.mapId!==c.mapId||!crew.includes(c.id)))return [c];
+  return s.characters.filter(v=>v.mapId===c.mapId&&(!crew||crew.includes(v.id)));
+}
+export const partyMembers = (s,c) => towerCombatMembers(s,c) ??
+  (c.partyId ? s.characters.filter(v=>v.partyId===c.partyId) : [c]);
 export function kihopPhysicalFactor(s,c){
   const rank=learnedRank(c,'tk_kihop');
-  if(!rank||!c.partyId||!c.mapId)return 1;
+  if(!rank||!c.mapId)return 1;
   const allies=partyMembers(s,c).filter(v=>v!==c&&v.mapId===c.mapId&&v.hp>0&&v.order!=='retreat').length;
   return 1+Math.min(.1,rank*allies*.005);
 }
@@ -1059,6 +1071,7 @@ function tickFieldRevive(s, c) {
   if (c.status !== 'down') log(s, c.name + ' fell. Revive them at the map entrance.');
   RENEWAL_BATTLE_STATE.delete(c);
   c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0;
+  if (MAPS[c.mapId]?.towerInstance) { delete c.autoReviveAt; return true; }
   c.autoReviveAt ??= s.time + FIELD_AUTO_REVIVE_DELAY;
   if (s.time + 1e-6 >= c.autoReviveAt && fieldManualReviveRemaining(s,c) <= 1e-6) reviveInField(s,c,true);
   return true;
@@ -1120,6 +1133,9 @@ export function rosterLimit(s) {
 }
 
 export function advanceExpeditionGoals(s) {
+  // A detached Tower test instance is not a deployment or field progression.
+  const maps = Object.keys(s.maps);
+  if (maps.length === 1 && MAPS[maps[0]]?.towerInstance) return s.milestones.expeditionStep;
   const goals = s.milestones;
   const starters = s.characters.filter(c => c.id === 'c1' || c.id === 'c2');
   const ready = starters.length === 2 && starters.every(c => c.job !== 'novice' || c.jobLevel >= 10);
@@ -1129,7 +1145,7 @@ export function advanceExpeditionGoals(s) {
     return members.length >= 2 && members.every(c => carriedCount(c,'hp') >= 5);
   });
   const completed = [
-    starters.length === 2 && starters.every(c => !!c.mapId),
+    starters.length === 2 && starters.every(c => !!c.mapId && !MAPS[c.mapId]?.towerInstance),
     ready,
     jobChosen,
     prepared,
@@ -1684,7 +1700,7 @@ function applyCommand(s, cmd) {
     cleanParties(s); return null;
   }
   if (cmd.type === 'deploy') {
-    if (!Object.hasOwn(MAPS, cmd.mapId)) return 'Choose a valid destination.';
+    if (!Object.hasOwn(MAPS, cmd.mapId) || MAPS[cmd.mapId].towerInstance) return 'Choose a valid destination.';
     if (units.some(c => c.hp <= 0)) return 'Revive defeated characters before deploying.';
     if (units.some(c => c.order === 'retreat')) return 'Wait for the return cast to finish.';
     if (units.some(c => engaged(s, c))) return 'Use Retreat to leave an active fight.';
@@ -2491,7 +2507,7 @@ function applyCommand(s, cmd) {
     if (!point(cmd.point, scope)) return 'Choose a point inside the battlefield.';
     if (!onFloor(scope,cmd.point)) return 'Choose walkable ground on this field.';
   }
-  const deployed = units.filter(active);
+  const deployed = units.filter(c=>active(c) && (!MAPS[cmd.mapId]?.towerInstance || c.mapId===cmd.mapId));
   if (!deployed.length) return 'Deploy your selection first.';
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
@@ -3048,10 +3064,54 @@ function canPickUpFieldGear(s) {
   skippedGearDrops.set(s,(skippedGearDrops.get(s)||0)+1);
   return false;
 }
+const nativeMvpLootCaptures=new WeakMap();
 function pickUpFieldGear(s,itemId,affixes=[]) {
+  const capture=nativeMvpLootCaptures.get(s);
+  if(capture){
+    if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
+    const item={itemId,affixes:structuredClone(affixes)};
+    capture.push(item);
+    return item; // The receipt will later grant or retain this exact roll.
+  }
   return canPickUpFieldGear(s)?addGearToBag(s,itemId,affixes):null;
 }
 export const refreshBagCapacity=s=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact:true});
+// Scratch-only selection from the exact native repeat MVP loot pipeline. Use
+// after a server-verified clear. Only drop deltas are returned; the scratch
+// map, counters, EXP, unlocks, potions, timers, and kill milestones are discarded.
+export function rollNativeRepeatMvpDrops(state,{mapId,kind,seed,partyIds,forgeGear=false,armoryGear=false,plainDrops=false}){
+  const map=MAPS[mapId],field=fieldMvpForMap(mapId);
+  const expected=field?.kind??(map?.boss?map.monster:null);
+  if(!expected||expected!==kind||!Number.isSafeInteger(seed)||!Array.isArray(partyIds)||!partyIds.length||
+     new Set(partyIds).size!==partyIds.length)throw RangeError('Invalid repeat MVP loot source');
+  const scratch=createGame(seed,{soloMapId:mapId});
+  const fieldState=scratch.maps[mapId];
+  const m=field ? createFieldMvpFixture(scratch,field.id) : fieldState.monsters.find(m=>m.kind===kind);
+  if(!m)throw Error('Native MVP source has no matching boss');
+  scratch.characters=structuredClone(state.characters);scratch.parties=structuredClone(state.parties);
+  scratch.inventory=structuredClone(state.inventory);
+  const present=scratch.characters.filter(c=>partyIds.includes(c.id));
+  if(present.length!==partyIds.length)throw Error('Missing Tower party member for MVP loot');
+  for(const c of scratch.characters){
+    if(!partyIds.includes(c.id)){c.mapId=null;continue;}
+    c.mapId=mapId;c.hp=Math.max(1,c.hp);c.x=m.x;c.y=m.y;c.status='farming';c.order='hold';
+  }
+  if(field){
+    scratch.time=FIELD_MVP_REWARD_COOLDOWN;
+    scratch.mvpRewards=mvpRewardLedger(null);
+    scratch.mvpRewards.bosses[field.id]={firstClearDone:true,rewardedAt:0,rewardedKills:1,attempts:1,kills:1};
+    m.mvpParticipants=present.map(c=>c.id);
+    m.mvpContributors=Object.fromEntries(present.map(c=>[c.id,c.level]));
+  }else fieldState.bossFirstClear=true;
+  const gear=[];
+  nativeMvpLootCaptures.set(scratch,gear);
+  kill(scratch,m,present[0],{plain:plainDrops,forgeGear,armoryGear});
+  nativeMvpLootCaptures.delete(scratch);
+  const inc=key=>Object.fromEntries(Object.entries(scratch.inventory[key]??{}).map(([id,count])=>
+    [id,count-(state.inventory[key]?.[id]??0)]).filter(x=>Number.isSafeInteger(x[1])&&x[1]>0));
+  return {gear,cards:inc('cards'),materials:inc('materials'),items:inc('items'),
+    minibossTokens:inc('minibossTokens'),zeny:Math.max(0,scratch.inventory.zeny-state.inventory.zeny)};
+}
 // The isolated authoritative encounter captures the native final hit for
 // replaying the existing payout against the actual, latest cloud inventory.
 const soloFinalHits=new WeakMap();
@@ -3114,6 +3174,11 @@ function applySoloMvpOutcomeInternal(s,{mapId,bossKind,field,expectedDefeats,res
 function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGearAdmitted(),armoryGear=armoryAdmitted()}={}) {
   sleepingEnemies.delete(m);
   if (m.rewarded) return;
+  // Tower instances never use field drops, experience, counters or respawns.
+  if (MAPS[m.mapId]?.towerInstance) {
+    m.hp = 0; m.rewarded = true; m.targetId = null; m.statuses = {};
+    return;
+  }
   if(soloProofRuns.get(s)===m.mapId){
     const hit=structuredClone({id:m.id,kind:m.kind,killer:killer?.id,x:m.x,y:m.y,
       contributors:m.contributors??{},participants:m.mvpParticipants??[],mvpContributors:m.mvpContributors??{}});
@@ -3331,7 +3396,7 @@ function assassinSustain(c,st) {
       !['Dagger','Katar'].includes(itemOfInstance(c.gear?.weapon)?.kind))return 1;
   return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
 }
-const isMvpTarget = m => Boolean(m && (m.isFieldMvp || (MAPS[m.mapId]?.boss && MAPS[m.mapId].monster===m.kind)));
+const isMvpTarget = m => Boolean(m && (isTowerMvp(m) || m.isFieldMvp || (MAPS[m.mapId]?.boss && MAPS[m.mapId].monster===m.kind)));
 const suraAsuraPreset=(c,st)=>c.job==='sura'&&['sura-asura','monk-asura'].includes(st.build?.id);
 function suraAsuraBurst(c,def,m,st) {
   if(c.job!=='sura'||def.id!=='asura_strike'||(!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(m)))return 1;
@@ -3350,7 +3415,7 @@ function suraAsuraBurst(c,def,m,st) {
 const CARD_PROC_TIMER='@card/proc', CARD_GLORIA_TIMER='@card/gloria';
 const MAGIC_MVP_PATTERNS=new Set(['drake','pharaoh','darkLord','ifrit','detale','gloomUnderNight']);
 const sleepingEnemies=new WeakMap();
-const ordinaryCombatTarget = m => !!m && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
+const ordinaryCombatTarget = m => !!m && !isTowerMvp(m) && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
 const pacedDamageSkill = def => ['strike','area','ground'].includes(def.shape) && !STATUS[def.status]?.control;
 const fieldTempoCooldown = seconds => Math.round(Math.max(seconds * 0.86, seconds - 0.9) * 10) / 10;
 
@@ -3361,7 +3426,8 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,origin,m) ||
       distance(origin,m)>attackRange+1e-6 || (options?.origin&&!clearFloorLine(c.mapId,origin,m))) return false;
   if (!m.threatLock) {const acquired=!m.targetId;m.targetId=c.id;if(acquired)noteReplayPackTarget(m);}
-  const st = stats(c), mob = MONSTERS[m.kind];
+  const st = stats(c), nativeMob = MONSTERS[m.kind];
+  const mob = isTowerTemplateUnit(m) ? {...nativeMob,def:m.towerMvpDefense,speed:2} : nativeMob;
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const inferredMagic=kind==='skill-hit' && ['mage','wizard','sage','priest'].includes(combatJob(c.job));
   const magicPower=options?.magicPower??options?.magic??inferredMagic;
@@ -3378,7 +3444,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const boost=archery&&rangerUsesBow(c)?unlimitFactor(c):0;
   const exposure=m.statuses?.exposed?.remaining>0 && !magicPower;
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
-  const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
+  const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(isTowerMvp(m)||m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
   const ordinaryScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
   const mvpBonus=options?.cardSecondary?0:futureMvpPhysicalBonus(st.futureMvp,attackType);
   const cardScale=mvpBonus>0?Math.min(1+ORDINARY_DAMAGE_CAP_PCT/100,ordinaryScale+mvpBonus):ordinaryScale;
@@ -3867,7 +3933,7 @@ function hasSkillBuffActive(v, skillId, now) {
 // Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
 // this clock advances with simulation time in both live and offline settlement.
 function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
-  if (!active(c) || !c.partyId || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
+  if (!active(c) || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
       (c.resurrectionReadyAt || 0) > s.time || (!ignoreSp && c.sp < def.sp)) return null;
   return partyMembers(s, c).filter(ally => ally !== c && ally.mapId === c.mapId && ally.hp <= 0 &&
     distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
@@ -4297,14 +4363,14 @@ function pulseRenovatio(s,c,dt){
 }
 function devotionConnected(s,ally){
   const link=supportTimed(ally,'devotion');
-  if(!link||!ally.partyId||!active(ally)||ally.order==='retreat')return null;
-  const guardian=s.characters.find(c=>c.id===link.guardianId&&c!==ally&&c.partyId===ally.partyId);
+  if(!link||!active(ally)||ally.order==='retreat')return null;
+  const guardian=partyMembers(s,ally).find(c=>c.id===link.guardianId&&c!==ally);
   return guardian&&active(guardian)&&guardian.order!=='retreat'&&guardian.mapId===ally.mapId&&
     learnedRank(guardian,'devotion')>0&&distance(guardian,ally)<=link.radius&&sameFloorRoom(ally.mapId,guardian,ally)&&clearFloorLine(ally.mapId,guardian,ally)
     ?{guardian,link}:null;
 }
 function devotionTarget(s,c,def,manual,preferred=null){
-  if(!c.partyId||c.order==='retreat'||(!manual&&s.characters.some(v=>devotionConnected(s,v)?.guardian===c)))return null;
+  if(c.order==='retreat'||(!manual&&s.characters.some(v=>devotionConnected(s,v)?.guardian===c)))return null;
   const eligible=partyMembers(s,c).filter(v=>{
     if(v===c||!active(v)||v.order==='retreat'||v.mapId!==c.mapId||distance(c,v)>def.radius||
        !sameFloorRoom(c.mapId,c,v)||!clearFloorLine(c.mapId,c,v))return false;
@@ -5324,7 +5390,9 @@ function tickCharacter(s, c, dt) {
     (c.supplyBuffs ??= {})[effect] = {item:id,remaining:product.seconds};
   }
   // Manual and safety retreats use the same visible, deterministic return cast.
-  if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
+  // A Tower run only ends through its explicit Leave or wipe path; the
+  // ordinary field safety retreat must not silently remove combat crew.
+  if (c.order === 'retreat' || (!MAPS[c.mapId]?.towerInstance && c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c, SAFETY_RETREAT_CAST_SECONDS);
     c.cast.remaining = Math.max(0, c.cast.remaining - dt);
     if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
@@ -5699,6 +5767,7 @@ function tickMonster(s, map, m, dt) {
   if (m.threatLock) m.threatLock = Math.max(0,m.threatLock-dt);
   m.attackFlash = Math.max(0, m.attackFlash - dt);
   if (m.hp <= 0) {
+    if (MAPS[map.id].towerInstance) return;
     if (MAPS[map.id].boss) return;
     if (m.isFieldMvp) return; // MVP cooldowns use the active-only clock.
     m.respawn -= dt;
@@ -5728,7 +5797,8 @@ function tickMonster(s, map, m, dt) {
     }
     return;
   }
-  const def = MONSTERS[m.kind];
+  const nativeDef = MONSTERS[m.kind];
+  const def = isTowerTemplateUnit(m) ? {...nativeDef,def:m.towerMvpDefense,speed:2,range:2.6,interval:2} : nativeDef;
   let hardControlled = false, slowed = false;
   // Read the status map once and keep the liveness count in step with the
   // deletions below, so the field loop never has to re-count it.
@@ -5750,7 +5820,8 @@ function tickMonster(s, map, m, dt) {
     if (activeStatus.remaining <= 0) delete statuses[key];
   }
   m.statusCount = Object.keys(statuses).length;
-  const profile = mobProfile(m, def, MAPS[map.id]);
+  const naturalProfile = mobProfile(m, def, MAPS[map.id]);
+  const profile = isTowerTemplateUnit(m) ? {...naturalProfile,passive:false,ranged:false,aggroRadius:30,leashRadius:60,pack:null,assistRadius:0} : naturalProfile;
   if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
   const home = m.home || m;
   let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
@@ -6160,6 +6231,23 @@ function tickThanatosSeals(s,boss,field,fighters,dt){
   phase.phase='broken';
   effect(s,THANATOS,boss.x,boss.y,'Soul Shield broken','status');
   for(const c of fighters)if(phase.assignments.has(c.id)&&c.order==='hold')applyCommand(s,{type:'focus',ids:[c.id],individual:true,targetId:boss.id});
+}
+
+// Internal prototype-only telegraph damage. Reuse normal monster damage,
+// vitality, shield and devotion handling; never accept this as a UI command.
+export function applyTowerWarning(s,boss,ids,shared=false) {
+  if (!MAPS[boss?.mapId]?.towerInstance || boss.hp<=0 || !Array.isArray(ids)) return;
+  const field=s.maps[boss.mapId];
+  if (!field?.monsters.includes(boss)) return;
+  const victims=s.characters.filter(c=>ids.includes(c.id)&&c.mapId===boss.mapId&&c.hp>0);
+  for(const c of victims) {
+    const raw=monsterHitDamage(boss,monsterAtk(boss)*1.5,stats(c).def);
+    const amount=incomingLife(boss,c,raw)/(shared?Math.max(1,victims.length):1);
+    const hit=redirectDevotionHit(s,c,absorbPraefatio(c,Math.max(1,Math.round(amount))));
+    c.hp=Math.max(0,c.hp-hit);
+    if(hit>0)interruptCast(s,c);
+    effect(s,c.mapId,c.x,c.y,String(hit),'boss-hit');
+  }
 }
 
 function tickBoss(s, dt, id='arena') {

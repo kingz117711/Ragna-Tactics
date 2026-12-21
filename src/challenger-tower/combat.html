@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Challenger Tower · Combat lab</title>
+<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="combat.css">
+<script type="module" src="combat.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div><small>Ragna Tactics / Experimental combat lab</small><h1>Challenger Tower</h1></div>
+  <a href="preview.html">View the room gallery</a>
+</header>
+<section class="notice" aria-label="Prototype notice"><strong>Isolated prototype · no rewards or saves</strong><br>This uses a temporary test party with basic gear, not your guild. Its balance and boss mechanics are unfinished. MVP tuning controls apply only to this test. Closing the page discards the run.</section>
+<section class="toolbar" aria-label="Encounter controls">
+  <label>Mode <select id="mode"><option value="regular">Regular</option><option value="endless">Endless</option></select></label>
+  <label>Review floor <input id="start-floor" type="number" min="1" value="1" step="1"></label>
+  <label>Week ID <input id="week" type="number" step="1" value="0"></label>
+  <label>Test level <input id="test-level" type="number" min="1" max="150" value="30" step="1"></label>
+  <label><input id="floor-hp" type="checkbox" checked> Floor HP curve</label>
+  <label>MVP HP <select id="boss-hp"><option value="template">Floor template</option><option value="100">100%</option><option value="50">50%</option><option value="25">25%</option><option value="10">10%</option></select></label>
+  <label>MVP attack <select id="boss-atk"><option value="100">100%</option><option value="50">50%</option><option value="25">25%</option><option value="10">10%</option></select></label>
+  <button id="new">New test run</button><button id="ready" disabled>Ready</button><button id="next" disabled>Next floor</button><button id="leave" disabled>End run</button>
+  <button id="return-game" hidden>Return to game</button><span id="status" role="status">Loading test party…</span>
+</section>
+<div id="frame">
+  <canvas width="1600" height="940" aria-label="Combat arena. Click an enemy to focus the party, or walkable ground to move the party."></canvas>
+  <output role="status">Preparing test…</output>
+</div>
+<footer>
+  <div><small id="chapter"></small><h2 id="encounter"></h2><div id="details">Click an enemy to focus, or the ground to move. Automatic tactics remain active.</div></div>
+  <div class="controls"><label>Orbit <input id="yaw" type="range" step="1" min="-40" max="40" value="-16"></label><label>Tilt <input id="pitch" type="range" step="1" min="24" max="54" value="36"></label><label>Zoom <input id="zoom" type="range" step="1" min="80" max="165" value="100"></label></div>
+</footer>
+<section aria-label="Temporary test party"><h2>Test party</h2><div id="party"></div><div id="orders" hidden><button id="select-all">Select all</button><button id="hold">Hold</button><button id="resume">Resume</button><span id="skill-slots"></span><span id="aim-status" role="status"></span></div></section>
+</main>
+</body></html>

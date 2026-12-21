@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="/src/styles/field-hud.css">
   <link rel="stylesheet" href="/src/styles/map-buff-hud.css">
   <link rel="stylesheet" href="/src/styles/orders-tactics-revision.css">
+  <link rel="stylesheet" href="/src/styles/tower-live.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -139,6 +140,12 @@
         <small id="atlas-count"></small>
       </button>
       <nav id="map-list" aria-label="Playable regions"></nav>
+      <button id="tower-entry" class="map-region tavern-entry" type="button" data-tower-practice aria-haspopup="dialog"
+        style="--region-ink:#d9ae75;--region-art:url(/assets/world-art/thanatos-tower/preview.webp)">
+        <span class="map-region-swatch" aria-hidden="true"></span>
+        <span class="map-region-copy"><strong class="map-region-name">Challenger Tower</strong><small class="map-region-meta" aria-hidden="true">Weekly and Infinite</small></span>
+        <span class="map-region-chevron" aria-hidden="true">›</span>
+      </button>
       <button id="tavern-button" class="map-region tavern-entry" type="button" data-action="open-tavern" aria-controls="tavern-map"
         style="--region-ink:#d9b582;--region-art:url(/assets/ui/tavern-preview-7efadb717c.webp)" hidden>
         <span class="map-region-swatch" aria-hidden="true"></span>
@@ -152,6 +159,7 @@
     <main class="main-area">
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
+        <div id="tower-backdrop" aria-hidden="true" hidden></div>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Click the ground to move one adventurer; right-click or press M to move a group."></canvas>
         <section id="active-buff-hud" class="active-buff-hud" aria-label="Active field buffs" hidden></section>
         <div id="tavern-map" class="private-tavern" hidden></div>
