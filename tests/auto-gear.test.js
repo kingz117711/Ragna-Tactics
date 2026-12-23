@@ -143,3 +143,49 @@ test('auto gear resolves the current job’s weapon preference, including one-ha
   assert.equal(choice(autoGearPlan(s,c),'weapon').after.itemId,id,job+': '+build);
  }
 });
+
+test('incompatible higher-ranked copies do not hide a set-preserving refined footwear upgrade',()=>{
+ const {s,c}=setup('guillotineCross','gc-ripper',150);
+ c.gear={footwear:item('wornShoes','tidal_shoes_2424'),garment:item('wornScarf','wool_scarf_2528')};
+ const upgrade=item('refinedShoes','tidal_shoes_2424',{refine:10});
+ add(s,upgrade,...Array.from({length:12},(_,i)=>item('boots'+i,'armory_field_150_footwear')));
+ assert.deepEqual(activeGearSets(c).map(x=>x.id),['2424+2528']);
+ const before=JSON.stringify(s),plan=autoGearPlan(s,c);
+ assert.equal(JSON.stringify(s),before);
+ assert.equal(choice(plan,'footwear')?.after.uid,upgrade.uid);
+ assert.equal(apply(s,c,plan.key),null);
+ assert.deepEqual(activeGearSets(c).map(x=>x.id),['2424+2528']);
+ assert.equal(c.gear.footwear.uid,upgrade.uid);
+ assert.equal(c.gear.garment.uid,'wornScarf');
+ assert.equal(s.inventory.gearItems.length,13);
+ assert.ok(s.inventory.gearItems.some(x=>x.uid==='wornShoes'));
+ assert.match(apply(s,c,plan.key),/review them again/i);
+});
+
+test('the same legal upgrade remains visible among 2,653 pieces and survives save reload',()=>{
+ const {s,c}=setup('guillotineCross','gc-ripper',150);
+ c.gear={footwear:item('wornShoes','tidal_shoes_2424'),garment:item('wornScarf','wool_scarf_2528')};
+ add(s,item('refinedShoes','tidal_shoes_2424',{refine:10}),...Array.from({length:2652},(_,i)=>item('boots'+i,'armory_field_150_footwear')));
+ const saved=decodeSave(encodeSave(s)).state, unit=saved.characters[0];
+ const plan=autoGearPlan(saved,unit);
+ assert.equal(choice(plan,'footwear')?.after.uid,'refinedShoes');
+ assert.equal(apply(saved,unit,plan.key),null);
+ const loaded=decodeSave(encodeSave(saved)).state;
+ assert.equal(loaded.characters[0].gear.footwear.uid,'refinedShoes');
+ assert.equal(loaded.inventory.gearItems.length,2653);
+ assert.deepEqual(activeGearSets(loaded.characters[0]).map(x=>x.id),['2424+2528']);
+});
+
+test('an intact boss set permits a refined copy even when many wrong armor copies score higher',()=>{
+ const {s,c}=setup('swordsman','swordsman-vanguard',150);
+ c.gear={armor:item('bossArmor','meteo_plate_armor_2364'),shield:item('bossShield','valkyrja_s_shield_2115')};
+ add(s,item('betterArmor','meteo_plate_armor_2364',{refine:1}));
+ const fixture=autoGearPlan(s,c);
+ assert.equal(choice(fixture,'armor')?.after.uid,'betterArmor');
+ add(s,...Array.from({length:12},(_,i)=>item('armor'+i,'armory_set_150_guard_armor',{refine:10})));
+ const plan=autoGearPlan(s,c);
+ assert.equal(choice(plan,'armor')?.after.uid,'betterArmor');
+ assert.equal(apply(s,c,plan.key),null);
+ assert.ok(activeGearSets(c).some(x=>x.boss==='orcLord'));
+ assert.equal(c.gear.shield.uid,'bossShield');
+});

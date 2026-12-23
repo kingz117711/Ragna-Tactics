@@ -116,17 +116,22 @@ export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,active
     const currentlyContributes=currentSets.some(set=>set.items.includes(gearSetPieceId(gearItemFor(worn))));
     choices.sort((a,b)=>b.fit-a.fit||b.rank-a.rank||a.i.uid.localeCompare(b.i.uid));
     const comparable=choices.filter(({i,item})=>!used.has(i.uid)&&eligibleSlot(slot,item,gear,dual,unarmed));
-    // Bounded exact stat evaluation; the top pieces are selected using this role’s
-    // approximate weights, then checked with real derived stats and set gates.
-    const shortlisted=[...comparable.filter(x=>x.fit===2).slice(0,SHORTLIST), ...comparable.filter(x=>x.fit===1).slice(0,SHORTLIST)];
+    // The cap is on eligible exact stat evaluations, not items that would
+    // break a protected set or card combo. A pile of higher-ranked invalid
+    // copies must not crowd a compatible refinement out of the review.
+    const evaluated=new Map();
     let winner=null, best=score(before,role,active);
-    for(const {i,item,fit} of shortlisted) {
+    for(const {i,item,fit} of comparable) {
       if(winner&&fit<winner.fit)break;
+      if((evaluated.get(fit)||0)>=SHORTLIST)continue;
       const candidate={...c,gear:{...gear,[slot]:i}};
+      const nextSets=currentSets.length?activeGearSets(candidate):[];
+      if(!currentSets.every(set=>nextSets.some(x=>x.id===set.id)))continue;
+      const nextCombos=currentCombos.length?activeCardCombos(candidate):[];
+      if(!currentCombos.every(combo=>nextCombos.some(x=>x.id===combo.id)))continue;
+      evaluated.set(fit,(evaluated.get(fit)||0)+1);
       const next=stats(candidate), value=score(next,role,active);
       if(value<=best+EPSILON)continue;
-      if(currentSets.length&&!currentSets.every(set=>activeGearSets(candidate).some(x=>x.id===set.id)))continue;
-      if(!currentCombos.every(combo=>activeCardCombos(candidate).some(x=>x.id===combo.id)))continue;
       winner={i,item,fit,next};best=value;
     }
     if(!winner) {

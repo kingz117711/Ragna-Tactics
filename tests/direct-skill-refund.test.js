@@ -99,15 +99,24 @@ test('Assassin Cross Katar Sweep can preview and apply refunded points through e
   assert.equal(skillRefundProgress(reloaded).stage.job,'assassinCross');
 });
 
-test('auto preview preserves prerequisites needed to fill an earlier Wizard pool',async()=>{
+test('auto preview fills earlier Wizard pools and preserves locked current points until cap',async()=>{
   const {autoSkillPlan}=await import('../src/skill-training.js');
-  const {c,issue}=fixture();
+  const {state,c,issue}=fixture();
   Object.assign(c,{job:'highWizard',jobLevel:20,buildId:null,skills:{fire_bolt:4}});
   assert.equal(issue({type:'full-skill-refund',expected:skillRefundQuote(c).key}),null);
   const plan=autoSkillPlan(c);
-  assert.deepEqual(plan.byJob.map(x=>[x.job,x.points]),[['mage',50],['wizard',50],['highWizard',20]]);
+  assert.deepEqual(plan.byJob.map(x=>[x.job,x.points]),[['mage',50],['wizard',50],['highWizard',16]]);
+  assert.equal(plan.remaining,4,'later ranks are not unlocked at Job 20');
   assert.equal(issue({type:'skill-auto-apply',expected:plan.key}),null);
   assert.equal(validSkillRefund(c),true);
+  assert.equal(skillPointsFor(c),4);
+  const restored=decodeSave(encodeSave(state)).state, saved=restored.characters[0];
+  assert.equal(skillPointsFor(saved),4,'unspent points survive a save');
+  saved.jobLevel=50;
+  const atCap=autoSkillPlan(saved);
+  assert.deepEqual(atCap.byJob.map(x=>[x.job,x.points]),[['highWizard',34]]);
+  assert.equal(command(restored,{type:'skill-auto-apply',ids:[saved.id],expected:atCap.key}),null);
+  assert.equal(skillPointsFor(saved),0);
 });
 
 test('every selectable preset can finish its refunded earlier pools without skipping stages',async()=>{
