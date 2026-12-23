@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {command,createGame,manualSkillAim,stats,tick} from '../src/sim.js';
-import {GEAR_ITEMS,JOBS,MAPS,SKILLS,STEP} from '../src/data.js';
+import {advance,settleOffline,command,createGame,manualSkillAim,stats,tick} from '../src/sim.js';
+import {HUNT_RADII,GEAR_ITEMS,JOBS,MAPS,SKILLS,STEP} from '../src/data.js';
 import {clearFloorLine,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
 
 function field(job='archer',mapId='meadow',seed=9042){
@@ -308,3 +308,89 @@ test('Lowest HP mode does not use the new Nearest pursuit preference',()=>{
  tick(s,STEP);
  assert.equal(c.targetId,far.id);
 });
+
+function markedParty(job='acolyte',mapId='meadow') {
+ const s=createGame(4), [l,c]=s.characters, ids=[l.id,c.id];
+ assert.equal(command(s,{type:'party',ids,leaderId:l.id}),null);
+ assert.equal(command(s,{type:'deploy',ids,mapId}),null);
+ const start=mapId==='meadow'?{x:-2,y:-83}:{x:-90,y:-79}, mark={x:start.x-12,y:start.y};
+ assert.ok(onFloor(mapId,mark)&&clearFloorLine(mapId,mark,start));
+ for(const [b,j] of [[l,'swordsman'],[c,job]]){
+  Object.assign(b,{job:j,level:40,jobLevel:30,skills:{},activeSkills:[],autoBuffEnabled:false});
+  Object.assign(b,{hp:stats(b).hp,sp:stats(b).sp,tactics:{...b.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0,targetPref:'leader'}});
+ }
+ for(const m of s.maps[mapId].monsters)Object.assign(m,{hp:0,respawn:90});
+ Object.assign(l,{x:start.x+2,y:start.y});Object.assign(c,start);
+ const issue=(b,cmd)=>assert.equal(command(s,{ids:[b.id],individual:true,mapId,...cmd}),null);
+ issue(l,{type:'hold'});issue(c,{type:'rally',point:mark,radius:HUNT_RADII[0]});issue(c,{type:'field-order',order:'support',allyId:l.id});
+ return {s,c,l,mapId,start,mark,issue};
+}
+for(const map of ['meadow','byalan-grotto'])for(const job of ['acolyte','thief','archer'])for(const mode of ['tick','catchup','offline']){
+ test('support after marked hunt stays beside ally: '+[map,job,mode].join('/'),()=>{
+  const {s,c,l,start,mark}=markedParty(job,map);
+  if(mode==='tick'){const idleMaps=new Set(Object.keys(s.maps).filter(x=>x!==map));for(let i=0;i<100;i++)tick(s,STEP,{idleMaps});}
+  if(mode==='catchup')advance(s,10,{activeTabCatchup:true,effects:false});
+  if(mode==='offline')assert.equal(settleOffline(s,10).seconds,10);
+  assert.equal(gap(c,start),0);assert.equal(gap(c,l),2);assert.equal(c.supportId,l.id);
+  assert.deepEqual(c.farmCenter,mark);assert.deepEqual(c.home,mark);
+ });
+}
+for(const change of ['resume','rally','retreat','far ally','standing']){
+ test('marked support movement respects '+change,()=>{
+  const {s,c,l,start,mark,issue}=markedParty();
+  if(change==='resume')issue(c,{type:'resume'});
+  if(change==='rally')issue(c,{type:'rally',point:mark,radius:HUNT_RADII[0]});
+  if(change==='retreat')issue(l,{type:'retreat'});
+  if(change==='standing'||change==='far ally') {c.autoBattle.standing=change==='standing'; l.x=start.x+15; l.home={x:l.x,y:l.y}}
+  tick(s,STEP);
+  if(change==='standing'){assert.equal(gap(c,start),0);assert.equal(c.supportId,l.id);}
+  else if(change==='far ally'){assert.ok(c.x>start.x);assert.equal(c.supportId,l.id);}
+  else{assert.ok(c.x<start.x);assert.equal(c.supportId,undefined);}
+ });
+}
+for(const commandMode of ['assist','focus','filter','standing']){
+ test('party Byalan partition: '+commandMode,()=>{
+  const {s,c,l,issue,mapId}=markedParty('archer','byalan-grotto'),[wall,clear]=s.maps[mapId].monsters.filter(m=>!m.isMiniBoss&&!m.isFieldMvp);
+  const points=[];for(let x=c.x-24;x<=c.x+24;x++)for(let y=c.y-24;y<=c.y+24;y++)if(onFloor(mapId,{x,y}))points.push({x,y});
+  let chosen;for(const origin of points){
+   const nearby=points.filter(p=>gap(origin,p)>1.3&&gap(origin,p)<Math.min(stats(c).range-.15,7)&&sameFloorRoom(mapId,origin,p));
+   const blocked=nearby.find(p=>!clearFloorLine(mapId,origin,p)),visible=nearby.find(p=>clearFloorLine(mapId,origin,p));
+   if(blocked&&visible){chosen={origin,blocked,visible};break;}
+  }
+  assert.ok(chosen);Object.assign(c,chosen.origin,{attackTimer:0,attackFlash:0});Object.assign(l,chosen.origin,{attackTimer:100,home:{...chosen.origin}});l.autoBattle.enabled=false;
+  mobAt(wall,chosen.blocked);mobAt(clear,chosen.visible);if(clear.kind===wall.kind)clear.kind=wall.kind==='crab'?'kukre':'crab';
+  c.autoBattle.wholeMap=true;l.order='focus';l.targetId=wall.id;c.targetId=wall.id;
+  if(commandMode==='focus')issue(c,{type:'focus',targetId:wall.id});
+  if(commandMode==='filter')c.autoBattle.target=wall.kind;
+  if(commandMode==='standing')c.autoBattle.standing=true;
+  tick(s,STEP);assert.equal(wall.hp,9999);
+  if(commandMode==='focus'||commandMode==='filter'){assert.equal(c.targetId,wall.id);assert.equal(c.attackTimer,0);assert.equal(clear.hp,9999);}
+  else{assert.equal(c.targetId,clear.id);assert.ok(c.attackTimer>0);assert.equal(c.supportId,l.id);}
+  if(commandMode==='standing')assert.equal(gap(c,chosen.origin),0);
+ });
+}
+
+for(const job of ['acolyte','archer','thief'])for(const explicitMark of [false,true]){
+ test('implicit party movement respects marked-hunt priority: '+job+' / '+explicitMark,()=>{
+  const {s,c,l,mapId,issue,mark}=markedParty(job);
+  issue(c,{type:'rally',point:mark,radius:HUNT_RADII[0]});
+  if(!explicitMark){delete c.farmCenter;delete c.farmRadius;}
+  Object.assign(c,mark);const initial=gap(c,l);let distanceWalked=0;
+  const idleMaps=new Set(Object.keys(s.maps).filter(x=>x!==mapId));
+  for(let i=0;i<50;i++){const was={x:c.x,y:c.y};tick(s,STEP,{idleMaps});distanceWalked+=gap(was,c);}
+  if(explicitMark||job==='thief')assert.equal(distanceWalked,0);
+  else{assert.ok(distanceWalked>0&&gap(c,l)<initial);assert.ok(gap(c,l)<=5.5);}
+  assert.equal(c.supportId,undefined);
+ });
+}
+for(const mode of ['active','catchup','offline']){
+ test('group rally clears support and brings both members to one shared mark: '+mode,()=>{
+  const {s,c,l,mapId,mark}=markedParty('acolyte');assert.equal(l.farmCenter,undefined);assert.equal(c.supportId,l.id);
+  assert.equal(command(s,{type:'rally',ids:[l.id],mapId,point:mark,radius:HUNT_RADII[0]}),null);
+  for(const b of [l,c]){assert.deepEqual(b.farmCenter,mark);assert.equal(b.supportId,undefined);}
+  const play=seconds=>{if(mode==='offline')settleOffline(s,seconds);else advance(s,seconds,mode==='catchup'?{activeTabCatchup:true}:{});};
+  play(8);const positions=[l,c].map(b=>({x:b.x,y:b.y}));
+  for(const b of [l,c])assert.ok(gap(b,mark)<=1.2);
+  play(5);assert.deepEqual([l,c].map(b=>({x:b.x,y:b.y})),positions);
+ });
+}

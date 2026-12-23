@@ -874,3 +874,12 @@
     visibility: hidden;
   }
 }
+
+/* The Job drawer owns its phone-width interaction area, like Gear. The Orders
+   dock must not intercept promotion cards/confirmation; closing the drawer
+   immediately restores the existing dock and its state. */
+@media (max-width:680px) {
+  body:has(#adventurer-panel:not([hidden]) #workspace-tabs[data-page="jobs"]) .bottom-dock {
+    visibility:hidden;
+  }
+}

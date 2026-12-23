@@ -14,6 +14,7 @@ import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earni
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
 import {hasSkillRefund,skillRefundQuote,skillRefundProgress,catchUpFullyCompleted} from './skill-refund.js';
+import {promotionUiGate} from './promotion-ui.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
@@ -3120,11 +3121,10 @@ function promotionTrainingHint(c){
 function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
-  const busy = c.cast?.kind === 'retreat';
-  const meetsLevels = c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
-  const eligible = c.status !== 'down' && !busy && meetsLevels;
-  const trainingHint = choices.length && eligible ? promotionTrainingHint(c) : '';
-  const catchUpHint=choices.length&&c.jobLevel<JOBS[c.job].jobLevelCap&&c.job!=='novice'
+  const promotion=promotionUiGate(c,jobCatchUpReady());
+  const {eligible,meetsLevels}=promotion;
+  const trainingHint=choices.length&&meetsLevels?(promotion.hint||(eligible?promotionTrainingHint(c):'')):'';
+  const catchUpHint=promotion.blocker!=='session'&&choices.length&&c.jobLevel<JOBS[c.job].jobLevelCap&&c.job!=='novice'
     ?(jobCatchUpReady()?'You can earn missing '+JOBS[c.job].name+' levels later via Earlier-job catch-up in Skills.':'Waiting until job cap preserves earlier-job points; catch-up requires a compatible session.'):'';
   const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
   const statusBadge = !choices.length
@@ -3132,7 +3132,7 @@ function workspaceJobs(c) {
     : eligible
       ? '<span class="job-gate-pill is-ready">Ready to Advance</span>'
       : meetsLevels
-        ? `<span class="job-gate-pill is-camp">${busy ? 'Finish or cancel retreat' : 'Recover to advance'}</span>`
+        ? `<span class="job-gate-pill is-camp">${esc(promotion.label)}</span>`
         : `<span class="job-gate-pill">Job Lv. ${c.jobLevel}/${gate.jobLevel}${gate.baseLevel > 1 ? ` · Base ${c.level}/${gate.baseLevel}` : ''}</span>`;
 
   const banner = `<div class="job-progress-banner">
@@ -3520,6 +3520,10 @@ function showRestockBasket(c, prior=null, message='', waiting=false, focus=null)
       form.elements['target'+i].closest('fieldset').toggleAttribute('data-restock-skipped',!lines[i].item);
       for(const button of form.querySelectorAll(`[data-restock-set="${i}"],[data-restock-nudge="${i}"]`)){
         button.disabled=waiting||!lines[i].item;
+        if(button.matches('[data-restock-set][aria-label]')){
+          const name=SUPPLY_CATALOG[lines[i].item]?.name;
+          button.setAttribute('aria-label',name?`Carry ${button.dataset.value} ${name}`:`Carry ${button.dataset.value}`);
+        }
       }
       const fill=form.querySelector(`[data-restock-fill="${i}"]`);
       if(fill){
@@ -3702,10 +3706,11 @@ function advanceJob(id = [...selected][0]) {
     showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
     return;
   }
-  const trainingHint = c.jobLevel >= gate && c.level >= promotionRequirement(c.job).baseLevel ? promotionTrainingHint(c) : '';
-  const catchUpHint=c.job!=='novice'&&c.jobLevel<JOBS[c.job].jobLevelCap
+  const promotion=promotionUiGate(c,jobCatchUpReady());
+  const trainingHint=promotion.meetsLevels?(promotion.hint||(promotion.eligible?promotionTrainingHint(c):'')):'';
+  const catchUpHint=promotion.blocker!=='session'&&c.job!=='novice'&&c.jobLevel<JOBS[c.job].jobLevelCap
     ?(jobCatchUpReady()?'After promoting early, select Earlier-job catch-up in Skills to earn the missing levels. Current-job EXP pauses while catching up.':'A compatible session is required for early promotion; otherwise reach the job cap first.'):'';
-  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p>${trainingHint ? `<p>${esc(trainingHint)}</p>` : ''}${catchUpHint ? `<p>${esc(catchUpHint)}</p>` : ''}<form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
+  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p>${trainingHint ? `<p>${esc(trainingHint)}</p>` : ''}${catchUpHint ? `<p>${esc(catchUpHint)}</p>` : ''}<form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${promotion.eligible ? '' : 'disabled'}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
   $('job-form').onsubmit = event => { event.preventDefault(); const job = new FormData(event.currentTarget).get('job'); issue({ type: 'promote', job, ids: [c.id] }, { close: true }); };
 }
 function recruit() {
@@ -5595,7 +5600,7 @@ document.addEventListener('click', event => {
     const c=state.characters.find(unit=>unit.id===restockPortrait.dataset.rosterRestock);
     if(!c?.mapId)return;
     setSelection(c.id);
-    showRestockBasket(c);
+    showRestockBasket(c,null,'',false,preferredRestockPotion(c,'sp'));
     return;
   }
   const card = event.target.closest('[data-character]'); if (card) { setSelection(card.dataset.character, event.shiftKey || multiSelect); return; }
@@ -6742,7 +6747,10 @@ function autoRangePreview() {
   }));
 }
 document.addEventListener('keydown', event => {
-  if(event.key==='Escape' && commandTab==='party' && !modal.open && $('auto-popover').hidden){
+  // A visible Quick Skill cancel hint takes priority over dismissing the party tray.
+  if(event.key==='Escape' && commandTab==='party' && !modal.open && $('auto-popover').hidden &&
+      !manualHotbar.currentAim() && !(!workspaceOpen&&manualActor()?.cast?.kind==='manual-skill')){
+    if(event.repeat){event.preventDefault();return;}
     closePartyTray({restoreFocus:true});event.preventDefault();return;
   }
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }

@@ -661,7 +661,8 @@ function returnInvalidOffhand(s,c) {
   log(s,`${c.name} returned the off-hand dagger to the bag.`);
   return true;
 }
-// Only the standard roll from a regular field monster can enter this route.
+// Only a new common drop from a normal field monster can be auto-sold.
+// Eligibility follows the item, not which of the ordinary mob’s roll tables selected it.
 export function receiveRegularFieldGear(s,itemId,affixes) {
   // GM-only gear never drops from a regular field monster.
   if (!Object.hasOwn(GEAR_ITEMS,itemId) || GEAR_ITEMS[itemId].gmOnly || !canPickUpFieldGear(s)) return {item:null,zeny:0};
@@ -3017,7 +3018,7 @@ function armoryHeld(s) {
   }
   return held;
 }
-function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear=forgeGearAdmitted(),armoryGear=armoryAdmitted()){
+function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear=forgeGearAdmitted(),armoryGear=armoryAdmitted(),ordinaryField=false){
   if(!armoryGear)return;
   const mapUpper=mapLevels(m.mapId)?.[1]||0;
   const tier=armoryTierForMap(m.mapId,Math.max(mapUpper,monsterLevel(m)));
@@ -3035,8 +3036,9 @@ function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear
     ? miniGearFor(m.mapId,m.kind) : null;
   const id=specialty??drawn;
   if(replace&&rank!=='boss'&&!first&&replace(id,armoryDraw(key+':chance'),ARMORY_DROP_CHANCE[rank]))return;
-  if(pickUpFieldGear(s,id))
-    log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name}${GEAR_ITEMS[id].tier?` (Lv. ${GEAR_ITEMS[id].tier} armory)`:''}.`);
+  const drop=ordinaryField?receiveRegularFieldGear(s,id,[]):{item:pickUpFieldGear(s,id),zeny:0};
+  if(drop.item)log(s,drop.zeny?`Auto-sold ${GEAR_ITEMS[id].name} from ${monsterLabel(m)} for ${drop.zeny} Zeny.`
+    :`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name}${GEAR_ITEMS[id].tier?` (Lv. ${GEAR_ITEMS[id].tier} armory)`:''}.`);
 }
 const bagAllowsGear=(s,exact=false)=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact});
 // Keep the save cap at the point of pickup, never on the combat path. This
@@ -3276,9 +3278,10 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
       const pool = speciesPool ?? def.gearDrop.pool;
       const itemId = pool[Math.floor(random(s) * pool.length)];
       const chance=ordinaryField?ordinaryGearChance('species',def.gearDrop.chance):def.gearDrop.chance*dropMult;
-      if (itemId && (!reservedGear(itemId)||expeditionBoss) && (!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
-        if(expeditionBoss)paidExpeditionGear=true;
-        log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
+      if (itemId && (!reservedGear(itemId)||expeditionBoss) && (!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance)) {
+        const drop=ordinaryField?receiveRegularFieldGear(s,itemId,[]):{item:pickUpFieldGear(s,itemId),zeny:0};
+        if(expeditionBoss&&drop.item)paidExpeditionGear=true;
+        if(drop.item)log(s,drop.zeny?`Auto-sold ${GEAR_ITEMS[itemId].name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${GEAR_ITEMS[itemId].name}.`);
       }
     }
   }
@@ -3286,7 +3289,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   if(!mapDef.boss||(expeditionBoss&&!paidExpeditionGear))
     // Field armory rewards use that species' pool regardless of roster or
     // inventory; dedicated and roaming MVP payout policy remains unchanged.
-    awardArmoryLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,null,forgeGear,armoryGear);
+    awardArmoryLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,null,forgeGear,armoryGear,ordinaryField);
   // Nogg Caldera 2F's ordinary monsters have a separate 3.5% roll for one
   // usable ore. The completed-kill counter survives save/reload; this
   // namespaced draw never consumes combat or existing reward RNG.
@@ -5503,8 +5506,8 @@ function tickCharacter(s, c, dt) {
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {
     c.targetId = null; c.status = c.order === 'hold' ? 'holding' : 'searching'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle';
-    if (!stationary && c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
-    else if (!stationary && c.order === 'farm' && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
+    if (!stationary && !supported && c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
+    else if (!stationary && c.order === 'farm' && (supported || !c.farmCenter || !c.farmRadius) && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
     return;
   }
   c.targetId = target.id;
