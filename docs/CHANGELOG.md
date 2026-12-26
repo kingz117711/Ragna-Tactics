@@ -1,5 +1,10 @@
 # Changelog
 
+## Challenger Tower · design preview
+
+- The arena viewer now draws five WebGL 2 rooms with perspective, dimensional architecture, lighting and animated mechanisms. Drag or use Orbit and Tilt to inspect the stairs, galleries and tower shaft. The fixed-angle view remains available on devices without WebGL 2.
+- Added five reusable arena scenes, a read-only native sprite viewer and a [100-floor encounter and payout proposal](challenger-tower/README.md). Tower gameplay, saves and reward grants remain outside the live game.
+
 ## Hearth Hall and Tavern roster
 
 - Hearth Hall replaces the older room; up to five active and ten resting adventurers share the scene. Characters can walk through one another without bypassing furniture or claiming occupied seats.
